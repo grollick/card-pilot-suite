@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { canonicalPlanCounts, confirmedSubscriptionMetrics } from "@/lib/adminMetrics";
 
 export interface AdminSuccessMetrics {
   activationRate: number;
@@ -20,6 +21,9 @@ export interface AdminStats {
   signups7d: number;
   signupsPrev30d: number;
   planCounts: Record<string, number>;
+  monthlyRevenue: number;
+  payingCustomers: number;
+  conversionRate: number;
   totalCards: number;
   publishedCards: number;
   totalCardViews30d: number;
@@ -50,7 +54,14 @@ export function useAdminStats() {
       });
 
       if (res.error) throw new Error(res.error.message || "Failed to fetch admin stats");
-      return res.data as AdminStats;
+      const stats = res.data as AdminStats;
+      const { data: subscriptions, error } = await supabase.from("plan_subscriptions").select("status,price_usd").eq("status", "active");
+      if (error) throw error;
+      return {
+        ...stats,
+        planCounts: canonicalPlanCounts(stats.planCounts),
+        ...confirmedSubscriptionMetrics(subscriptions ?? [], stats.totalUsers),
+      };
     },
   });
 }

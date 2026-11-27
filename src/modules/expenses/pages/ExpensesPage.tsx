@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import ReceiptImage from "../components/ReceiptImage";
 
 export default function ExpensesPage() {
   const { data: expenses = [], isLoading } = useExpenses();
@@ -111,8 +112,7 @@ export default function ExpensesPage() {
       console.error("Upload error:", error);
       return null;
     }
-    const { data: urlData } = supabase.storage.from("receipts").getPublicUrl(path);
-    return urlData.publicUrl;
+    return path;
   };
 
   const handleSubmit = async () => {
@@ -325,11 +325,7 @@ export default function ExpensesPage() {
                   className="flex items-center justify-between p-3 rounded-lg border border-border hover:bg-muted/30 transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    {exp.receipt_url ? (
-                      <a href={exp.receipt_url} target="_blank" rel="noreferrer" className="shrink-0">
-                        <img src={exp.receipt_url} alt="Receipt" className="h-10 w-10 rounded-md object-cover border border-border" />
-                      </a>
-                    ) : null}
+                    {exp.receipt_url ? <ReceiptImage value={exp.receipt_url} /> : null}
                     <div>
                       <p className="text-sm font-medium truncate">{exp.description}</p>
                       <div className="flex items-center gap-2 mt-0.5">

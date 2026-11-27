@@ -43,7 +43,7 @@ export default function PlansPage() {
   if (profileLoading || subLoading) return <div className="max-w-5xl space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-96 w-full" /></div>;
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="max-w-5xl space-y-6 pb-[calc(96px+env(safe-area-inset-bottom))]">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Plans</h1>
         <div className="mt-3 rounded-xl border border-border bg-card p-4">

@@ -1,4 +1,4 @@
-import { KEY_FOR_TIER, tierName, tierOf, tierPrice } from "@/lib/planTiers";
+import { KEY_FOR_TIER, tierName, tierOf } from "@/lib/planTiers";
 import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -31,19 +31,8 @@ export default function PlatformAdminDashboard() {
   const navigate = useNavigate();
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
 
-  const mrr = useMemo(() => {
-    if (!stats) return 0;
-    return Object.entries(stats.planCounts).reduce((sum, [plan, count]) => {
-      return sum + tierPrice(tierOf(plan)) * count;
-    }, 0);
-  }, [stats]);
-
-  const paidUsers = useMemo(() => {
-    if (!stats) return 0;
-    return Object.entries(stats.planCounts)
-      .filter(([plan]) => tierOf(plan) !== "free")
-      .reduce((sum, [, count]) => sum + count, 0);
-  }, [stats]);
+  const mrr = stats?.monthlyRevenue ?? 0;
+  const paidUsers = stats?.payingCustomers ?? 0;
 
   const growthPct = useMemo(() => {
     if (!stats || !stats.signupsPrev30d) return null;
@@ -181,6 +170,7 @@ export default function PlatformAdminDashboard() {
                   <p className="text-2xl font-bold tracking-tight">{kpi.value}</p>
                 )}
                 <p className="text-xs text-muted-foreground">{kpi.sub}</p>
+                {kpi.label === "Monthly Revenue" && <p className="text-xs text-muted-foreground">From confirmed PayPal subscriptions</p>}
               </div>
               <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${kpi.color}`}>
                 <kpi.icon className="h-5 w-5" />

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { useNavigate } from "react-router-dom";
 import type { AdminStats } from "@/hooks/useAdminStats";
+import { tierName } from "@/lib/planTiers";
 
 interface Props {
   stats?: AdminStats | null;
@@ -103,7 +104,7 @@ export default function AdminMarketingAnalytics({ stats, isLoading }: Props) {
                   const pct = Math.round((count / Math.max(stats.totalUsers, 1)) * 100);
                   return (
                     <div key={plan} className="flex items-center gap-3">
-                      <span className="text-sm font-medium w-24 capitalize">{plan}</span>
+                      <span className="text-sm font-medium w-24">{tierName(plan)}</span>
                       <div className="flex-1 bg-muted rounded-full h-2 overflow-hidden">
                         <div
                           className="bg-primary h-full rounded-full transition-all"

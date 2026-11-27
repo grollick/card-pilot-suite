@@ -21,6 +21,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminStats } from "@/hooks/useAdminStats";
 import { useAdminGrowthStats } from "@/hooks/useAdminGrowthStats";
+import { tierName } from "@/lib/planTiers";
 
 
 // ─── Metric Card ───
@@ -91,22 +92,14 @@ export default function FounderCommandCenter({ onNavigateSection }: { onNavigate
   const referrals = growth?.referrals;
 
   // Derived metrics
-  const paidUsers = useMemo(() => {
-    if (!stats) return 0;
-    return Object.entries(stats.planCounts)
-      .filter(([p]) => p !== "starter" && p !== "free")
-      .reduce((s, [, c]) => s + c, 0);
-  }, [stats]);
+  const paidUsers = stats?.payingCustomers ?? 0;
 
   const freeUsers = useMemo(() => {
     if (!stats) return 0;
     return (stats.planCounts["starter"] || 0) + (stats.planCounts["free"] || 0);
   }, [stats]);
 
-  const conversionRate = useMemo(() => {
-    if (!stats?.totalUsers) return 0;
-    return Math.round((paidUsers / stats.totalUsers) * 100);
-  }, [stats, paidUsers]);
+  const conversionRate = stats?.conversionRate ?? 0;
 
   const funnelMax = Math.max(funnel?.outreach ?? 1, 1);
   const funnelPcts = funnel ? {
@@ -176,13 +169,20 @@ export default function FounderCommandCenter({ onNavigateSection }: { onNavigate
           <SectionHeader icon={DollarSign} title="Revenue & Plans" description="Free vs paid breakdown" />
           <Card className="mt-2">
             <CardContent className="pt-6 space-y-4">
+              <div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Monthly revenue</span>
+                  {loading ? <Skeleton className="h-5 w-12" /> : <span className="font-bold">${(stats?.monthlyRevenue ?? 0).toLocaleString()}</span>}
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">From confirmed PayPal subscriptions</p>
+              </div>
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Free Users</span>
                 {loading ? <Skeleton className="h-5 w-12" /> : <span className="font-bold">{freeUsers.toLocaleString()}</span>}
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-sm text-muted-foreground">Paid Users</span>
-                {loading ? <Skeleton className="h-5 w-12" /> : <span className="font-bold text-[hsl(var(--success))]">{paidUsers.toLocaleString()}</span>}
+                <span className="text-sm text-muted-foreground">Paying customers</span>
+                {loading ? <Skeleton className="h-5 w-12" /> : <span className="font-bold text-primary">{paidUsers.toLocaleString()}</span>}
               </div>
               <Progress value={conversionRate} className="h-2" />
               <p className="text-xs text-muted-foreground text-center">{conversionRate}% conversion rate</p>
@@ -190,7 +190,7 @@ export default function FounderCommandCenter({ onNavigateSection }: { onNavigate
                 <div className="grid grid-cols-2 gap-2 pt-2">
                   {Object.entries(stats.planCounts).map(([plan, count]) => (
                     <div key={plan} className="flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-muted/40">
-                      <Badge variant="outline" className="text-[10px] capitalize">{plan}</Badge>
+                      <Badge variant="outline" className="text-[10px]">{tierName(plan)}</Badge>
                       <span className="font-medium">{count}</span>
                     </div>
                   ))}

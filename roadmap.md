@@ -12,10 +12,17 @@
 # Batch Q
 - [x] PayPal products config (app + server mirror), plan_subscriptions table, founders_spots_left, plan-subscribe function, emails.
 - [x] PayPal button, Plans screen, admin Subscriptions, pricing/upgrade links opened.
-- [ ] Live signed-in check of Plans screen and a real PayPal subscription (needs the owner to test with a real account).
+- [x] Live signed-in Plans screen checked during Batch R, including phone bottom clearance.
+- [ ] Real PayPal subscription check (needs the owner to test with a real account).
 - [ ] Automatic PayPal verification needs PAYPAL_API_CLIENT_ID and PAYPAL_API_SECRET; until then admins confirm by hand.
 
 # Monitoring fixes
 - [x] Verify and fix card design and pending-save isolation when switching cards; two regression tests reproduce the old failure and pass after the fix.
 - [x] Verify and fix explicit setup-wizard reruns for completed accounts; three regression tests and signed-in Settings → Continue → profession selection pass.
 - [x] Check signed-in editor and full test suite; resolve confirmed findings. Live second-card switching is blocked by the existing cards_user_id_unique constraint; no schema change was made.
+# Batch R step 1
+- [x] Store receipt paths and use one-hour signed links, including old URL rows; receipts storage unchanged.
+- [x] Restrict card-assets listing without breaking public image links; managed only the selected findings.
+- [x] Correct confirmed-subscription admin totals and canonical plan breakdowns, Beta countdown and Plans bottom clearance.
+- [x] All 240 tests pass; signed-in admin, Expenses and phone Plans checked; public image loads and anonymous listing returns empty.
+- [x] Step 2 receipt access changes prepared for the report only; not applied. Existing-receipt UI opening could not be exercised because the bucket and expense list are empty; the owner's Agency access hides PayPal purchase buttons.

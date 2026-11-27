@@ -127,6 +127,13 @@
       "when": 1795802394363,
       "tag": "0017_plan_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795812797087,
+      "tag": "0018_card_assets_owner_listing",
+      "breakpoints": true
     }
   ]
 }
