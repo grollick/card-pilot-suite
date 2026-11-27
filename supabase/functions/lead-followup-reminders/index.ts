@@ -24,6 +24,20 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Only the scheduler (managed cron secret) or internal service callers may run reminders.
+  const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  const allowed = [
+    Deno.env.get("LOVABLE_CRON_SECRET"),
+    Deno.env.get("LOVABLE_CRON_SECRET_PREVIOUS"),
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  ].filter((v): v is string => !!v);
+  const internal = req.headers.get("x-internal-service-key");
+  if (!allowed.some((k) => k === bearer || k === internal)) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,

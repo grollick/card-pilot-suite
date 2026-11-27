@@ -113,6 +113,13 @@
       "when": 1794520270712,
       "tag": "0015_lock_public_profiles_read",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795802162652,
+      "tag": "0016_app_reviews_published_apps_only",
+      "breakpoints": true
     }
   ]
 }
