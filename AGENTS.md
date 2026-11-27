@@ -4,4 +4,5 @@
 - Resolve stored plan keys through the app and edge `planTiers.ts` helpers; keep both helpers equivalent with parity tests, so aliases never change entitlements or displayed identity.
 - Adapt historical business-subscription identities at the read boundary without changing stored keys or entitlements, because that catalog predates the account-plan mapping and reverses its paid keys.
 - Reset card-editor drafts and cancel queued saves when the selected card changes, so missing theme fields cannot inherit another card's branding.
-- Explicit setup reruns use the rerun query flag rather than clearing onboarding completion, so leaving the wizard never blocks access to the account.
+- Explicit setup reruns use the rerun query flag rather than clearing onboarding completion, so leaving the wizard never blocks access to the account.- PayPal subscription products live in `src/lib/paypalPlans.ts`, mirrored byte-for-byte in `supabase/functions/_shared/paypalPlans.ts` (parity test), so browser and server never disagree on plan id, price or plan key.
+- Only the `plan-subscribe` edge function writes `plan_subscriptions` and switches `profiles.plan` from a subscription, and only after PayPal API verification or admin confirmation, because the browser's word is never trusted for money.

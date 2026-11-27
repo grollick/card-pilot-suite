@@ -5930,6 +5930,57 @@ export type Database = {
           },
         ]
       }
+      plan_subscriptions: {
+        Row: {
+          activated_at: string | null
+          admin_note: string | null
+          created_at: string
+          ended_at: string | null
+          id: string
+          paypal_plan_id: string | null
+          paypal_subscription_id: string
+          plan_key: string
+          previous_plan: string | null
+          price_usd: number | null
+          product: string
+          status: string
+          user_id: string
+          verified: boolean
+        }
+        Insert: {
+          activated_at?: string | null
+          admin_note?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          paypal_plan_id?: string | null
+          paypal_subscription_id: string
+          plan_key: string
+          previous_plan?: string | null
+          price_usd?: number | null
+          product: string
+          status?: string
+          user_id: string
+          verified?: boolean
+        }
+        Update: {
+          activated_at?: string | null
+          admin_note?: string | null
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          paypal_plan_id?: string | null
+          paypal_subscription_id?: string
+          plan_key?: string
+          previous_plan?: string | null
+          price_usd?: number | null
+          product?: string
+          status?: string
+          user_id?: string
+          verified?: boolean
+        }
+        Relationships: []
+      }
       professions: {
         Row: {
           category: string
@@ -8462,6 +8513,7 @@ export type Database = {
         Args: { p_email: string; p_org_id: string }
         Returns: string
       }
+      founders_spots_left: { Args: never; Returns: number }
       get_active_boosts: {
         Args: never
         Returns: {

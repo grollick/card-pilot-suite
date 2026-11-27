@@ -418,7 +418,7 @@ export default function LandingPage() {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={0} className="text-center mb-16">
             <p className="text-sm font-semibold text-primary mb-3 uppercase tracking-wider">Pricing</p>
             <h2 className="text-display text-3xl md:text-4xl lg:text-5xl mb-4">Simple, transparent pricing</h2>
-            <p className="text-muted-foreground max-w-md mx-auto text-lg">Free during beta. Paid plans are coming later; nothing is charged today.</p>
+            <p className="text-muted-foreground max-w-md mx-auto text-lg">Free to start. Upgrade when you need more room.</p>
           </motion.div>
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
             {PLAN_DISPLAY.map((p) => (
@@ -433,12 +433,11 @@ export default function LandingPage() {
               >
                 {p.highlighted && (
                   <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-5 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-glow">
-                    Coming soon
+                    Most popular
                   </div>
                 )}
                 <div className="mb-6">
                   <h3 className="text-lg font-bold text-foreground mb-1">{p.name}</h3>
-                  {p.status === "coming_soon" && !p.highlighted && <Badge variant="secondary" className="mb-2">Coming soon</Badge>}
                   <p className="text-sm text-muted-foreground mb-4">{p.tagline}</p>
                   <div className="flex items-baseline gap-1">
                     <span className="text-4xl font-extrabold text-foreground tracking-tight">${p.price}</span>
@@ -453,18 +452,14 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ul>
-                {p.status === "available" ? (
-                  <Button asChild className={`w-full rounded-xl group ${p.highlighted ? "shadow-glow" : ""}`} variant={p.highlighted ? "default" : "outline"} size="lg">
-                    <Link to="/onboarding">Start Free <ArrowRight className="h-4 w-4 ml-1 group-hover:translate-x-0.5 transition-transform" /></Link>
-                  </Button>
-                ) : (
-                  <Button className={`w-full rounded-xl ${p.highlighted ? "shadow-glow" : ""}`} variant={p.highlighted ? "default" : "outline"} size="lg" disabled>Coming soon</Button>
-                )}
+                <Button asChild className={`w-full rounded-xl group ${p.highlighted ? "shadow-glow" : ""}`} variant={p.highlighted ? "default" : "outline"} size="lg">
+                  <Link to={p.key === "free" ? "/onboarding" : "/pricing"}>{p.key === "free" ? "Start Free" : `See ${p.name}`} <ArrowRight className="h-4 w-4 ml-1 group-hover:translate-x-0.5 transition-transform" /></Link>
+                </Button>
               </motion.div>
             ))}
           </motion.div>
           <motion.p initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={3} className="text-center text-xs text-muted-foreground mt-8">
-            Free during beta • No credit card required • Nothing charged today
+            Free plan forever • No credit card required to start
           </motion.p>
         </div>
       </section>

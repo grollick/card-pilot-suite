@@ -36,7 +36,7 @@ describe.each(cases)("saved key %s", (key, tier, name, price, services, paid, ad
     const display = PLAN_DISPLAY.find(plan => plan.key === KEY_FOR_TIER[tier]);
     expect(display?.name).toBe(name);
     expect(display?.price).toBe(price);
-    expect(display?.status).toBe(paid ? "coming_soon" : "available");
+    expect(display?.status).toBe("available");
   });
   it("enforces the agreed service capacity in both definitions and display", () => {
     expect(getPlanLimits(key).booking_services).toBe(services);

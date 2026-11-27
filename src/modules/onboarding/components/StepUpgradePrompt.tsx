@@ -64,7 +64,7 @@ export default function StepUpgradePrompt({ onUpgrade, onSkip }: Props) {
       <div className="rounded-xl border-2 border-primary/20 bg-primary/5 p-4 text-center space-y-1">
         <p className="text-xs text-muted-foreground">Starting at</p>
         <p className="text-2xl font-bold text-foreground">${tierPrice("pro")}<span className="text-sm font-normal text-muted-foreground">/mo</span></p>
-        <p className="text-xs text-primary font-medium">Paid plans coming soon</p>
+        <p className="text-xs text-primary font-medium">Pick a plan any time from Plans</p>
       </div>
 
       <div className="space-y-2">

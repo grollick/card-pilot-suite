@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { PLAN_DISPLAY, PLAN_COMPARISON } from "@/modules/billing/config/planDisplay";
 import { Badge } from "@/components/ui/badge";
+import { useFoundersSpotsLeft } from "@/modules/billing/hooks";
+import { FOUNDERS_SPOTS, PAYPAL_PRODUCTS } from "@/lib/paypalPlans";
 import {
   Accordion,
   AccordionContent,
@@ -22,7 +24,7 @@ import {
 const faqs = [
   {
     q: "Is it really free?",
-    a: "Yes. guzzl.pro is in free beta. Paid plans are coming later and nothing is charged today.",
+    a: "Yes. Start free, then pick Pro, Ultra or Agency from the Plans screen in your account. You pay monthly through PayPal and can cancel any time.",
   },
   {
     q: "Do I need a credit card to get started?",
@@ -46,6 +48,12 @@ const benefits = [
 export default function PricingPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { data: spotsLeft = 0 } = useFoundersSpotsLeft();
+
+  const choosePlan = (key: string) => {
+    if (key === "free") return handleAuthNav("signup");
+    navigate(user ? "/app/plans" : "/auth?mode=signup");
+  };
 
   const handleAuthNav = (mode?: string) => {
     if (user) {
@@ -59,7 +67,7 @@ export default function PricingPage() {
     <>
       <Helmet>
         <title>Pricing — guzzl.pro | Grow Your Business Starting Free</title>
-        <meta name="description" content="guzzl.pro is free during beta. Compare Free, Pro, Ultra and Agency. Paid plans are coming later; nothing is charged today." />
+        <meta name="description" content="Free to start. Compare Free, Pro, Ultra and Agency, and upgrade when you need more room." />
       </Helmet>
 
       <div className="min-h-screen bg-background">
@@ -81,7 +89,7 @@ export default function PricingPage() {
             animate={{ opacity: 1, y: 0 }}
             className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground max-w-3xl mx-auto"
           >
-            Free during beta. Paid plans coming later.
+            Free to start. Upgrade when you need more room.
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -89,7 +97,7 @@ export default function PricingPage() {
             transition={{ delay: 0.1 }}
             className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto"
           >
-            Create your card today. Nothing is charged during beta.
+            Create your card today. Pick a paid plan only when you need it.
           </motion.p>
 
           {/* Trust badges */}
@@ -103,7 +111,7 @@ export default function PricingPage() {
               <Shield className="h-3 w-3" /> No credit card required
             </Badge>
             <Badge variant="secondary" className="gap-1.5 py-1.5 px-3 text-xs">
-              <Check className="h-3 w-3" /> Free during beta
+              <Check className="h-3 w-3" /> Free plan forever
             </Badge>
             <Badge variant="secondary" className="gap-1.5 py-1.5 px-3 text-xs">
               <Zap className="h-3 w-3" /> Set up in 2 minutes
@@ -133,31 +141,34 @@ export default function PricingPage() {
                   {isPro && (
                     <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                        Coming soon
+                        Most popular
                       </span>
                     </div>
                   )}
 
                   <h3 className="text-lg font-semibold text-foreground">{plan.name}</h3>
-                  {plan.status === "coming_soon" && !isPro && <Badge variant="secondary" className="mt-2 w-fit">Coming soon</Badge>}
+                  {plan.key === "growth" && spotsLeft > 0 && <Badge variant="secondary" className="mt-2 w-fit">Founders price</Badge>}
                   <p className="text-sm text-muted-foreground mt-1">{plan.tagline}</p>
 
                   <div className="mt-5 flex items-baseline gap-1">
                     <span className={`font-bold tracking-tight text-foreground ${isPro ? 'text-5xl' : 'text-4xl'}`}>
-                      ${price}
+                      ${plan.key === "growth" && spotsLeft > 0 ? PAYPAL_PRODUCTS.founders.priceUsd : price}
                     </span>
+                    {plan.key === "growth" && spotsLeft > 0 && <span className="text-lg text-muted-foreground line-through">${price}</span>}
                     {price > 0 && <span className="text-sm text-muted-foreground">/mo</span>}
                   </div>
-                  {price === 0 && <p className="text-sm text-muted-foreground mt-1">Free during beta</p>}
+                  {plan.key === "growth" && spotsLeft > 0 && (
+                    <p className="text-sm text-muted-foreground mt-1">{spotsLeft} of {FOUNDERS_SPOTS} spots left. It stays $29 for as long as you stay subscribed.</p>
+                  )}
+                  {price === 0 && <p className="text-sm text-muted-foreground mt-1">Free forever</p>}
                   <Button
                     className={`mt-6 w-full ${isPro ? "shadow-glow" : ""}`}
                     variant={isPro ? "default" : "outline"}
                     size={isPro ? "lg" : "default"}
-                    disabled={plan.status === "coming_soon"}
-                    onClick={() => handleAuthNav("signup")}
+                    onClick={() => choosePlan(plan.key)}
                   >
-                    {plan.status === "available" ? "Start Free" : "Coming soon"}
-                    {plan.status === "available" && <ArrowRight className="h-4 w-4" />}
+                    {plan.key === "free" ? "Start Free" : `Choose ${plan.name}`}
+                    <ArrowRight className="h-4 w-4" />
                   </Button>
                   <ul className="mt-6 space-y-3 flex-1">
                     {plan.features.filter(f => f.value !== false).map((f) => (
@@ -193,7 +204,6 @@ export default function PricingPage() {
                     {PLAN_DISPLAY.map(plan => (
                       <th key={plan.key} className={`text-center py-3 px-4 font-medium ${plan.highlighted ? "text-primary" : "text-muted-foreground"}`}>
                         {plan.name}
-                        {plan.status === "coming_soon" && <span className="block text-xs font-normal">Coming soon</span>}
                       </th>
                     ))}
                   </tr>

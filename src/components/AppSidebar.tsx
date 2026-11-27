@@ -326,6 +326,25 @@ export function AppSidebar() {
           {!collapsed && <Separator className="mx-1 mb-2 w-auto opacity-20" />}
           <SidebarMenu className="space-y-0.5">
             <SidebarMenuItem>
+              <Tip label="Plans" side="right" delayDuration={collapsed ? 100 : 600}>
+                <SidebarMenuButton asChild>
+                  <NavLink
+                    to="/app/plans"
+                    onClick={closeMobile}
+                    className={`flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] transition-all duration-150 ${
+                      isActive("/app/plans")
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-sidebar-foreground/80 hover:text-sidebar-foreground hover:bg-muted/50"
+                    }`}
+                    activeClassName="bg-primary/10 text-primary font-semibold"
+                  >
+                    <CreditCard className={`h-4 w-4 shrink-0 ${isActive("/app/plans") ? "text-primary" : "text-muted-foreground"}`} />
+                    {!collapsed && <span>Plans</span>}
+                  </NavLink>
+                </SidebarMenuButton>
+              </Tip>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
               <Tip label="Settings" side="right" delayDuration={collapsed ? 100 : 600}>
                 <SidebarMenuButton asChild>
                   <NavLink

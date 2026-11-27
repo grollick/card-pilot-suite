@@ -10,12 +10,10 @@
 - [x] Test aliases and verify pricing on phone, tablet and desktop; report changes.
 
 # Batch Q
-- [ ] Enable the payment prerequisite in an interactive Lovable editor session; unavailable in this session. No secrets request.
-- [ ] Add atomic, service-only subscription recording and admin transitions with founders cap and read-only customer access.
-- [ ] Add product configuration, PayPal button, Plans page, pending strip and admin Subscriptions section.
-- [ ] Open paid pricing and upgrade links only after subscription safeguards are ready.
-- [ ] Test rules, deploy functions and verify without making a live purchase; report remaining limitations.
-- [ ] After Batch Q exists, use the confirmed shared client ID for all four products, remove the Agency provisional note, update affected tests and redeploy importing functions; blocked by unfinished Batch Q and absent configs.
+- [x] PayPal products config (app + server mirror), plan_subscriptions table, founders_spots_left, plan-subscribe function, emails.
+- [x] PayPal button, Plans screen, admin Subscriptions, pricing/upgrade links opened.
+- [ ] Live signed-in check of Plans screen and a real PayPal subscription (needs the owner to test with a real account).
+- [ ] Automatic PayPal verification needs PAYPAL_API_CLIENT_ID and PAYPAL_API_SECRET; until then admins confirm by hand.
 
 # Monitoring fixes
 - [x] Verify and fix card design and pending-save isolation when switching cards; two regression tests reproduce the old failure and pass after the fix.

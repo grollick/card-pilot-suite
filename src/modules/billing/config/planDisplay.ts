@@ -47,7 +47,7 @@ export const PLAN_DISPLAY: DisplayPlan[] = [
     name: tierName("growth"),
     price: tierPrice(tierOf("growth")),
     tagline: "More room for your services and customers",
-    status: "coming_soon",
+    status: "available",
     highlighted: true,
     features: [
       { key: "card", label: "Digital business card", bullet: "Your own digital business card", value: true },
@@ -71,7 +71,7 @@ export const PLAN_DISPLAY: DisplayPlan[] = [
     name: tierName("pro"),
     price: tierPrice(tierOf("pro")),
     tagline: "A closer look at your business",
-    status: "coming_soon",
+    status: "available",
     highlighted: false,
     features: [
       { key: "card", label: "Digital business card", bullet: "Your own digital business card", value: true },
@@ -97,7 +97,7 @@ export const PLAN_DISPLAY: DisplayPlan[] = [
     name: tierName("agency"),
     price: tierPrice("agency"),
     tagline: "More room for your clients and crew",
-    status: "coming_soon",
+    status: "available",
     highlighted: false,
     features: [],
   },

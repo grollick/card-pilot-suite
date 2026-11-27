@@ -1,4 +1,4 @@
-import { Shield, Edit, LayoutGrid, Settings2, MessageSquare, TrendingUp, ShieldAlert, Rocket, Flame, ClipboardList, Workflow, Target, BarChart3, Store } from "lucide-react";
+import { Shield, Edit, LayoutGrid, Settings2, MessageSquare, TrendingUp, ShieldAlert, Rocket, Flame, ClipboardList, Workflow, Target, BarChart3, Store, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { professions, professionCategories, getProfessionsByCategory } from "@/data/professions";
@@ -18,11 +18,13 @@ import SourceAttributionDashboard from "@/modules/admin/components/SourceAttribu
 import MarketplaceSeedManager from "@/modules/admin/components/MarketplaceSeedManager";
 import { useState } from "react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import AdminSubscriptions, { usePendingSubscriptionCount } from "@/modules/billing/components/AdminSubscriptions";
 
-type Section = "command" | "engine" | "automation" | "funnel" | "growth" | "sources" | "research" | "content" | "feedback" | "system" | "abuse" | "marketplace";
+type Section = "command" | "engine" | "automation" | "funnel" | "growth" | "sources" | "research" | "content" | "feedback" | "system" | "abuse" | "marketplace" | "subscriptions";
 
 const sections: { id: Section; label: string; icon: typeof Shield }[] = [
   { id: "command", label: "Command Center", icon: Rocket },
+  { id: "subscriptions", label: "Subscriptions", icon: CreditCard },
   { id: "engine", label: "Growth Engine", icon: Flame },
   { id: "automation", label: "Automation", icon: Workflow },
   { id: "funnel", label: "Funnel", icon: Target },
@@ -39,6 +41,7 @@ const sections: { id: Section; label: string; icon: typeof Shield }[] = [
 export default function AdminPage() {
   const [section, setSection] = useState<Section>("command");
   const byCategory = getProfessionsByCategory();
+  const pendingSubs = usePendingSubscriptionCount();
 
   return (
     <div className="space-y-5 max-w-6xl">
@@ -59,12 +62,17 @@ export default function AdminPage() {
           >
             <s.icon className="h-3.5 w-3.5" />
             {s.label}
+            {s.id === "subscriptions" && pendingSubs > 0 && (
+              <span className="ml-1 rounded-full bg-primary-foreground px-1.5 text-[10px] font-bold text-primary ring-1 ring-primary" aria-label={`${pendingSubs} pending`}>{pendingSubs}</span>
+            )}
           </Button>
         ))}
       </div>
 
       {/* Command Center */}
       {section === "command" && <FounderCommandCenter onNavigateSection={(s) => setSection(s as Section)} />}
+
+      {section === "subscriptions" && <AdminSubscriptions />}
 
       {/* Growth Engine */}
       {section === "engine" && <GrowthEngine onNavigateSection={(s) => setSection(s as Section)} />}

@@ -65,3 +65,6 @@ verify_jwt = false
 
 [functions.invoice-share]
 verify_jwt = false
+
+[functions.plan-subscribe]
+verify_jwt = false

@@ -156,6 +156,7 @@ const ExpensesPage = lazy(() => import("@/modules/expenses/pages/ExpensesPage"))
 
 // Settings
 const SettingsPage = lazy(() => import("@/modules/settings/pages/SettingsPage"));
+const PlansPage = lazy(() => import("@/modules/billing/pages/PlansPage"));
 const AdminPage = lazy(() => import("@/modules/settings/pages/AdminPage"));
 const PlatformAdminDashboard = lazy(() => import("@/modules/admin/pages/PlatformAdminDashboard"));
 const AdminMarketingDashboard = lazy(() => import("@/modules/admin/pages/AdminMarketingDashboard"));
@@ -319,6 +320,7 @@ const App = () => (
               <Route path="autopilot" element={<LazyRoute><AutopilotPage /></LazyRoute>} />
               <Route path="qr-campaigns" element={<LazyRoute><QRCampaignsPage /></LazyRoute>} />
               <Route path="settings" element={<LazyRoute><SettingsPage /></LazyRoute>} />
+              <Route path="plans" element={<LazyRoute><PlansPage /></LazyRoute>} />
               <Route path="team" element={<LazyRoute><TeamPage /></LazyRoute>} />
               <Route path="viewers" element={<LazyRoute><CardViewersPage /></LazyRoute>} />
               <Route path="revenue" element={<LazyRoute><RevenueForecast /></LazyRoute>} />

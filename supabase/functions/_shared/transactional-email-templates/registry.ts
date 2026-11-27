@@ -20,6 +20,8 @@ import { template as newLead } from './new-lead.tsx'
 import { template as leadReminder } from './lead-reminder.tsx'
 import { template as estimateResponse } from './estimate-response.tsx'
 import { template as invoicePaymentReported } from './invoice-payment-reported.tsx'
+import { template as planSubscriptionAdmin } from './plan-subscription-admin.tsx'
+import { template as planActivated } from './plan-activated.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'booking-confirmation': bookingConfirmation,
@@ -33,4 +35,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'lead-reminder': leadReminder,
   'estimate-response': estimateResponse,
   'invoice-payment-reported': invoicePaymentReported,
+  'plan-subscription-admin': planSubscriptionAdmin,
+  'plan-activated': planActivated,
 }

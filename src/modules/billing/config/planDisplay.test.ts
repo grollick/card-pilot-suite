@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { PLAN_DISPLAY, PLAN_COMPARISON } from "./planDisplay";
 
 describe("public beta plans", () => {
-  it("offers only the free plan today", () => {
-    expect(PLAN_DISPLAY.filter(plan => plan.status === "available").map(plan => plan.key)).toEqual(["free"]);
-    expect(PLAN_DISPLAY.filter(plan => plan.status === "coming_soon").map(plan => plan.key)).toEqual(["growth", "pro", "agency"]);
+  it("offers every plan now that paid plans are open", () => {
+    expect(PLAN_DISPLAY.filter(plan => plan.status === "available").map(plan => plan.key)).toEqual(["free", "growth", "pro", "agency"]);
+    expect(PLAN_DISPLAY.filter(plan => plan.status === "coming_soon")).toEqual([]);
   });
   it("keeps the four advertised prices", () => {
     expect(PLAN_DISPLAY.map(plan => plan.price)).toEqual([0, 39, 79, 279]);
