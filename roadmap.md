@@ -29,7 +29,8 @@
 
 # Batch S
 - [x] HeyCatch blog: `blog` and `sitemap` functions, /blog and /blog/{slug}, head tags, Blog links, tests.
-- [ ] Load a real article: the key works, but HeyCatch has no published articles yet.
+- [x] Load a real article: verified “Field Service Engineer: Skills, Pay and How to Get Hired” on preview and guzzl.pro; list and full article load and the empty state is absent.
+- [ ] Add more HeyCatch articles: waits on publishing Ready articles in HeyCatch or enabling its automatic publishing; the connected article key is read-only and no HeyCatch publishing connection is available here.
 
 # Website audit (HeyCatch)
 - [x] Quick wins: headline, beta wording, founders price on homepage, download objection, trade wording, missed-call card, price anchor, guarantee terms.
