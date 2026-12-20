@@ -46,4 +46,4 @@
 
 # Public social icons
 - [x] Add and check Facebook and LinkedIn page-sharing icons on homepage and industry landing pages; desktop and phone checks pass, all 264 tests pass.
-- [ ] Add separate guzzl.pro social profile links; waits on the owner’s real profile addresses.
+- [x] Add a separate Facebook profile icon using the owner-provided address; no unprovided profiles are shown.

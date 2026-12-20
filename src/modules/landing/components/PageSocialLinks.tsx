@@ -4,6 +4,15 @@ import { socialShareUrl } from "@/lib/blog";
 
 export default function PageSocialLinks({ pageUrl }: { pageUrl: string }) {
   return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Follow guzzl.pro">
+        <span className="text-sm text-muted-foreground">Follow guzzl.pro</span>
+        <Button asChild variant="outline" size="icon" className="h-11 w-11 text-muted-foreground hover:text-primary hover:bg-primary/10">
+          <a href="https://www.facebook.com/profile.php?id=61577440886705" target="_blank" rel="noopener noreferrer" aria-label="Follow guzzl.pro on Facebook" title="Follow guzzl.pro on Facebook">
+            <Facebook className="h-5 w-5" aria-hidden="true" />
+          </a>
+        </Button>
+      </div>
     <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Share this page">
       <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
         <Share2 className="h-4 w-4" aria-hidden="true" />
@@ -21,6 +30,7 @@ export default function PageSocialLinks({ pageUrl }: { pageUrl: string }) {
           </a>
         </Button>
       </div>
+    </div>
     </div>
   );
 }
