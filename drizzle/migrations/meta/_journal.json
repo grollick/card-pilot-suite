@@ -134,6 +134,13 @@
       "when": 1795812797087,
       "tag": "0018_card_assets_owner_listing",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797784619463,
+      "tag": "0019_lock_receipts_storage",
+      "breakpoints": true
     }
   ]
 }
