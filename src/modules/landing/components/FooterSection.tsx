@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Globe, Mail, ArrowUpRight } from "lucide-react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import BlogNavLink from "@/modules/blog/components/BlogNavLink";
+import FounderBlock from "@/modules/landing/components/FounderBlock";
 
 const FOOTER_LINKS = {
   Product: [
@@ -11,6 +12,7 @@ const FOOTER_LINKS = {
     { label: "Discover Pros", to: "/discover" },
   ],
   Company: [
+    { label: "About", to: "/about" },
     { label: "Products", to: "/products" },
     { label: "Privacy Policy", to: "/privacy" },
     { label: "Terms of Service", to: "/terms" },
@@ -75,6 +77,12 @@ export default function FooterSection() {
               </ul>
             </div>
           ))}
+        </div>
+
+        {/* Who is behind it */}
+        <div className="pb-8">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">Who is behind guzzl.pro</p>
+          <FounderBlock />
         </div>
 
         {/* Bottom bar */}

@@ -14,3 +14,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://yxsnqhuilqdvqrmkjxzf.supabase.co/functions/v1/sitemap
+Sitemap: https://guzzl.pro/sitemap.xml

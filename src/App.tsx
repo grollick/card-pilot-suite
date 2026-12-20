@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { HelmetProvider } from "react-helmet-async";
+import { Helmet, HelmetProvider } from "react-helmet-async";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/siteSchema";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -32,6 +33,7 @@ const RequestServicePage = lazy(() => import("@/modules/public/pages/RequestServ
 const PublicSite = lazy(() => import("@/modules/public/pages/PublicSite"));
 const DemoCardPreview = lazy(() => import("@/modules/public/pages/DemoCardPreview"));
 const SecurityPage = lazy(() => import("@/modules/public/pages/SecurityPage"));
+const AboutPage = lazy(() => import("@/modules/landing/pages/AboutPage"));
 const BlogListPage = lazy(() => import("@/modules/blog/pages/BlogListPage"));
 const BlogArticlePage = lazy(() => import("@/modules/blog/pages/BlogArticlePage"));
 const ReferralRedirect = lazy(() => import("@/modules/public/pages/ReferralRedirect"));
@@ -224,6 +226,15 @@ const App = () => (
   <ErrorBoundary fullPage>
   <ThemeProvider attribute="class" defaultTheme="light" storageKey="guzzl-pro-theme">
   <HelmetProvider>
+  {/* Site-wide defaults; a page's own Helmet replaces them, so no page carries two descriptions. */}
+  <Helmet>
+    <title>{SITE_TITLE}</title>
+    <meta name="description" content={SITE_DESCRIPTION} />
+    <meta property="og:title" content={SITE_TITLE} />
+    <meta property="og:description" content={SITE_DESCRIPTION} />
+    <meta name="twitter:title" content={SITE_TITLE} />
+    <meta name="twitter:description" content={SITE_DESCRIPTION} />
+  </Helmet>
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -259,6 +270,7 @@ const App = () => (
             <Route path="/privacy" element={<LegalPage pageKey="privacy" />} />
             <Route path="/terms" element={<LegalPage pageKey="terms" />} />
             <Route path="/security" element={<LazyRoute><SecurityPage /></LazyRoute>} />
+            <Route path="/about" element={<LazyRoute><AboutPage /></LazyRoute>} />
             <Route path="/blog" element={<LazyRoute><BlogListPage /></LazyRoute>} />
             <Route path="/blog/:slug" element={<LazyRoute><BlogArticlePage /></LazyRoute>} />
             <Route path="/site/:handle" element={<LazyRoute><PublicSite /></LazyRoute>} />

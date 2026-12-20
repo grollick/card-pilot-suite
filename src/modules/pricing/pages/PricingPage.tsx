@@ -15,6 +15,8 @@ import { PLAN_DISPLAY, PLAN_COMPARISON } from "@/modules/billing/config/planDisp
 import { Badge } from "@/components/ui/badge";
 import { useFoundersSpotsLeft } from "@/modules/billing/hooks";
 import { FOUNDERS_SPOTS, PAYPAL_PRODUCTS } from "@/lib/paypalPlans";
+import { GUARANTEE_LINE, GUARANTEE_ELIGIBILITY } from "@/lib/leadGuarantee";
+import { SITE_ORIGIN, faqSchema, plansProductSchema, schemaText } from "@/lib/siteSchema";
 import {
   Accordion,
   AccordionContent,
@@ -30,6 +32,10 @@ const faqs = [
   {
     q: "Do I need a credit card to get started?",
     a: "No. The Free plan requires no payment information at all. Start building your card right away.",
+  },
+  {
+    q: "Does my customer need to install anything?",
+    a: "No. They tap your link or scan your QR code and your card opens in their browser.",
   },
   {
     q: "How quickly will I see results?",
@@ -69,6 +75,11 @@ export default function PricingPage() {
       <Helmet>
         <title>Pricing — guzzl.pro | Grow Your Business Starting Free</title>
         <meta name="description" content="Free to start. Compare Free, Pro, Ultra and Agency, and upgrade when you need more room." />
+        <meta property="og:title" content="Pricing — guzzl.pro | Grow Your Business Starting Free" />
+        <meta property="og:description" content="Free to start. Compare Free, Pro, Ultra and Agency, and upgrade when you need more room." />
+        <link rel="canonical" href={`${SITE_ORIGIN}/pricing`} />
+        <script type="application/ld+json">{schemaText(plansProductSchema(PLAN_DISPLAY))}</script>
+        <script type="application/ld+json">{schemaText(faqSchema(faqs))}</script>
       </Helmet>
 
       <div className="min-h-screen bg-background">
@@ -120,6 +131,12 @@ export default function PricingPage() {
             </Badge>
           </motion.div>
 
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mt-6 max-w-xl mx-auto">
+            <a href="#guarantee" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-primary/20 bg-primary/5 text-sm font-semibold text-foreground hover:bg-primary/10 transition-colors">
+              <Shield className="h-4 w-4 text-primary shrink-0" /> {GUARANTEE_LINE}
+            </a>
+            <p className="text-xs text-muted-foreground mt-2">{GUARANTEE_ELIGIBILITY}</p>
+          </motion.div>
         </section>
 
         {/* ── PRICING CARDS ── */}
@@ -163,6 +180,7 @@ export default function PricingPage() {
                     <p className="text-sm text-muted-foreground mt-1">{spotsLeft} of {FOUNDERS_SPOTS} spots left. It stays $29 for as long as you stay subscribed.</p>
                   )}
                   {price === 0 && <p className="text-sm text-muted-foreground mt-1">Free forever</p>}
+                  {plan.anchor && <p className="text-sm font-medium text-foreground mt-2">{plan.anchor}</p>}
                   <Button
                     className={`mt-6 w-full ${isPro ? "shadow-glow" : ""}`}
                     variant={isPro ? "default" : "outline"}
@@ -187,7 +205,7 @@ export default function PricingPage() {
         </section>
 
         {/* ── LEAD GUARANTEE ── */}
-        <section className="px-6 pb-20">
+        <section id="guarantee" className="px-6 pb-20 scroll-mt-20">
           <div className="mx-auto max-w-4xl">
             <LeadGuaranteeBanner variant="pricing" />
           </div>

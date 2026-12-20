@@ -153,7 +153,7 @@ export default function Auth() {
             <ul className="mt-3 space-y-1.5 text-primary-foreground/70 text-xs">
               <li>Your card live in minutes</li>
               <li>Leads and bookings in one place</li>
-              <li>Free during beta</li>
+              <li>Free plan forever</li>
             </ul>
           </div>
         </motion.div>

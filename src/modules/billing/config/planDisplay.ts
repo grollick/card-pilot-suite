@@ -16,6 +16,8 @@ export interface DisplayPlan {
   name: string;
   price: number;
   tagline: string;
+  /** One line that puts the price next to what it replaces. */
+  anchor?: string;
   status: "available" | "coming_soon";
   highlighted: boolean;
   features: DisplayFeature[];
@@ -47,6 +49,7 @@ export const PLAN_DISPLAY: DisplayPlan[] = [
     name: tierName("growth"),
     price: tierPrice(tierOf("growth")),
     tagline: "More room for your services and customers",
+    anchor: "Replaces your booking tool, estimate pad and contact list.",
     status: "available",
     highlighted: true,
     features: [

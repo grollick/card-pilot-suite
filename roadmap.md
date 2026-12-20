@@ -29,4 +29,11 @@
 
 # Batch S
 - [x] HeyCatch blog: `blog` and `sitemap` functions, /blog and /blog/{slug}, head tags, Blog links, tests.
-- [ ] Load a real article in the preview: waits on the owner adding HEYCATCH_API_KEY in Project Settings → Secrets.
+- [ ] Load a real article: the key works, but HeyCatch has no published articles yet.
+
+# Website audit (HeyCatch)
+- [x] Quick wins: headline, beta wording, founders price on homepage, download objection, trade wording, missed-call card, price anchor, guarantee terms.
+- [x] SEO: homepage title, one description per page, /sitemap.xml, llms.txt, Organization / Product / FAQ data.
+- [ ] Founder block: photo, LinkedIn and story wait on the owner (name and company shown now).
+- [ ] Real testimonials, usage count and review badges: wait on real customers.
+- [ ] Comparison (/vs) pages: bigger bet, not started.

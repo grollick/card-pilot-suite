@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import { QR_PRODUCTS } from "@/lib/qrProducts";
 import { motion } from "framer-motion";
@@ -17,6 +18,11 @@ const fadeUp = {
 export default function ProductsPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <Helmet>
+        <title>QR Products for Your Business | guzzl.pro</title>
+        <meta name="description" content="QR stickers, signs and cards that open your guzzl.pro card when a customer scans them." />
+        <link rel="canonical" href="https://guzzl.pro/products" />
+      </Helmet>
       <PublicTopBar backTo="/" backLabel="Home" title="Products" />
 
       {/* Hero */}

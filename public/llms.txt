@@ -1,0 +1,20 @@
+# guzzl.pro
+
+> guzzl.pro is a digital business card that captures leads, books jobs and sends estimates. It is built for local service pros: plumbers, electricians, landscapers, painters, barbers, realtors, photographers, trainers, cleaners and more.
+
+A customer taps a link or scans a QR code and the card opens in their browser. There is nothing for the customer to download.
+
+## Pages
+
+- [Home](https://guzzl.pro/): what guzzl.pro does and who it is for
+- [Pricing](https://guzzl.pro/pricing): Free $0, Pro $39/month, Ultra $79/month, Agency $279/month, billed monthly in USD through PayPal
+- [About](https://guzzl.pro/about): who is behind guzzl.pro
+- [Example cards](https://guzzl.pro/demo/demo-contractor): demo cards, labelled as examples
+- [Find a pro](https://guzzl.pro/discover): local professionals who use guzzl.pro
+- [Blog](https://guzzl.pro/blog)
+- [Security](https://guzzl.pro/security)
+- [Privacy](https://guzzl.pro/privacy) and [Terms](https://guzzl.pro/terms)
+
+## Contact
+
+hello@guzzl.pro

@@ -1,4 +1,9 @@
 import { useState, useRef, useMemo } from "react";
+import { Helmet } from "react-helmet-async";
+import { useFoundersSpotsLeft } from "@/modules/billing/hooks";
+import { FOUNDERS_SPOTS, PAYPAL_PRODUCTS } from "@/lib/paypalPlans";
+import { GUARANTEE_LINE, GUARANTEE_ELIGIBILITY } from "@/lib/leadGuarantee";
+import { SITE_ORIGIN, SITE_TITLE, organizationSchema, schemaText } from "@/lib/siteSchema";
 import { PLAN_DISPLAY } from "@/modules/billing/config/planDisplay";
 import { Badge } from "@/components/ui/badge";
 import { Link, useSearchParams } from "react-router-dom";
@@ -20,6 +25,7 @@ import {
   UserPlus,
   Check,
   AlertTriangle,
+  PhoneMissed,
   Clock,
   BarChart3,
   Camera,
@@ -69,6 +75,7 @@ const scaleIn = {
 
 /* ── data ── */
 const problems = [
+  { icon: PhoneMissed, title: "Missed calls on the job", desc: "You can't answer the phone mid-job. Let your card capture the lead instead of losing it to the next contractor." },
   { icon: AlertTriangle, title: "Missed Leads", desc: "Potential customers visit your page but have no easy way to reach you or book your services." },
   { icon: Calendar, title: "No Simple Booking", desc: "Back-and-forth texting to schedule jobs wastes hours of your time every week." },
   { icon: Users, title: "Scattered Contacts", desc: "Leads live in texts, emails, and scraps of paper — nothing is organized or tracked." },
@@ -85,8 +92,9 @@ const solutions = [
 const features = [
   { icon: Smartphone, title: "Digital Business Card", desc: "A professional, mobile-first card with your services, portfolio, reviews, and booking — all in one link.", tag: "Core", gradient: "from-blue-500/10 to-indigo-500/10" },
   { icon: FileText, title: "Estimates & Invoices", desc: "Create, send, and track professional estimates and invoices. Get paid faster with online payments.", tag: "Revenue", gradient: "from-emerald-500/10 to-teal-500/10" },
-  { icon: Megaphone, title: "Social Marketing", desc: "AI-powered social posts, automated campaigns, and content scheduling to keep your business visible.", tag: "Growth", gradient: "from-orange-500/10 to-amber-500/10" },
-  { icon: Bot, title: "CRM & Automation", desc: "Track every lead, automate follow-ups, and manage your pipeline — all on autopilot.", tag: "Automation", gradient: "from-violet-500/10 to-purple-500/10" },
+  { icon: Users, title: "Keep every customer in one place", desc: "Every call, quote and job sits under the customer's name. No more digging through texts and scraps of paper.", tag: "Customers", gradient: "from-violet-500/10 to-purple-500/10" },
+  { icon: Bot, title: "Follow up without thinking about it", desc: "Follow-up emails go out for you, so old quotes turn into jobs and past customers call you back.", tag: "Follow-up", gradient: "from-blue-500/10 to-indigo-500/10" },
+  { icon: Megaphone, title: "Get the word out locally", desc: "Write a post about a finished job in a minute and share it, so people nearby think of you first.", tag: "Local", gradient: "from-orange-500/10 to-amber-500/10" },
 ];
 
 const steps = [
@@ -141,12 +149,18 @@ export default function LandingPage() {
     "personal trainer": { main: "Fill Your Client Roster —", accent: "Without Chasing Leads" },
   }), []);
 
-  const heroHeadlineAccent = professionHeadlines[professionParam] ?? { main: "Guzzl leads", accent: "like a pro." };
+  const heroHeadlineAccent = professionHeadlines[professionParam] ?? { main: "The digital business card that", accent: "books jobs for local service pros." };
   const heroSubheadline = "A digital business card that captures leads, books jobs and sends estimates. Built for local service pros.";
   const heroCta = "Get Your Free Card";
+  const { data: spotsLeft = 0 } = useFoundersSpotsLeft();
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
+      <Helmet>
+        <title>{SITE_TITLE}</title>
+        <link rel="canonical" href={`${SITE_ORIGIN}/`} />
+        <script type="application/ld+json">{schemaText(organizationSchema())}</script>
+      </Helmet>
       {/* ─── NAV ─── */}
       <nav className="border-b border-border/40 bg-background/70 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
@@ -177,10 +191,10 @@ export default function LandingPage() {
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="md:hidden overflow-hidden border-t border-border/40">
               <div className="px-4 py-3 space-y-1">
                 {NAV_LINKS.map((l) => (
-                  <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors">{l.label}</a>
+                  <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted transition-colors">{l.label}</a>
                 ))}
-                <BlogNavLink onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors" />
-                <Link to="/auth" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted transition-colors">Log in</Link>
+                <BlogNavLink onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted transition-colors" />
+                <Link to="/auth" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-muted transition-colors">Log in</Link>
               </div>
             </motion.div>
           )}
@@ -201,7 +215,7 @@ export default function LandingPage() {
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
               <div className="flex-1 text-center lg:text-left max-w-2xl">
                 <motion.div initial="hidden" animate="visible" variants={fade} custom={0} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/8 border border-primary/15 text-primary text-xs font-semibold mb-6">
-                  <Zap className="h-3 w-3" /> The all-in-one platform for service professionals
+                  <Zap className="h-3 w-3" /> Guzzl leads like a pro.
                 </motion.div>
                 <div className="text-display text-4xl sm:text-5xl lg:text-6xl xl:text-[4rem] mb-6">
                   <AnimatePresence mode="wait">
@@ -225,21 +239,22 @@ export default function LandingPage() {
                 </motion.p>
                 <motion.div initial="hidden" animate="visible" variants={fade} custom={3} className="flex flex-col sm:flex-row items-center lg:items-start gap-3">
                   <Link to="/onboarding">
-                    <Button size="lg" className="text-base h-13 px-10 rounded-xl shadow-glow-lg group">
+                    <Button size="lg" className="text-base h-12 px-10 rounded-xl shadow-glow-lg group">
                       {heroCta}
                       <ArrowRight className="h-4 w-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
                     </Button>
                   </Link>
                   <a href="#how-it-works">
-                    <Button variant="outline" size="lg" className="text-base h-13 px-6 rounded-xl">
+                    <Button variant="outline" size="lg" className="text-base h-12 px-6 rounded-xl">
                       <ExternalLink className="h-4 w-4 mr-1.5" /> See How It Works
                     </Button>
                   </a>
                 </motion.div>
-                <motion.div initial="hidden" animate="visible" variants={fade} custom={4} className="flex items-center justify-center lg:justify-start gap-5 mt-8">
+                <motion.div initial="hidden" animate="visible" variants={fade} custom={4} className="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 mt-8">
                   {[
                     { icon: Check, label: "Free to start" },
                     { icon: CreditCard, label: "No credit card required" },
+                    { icon: Smartphone, label: "Nothing for your customers to download" },
                     { icon: Shield, label: "Secure platform" },
                   ].map(({ icon: Icon, label }) => (
                     <span key={label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -298,7 +313,7 @@ export default function LandingPage() {
           </motion.div>
 
           {/* Problems */}
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-16">
             {problems.map((p) => (
               <motion.div key={p.title} variants={scaleIn} className="landing-card rounded-2xl p-6 text-center">
                 <div className="h-12 w-12 mx-auto rounded-2xl bg-destructive/10 flex items-center justify-center mb-4">
@@ -348,8 +363,8 @@ export default function LandingPage() {
             <p className="text-muted-foreground max-w-lg mx-auto text-lg">Powerful tools designed for service professionals. Focus on your work — we handle the rest.</p>
           </motion.div>
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            {features.map((f) => (
-              <motion.div key={f.title} variants={scaleIn} className="group landing-card rounded-2xl p-8 relative overflow-hidden">
+            {features.map((f, i) => (
+              <motion.div key={f.title} variants={scaleIn} className={`group landing-card rounded-2xl p-6 sm:p-8 relative overflow-hidden ${i === 0 ? "sm:col-span-2" : ""}`}>
                 {/* Subtle gradient bg */}
                 <div className={`absolute inset-0 bg-gradient-to-br ${f.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
                 <div className="relative flex items-start gap-4">
@@ -357,7 +372,7 @@ export default function LandingPage() {
                     <f.icon className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex flex-wrap items-center gap-2 mb-2">
                       <h3 className="text-lg font-bold text-foreground">{f.title}</h3>
                       <span className="text-2xs font-semibold uppercase tracking-wider text-primary bg-primary/8 px-2 py-0.5 rounded-full">{f.tag}</span>
                     </div>
@@ -422,6 +437,12 @@ export default function LandingPage() {
             <p className="text-sm font-semibold text-primary mb-3 uppercase tracking-wider">Pricing</p>
             <h2 className="text-display text-3xl md:text-4xl lg:text-5xl mb-4">Simple, transparent pricing</h2>
             <p className="text-muted-foreground max-w-md mx-auto text-lg">Free to start. Upgrade when you need more room.</p>
+            <div className="mt-6 max-w-xl mx-auto">
+              <Link to="/pricing#guarantee" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-primary/20 bg-primary/5 text-sm font-semibold text-foreground hover:bg-primary/10 transition-colors">
+                <Shield className="h-4 w-4 text-primary shrink-0" /> {GUARANTEE_LINE}
+              </Link>
+              <p className="text-xs text-muted-foreground mt-2">{GUARANTEE_ELIGIBILITY}</p>
+            </div>
           </motion.div>
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
             {PLAN_DISPLAY.map((p) => (
@@ -443,9 +464,14 @@ export default function LandingPage() {
                   <h3 className="text-lg font-bold text-foreground mb-1">{p.name}</h3>
                   <p className="text-sm text-muted-foreground mb-4">{p.tagline}</p>
                   <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold text-foreground tracking-tight">${p.price}</span>
+                    <span className="text-4xl font-extrabold text-foreground tracking-tight">${p.key === "growth" && spotsLeft > 0 ? PAYPAL_PRODUCTS.founders.priceUsd : p.price}</span>
+                    {p.key === "growth" && spotsLeft > 0 && <span className="text-lg text-muted-foreground line-through">${p.price}</span>}
                     <span className="text-sm text-muted-foreground">{p.price === 0 ? "" : "/month"}</span>
                   </div>
+                  {p.key === "growth" && spotsLeft > 0 && (
+                    <p className="text-xs text-muted-foreground mt-1.5">Founders price. {spotsLeft} of {FOUNDERS_SPOTS} spots left. It stays ${PAYPAL_PRODUCTS.founders.priceUsd} for as long as you stay subscribed.</p>
+                  )}
+                  {p.anchor && <p className="text-xs font-medium text-foreground mt-2">{p.anchor}</p>}
                 </div>
                 <ul className="space-y-3 mb-8 flex-1">
                   {p.features.filter(f => f.value !== false).map((f) => (
@@ -483,22 +509,22 @@ export default function LandingPage() {
             Start getting more customers today
           </motion.h2>
           <motion.p initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={2} className="text-lg text-muted-foreground mb-10 max-w-md mx-auto">
-            Create your smart business card in 2 minutes. Start capturing leads today — Free during beta.
+            Create your smart business card in 2 minutes. Start capturing leads today — free plan forever, no credit card.
           </motion.p>
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={3} className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link to="/onboarding">
-              <Button size="lg" className="text-base h-13 px-10 rounded-xl shadow-glow-lg group">
+              <Button size="lg" className="text-base h-12 px-10 rounded-xl shadow-glow-lg group">
                 Get Started Free <ArrowRight className="h-4 w-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
               </Button>
             </Link>
-            <a href="#examples">
-              <Button variant="outline" size="lg" className="text-base h-13 px-6 rounded-xl">
-                View Demo
+            <a href="#how-it-works">
+              <Button variant="outline" size="lg" className="text-base h-12 px-6 rounded-xl">
+                See How It Works
               </Button>
             </a>
           </motion.div>
           <motion.p initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={4} className="text-xs text-muted-foreground mt-6">
-            Free during beta • No credit card • Setup in 2 minutes
+            Free plan forever • No credit card • Setup in 2 minutes
           </motion.p>
           <motion.p initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={5} className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground/70 mt-4">
             <Shield className="h-3 w-3" /> Trusted and secure platform for local businesses

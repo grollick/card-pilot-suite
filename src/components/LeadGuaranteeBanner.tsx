@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Shield, CheckCircle2, Circle, TrendingUp, Sparkles } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { GUARANTEE_ELIGIBILITY } from "@/lib/leadGuarantee";
 
 interface LeadGuaranteeBannerProps {
   /** "landing" | "pricing" | "dashboard" — controls layout & detail level */
@@ -49,6 +50,7 @@ export default function LeadGuaranteeBanner({ variant = "landing", guaranteeData
               Complete your setup, share your card, and respond to leads. If you don't get at least
               3 leads in your first 30 days, your next month is on us. Zero risk.
             </p>
+            <p className="text-xs text-muted-foreground max-w-lg mt-2">{GUARANTEE_ELIGIBILITY}</p>
           </div>
 
           {/* Conditions pill list */}

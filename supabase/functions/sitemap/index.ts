@@ -7,6 +7,7 @@ const SITE = "https://guzzl.pro";
 const PAGES = [
   "/",
   "/pricing",
+  "/about",
   "/products",
   "/discover",
   "/marketplace",
@@ -20,6 +21,12 @@ const PAGES = [
   "/privacy",
   "/terms",
   "/blog",
+  "/demo/demo-contractor",
+  "/demo/demo-barber",
+  "/demo/demo-realtor",
+  "/demo/demo-photographer",
+  "/demo/demo-landscaper",
+  "/demo/demo-trainer",
 ];
 
 const esc = (s: string) =>
