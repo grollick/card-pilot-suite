@@ -31,6 +31,7 @@
 - [x] HeyCatch blog: `blog` and `sitemap` functions, /blog and /blog/{slug}, head tags, Blog links, tests.
 - [x] Load a real article: verified “Field Service Engineer: Skills, Pay and How to Get Hired” on preview and guzzl.pro; list and full article load and the empty state is absent.
 - [ ] Add more HeyCatch articles: waits on publishing Ready articles in HeyCatch or enabling its automatic publishing; the connected article key is read-only and no HeyCatch publishing connection is available here.
+- [x] Add three owner-approved guzzl.pro posts alongside HeyCatch using the existing article layout; blog and sitemap deployed, all three checked in preview and live, phone layout checked, all 262 tests pass.
 
 # Website audit (HeyCatch)
 - [x] Quick wins: headline, beta wording, founders price on homepage, download objection, trade wording, missed-call card, price anchor, guarantee terms.

@@ -1,5 +1,6 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { fetchAllArticles } from "../_shared/heycatch.ts";
+import { mergeBlogArticles } from "../_shared/editorialArticles.ts";
 
 const SITE = "https://guzzl.pro";
 
@@ -54,7 +55,7 @@ Deno.serve(async (req) => {
   }
 
   const urls = PAGES.map((p) => `  <url><loc>${esc(SITE + p)}</loc></url>`);
-  for (const a of articles) {
+  for (const a of mergeBlogArticles(articles)) {
     if (typeof a?.slug !== "string" || !a.slug) continue;
     const mod = lastmod(a.updated);
     urls.push(
