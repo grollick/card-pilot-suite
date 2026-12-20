@@ -1,8 +1,9 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Globe, Mail, ArrowUpRight } from "lucide-react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import BlogNavLink from "@/modules/blog/components/BlogNavLink";
 import FounderBlock from "@/modules/landing/components/FounderBlock";
+import PageSocialLinks from "@/modules/landing/components/PageSocialLinks";
 
 const FOOTER_LINKS = {
   Product: [
@@ -25,6 +26,7 @@ const FOOTER_LINKS = {
 };
 
 export default function FooterSection() {
+  const { pathname } = useLocation();
   return (
     <footer className="border-t border-border/40 bg-muted/20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -45,6 +47,9 @@ export default function FooterSection() {
               <a href="mailto:hello@guzzl.pro" className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-primary/10 hover:text-primary transition-colors">
                 <Mail className="h-4 w-4" />
               </a>
+            </div>
+            <div className="mt-5">
+              <PageSocialLinks pageUrl={`https://guzzl.pro${pathname}`} />
             </div>
           </div>
 

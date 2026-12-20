@@ -43,3 +43,7 @@
 # Sector photos
 - [x] Create six illustrative photos: plumbing, electrical, landscaping, barber, nail salon and instructor.
 - [x] Add the same labelled gallery to the homepage and About page; all six images load at desktop and phone widths; 259 tests pass.
+
+# Public social icons
+- [x] Add and check Facebook and LinkedIn page-sharing icons on homepage and industry landing pages; desktop and phone checks pass, all 264 tests pass.
+- [ ] Add separate guzzl.pro social profile links; waits on the owner’s real profile addresses.

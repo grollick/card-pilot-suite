@@ -83,6 +83,12 @@ describe("blog JSON-LD", () => {
 });
 
 describe("blog social sharing", () => {
+  it("shares the production homepage and industry landing addresses", () => {
+    for (const pageUrl of ["https://guzzl.pro/", "https://guzzl.pro/for/contractors"]) {
+      expect(new URL(socialShareUrl("facebook", pageUrl)).searchParams.get("u")).toBe(pageUrl);
+      expect(new URL(socialShareUrl("linkedin", pageUrl)).searchParams.get("url")).toBe(pageUrl);
+    }
+  });
   it("shares the encoded live article URL on Facebook and LinkedIn", () => {
     const articleUrl = blogUrl("capture leads & book jobs");
     const encoded = encodeURIComponent(articleUrl);

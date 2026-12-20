@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2, Star, ChevronRight } from "lucide-react";
 import { getIndustryPage, getIndustryDemoCard } from "@/modules/landing/data/industryPages";
 import NotFound from "@/modules/shared/pages/NotFound";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import PageSocialLinks from "@/modules/landing/components/PageSocialLinks";
 
 function authLink(slug: string) {
   return `/auth?mode=signup&profession=${slug}`;
@@ -425,6 +426,9 @@ export default function IndustryLandingPage() {
 
         {/* ── Footer ── */}
         <footer className="border-t border-border/40 py-8 text-center">
+          <div className="flex justify-center px-4 mb-5">
+            <PageSocialLinks pageUrl={`https://guzzl.pro/for/${page.slug}`} />
+          </div>
           <p className="text-xs text-muted-foreground">
             {page.footerNote && <span className="block mb-1">{page.footerNote}</span>}
             © {new Date().getFullYear()} <Link to="/" className="text-primary hover:underline"><GuzzlLogo to={null} size="sm" /></Link> — The smart business card platform for local professionals.
