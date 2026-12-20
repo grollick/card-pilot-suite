@@ -4,6 +4,14 @@ import DOMPurify from "dompurify";
 export const BLOG_ORIGIN = "https://guzzl.pro";
 export const blogUrl = (slug?: string) => (slug ? `${BLOG_ORIGIN}/blog/${encodeURIComponent(slug)}` : `${BLOG_ORIGIN}/blog`);
 
+/** Share the live article address, never the preview address the reader may be using. */
+export function socialShareUrl(network: "facebook" | "linkedin", articleUrl: string): string {
+  const url = encodeURIComponent(articleUrl);
+  return network === "facebook"
+    ? `https://www.facebook.com/sharer/sharer.php?u=${url}`
+    : `https://www.linkedin.com/sharing/share-offsite/?url=${url}`;
+}
+
 export interface BlogArticleSummary {
   id?: string | number;
   slug: string;

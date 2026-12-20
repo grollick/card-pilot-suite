@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import NotFound from "@/modules/shared/pages/NotFound";
 import { articleLangAttrs, blogUrl, formatBlogDate, formatReadTime, jsonLdText, prepareArticle } from "@/lib/blog";
 import BlogLayout from "../components/BlogLayout";
+import BlogShareButtons from "../components/BlogShareButtons";
 import { useBlogArticle } from "../hooks";
 
 // Styles for the article's own HTML, using the site's colours and fonts.
@@ -81,6 +82,8 @@ export default function BlogArticlePage() {
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">{article.title}</h1>
           {meta && <p className="mt-3 text-sm text-muted-foreground">{meta}</p>}
         </header>
+
+        <BlogShareButtons articleUrl={canonical} />
 
         {prepared.toc.length > 0 && (
           <nav aria-label="Contents" className="mt-8 rounded-xl border border-border bg-card p-5">

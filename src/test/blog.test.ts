@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articleLangAttrs, jsonLdText, prepareArticle, sanitizeArticleHtml, shouldShowBlogLink } from "@/lib/blog";
+import { articleLangAttrs, blogUrl, jsonLdText, prepareArticle, sanitizeArticleHtml, shouldShowBlogLink, socialShareUrl } from "@/lib/blog";
 
 describe("blog article sanitizer", () => {
   const dirty = `
@@ -79,6 +79,16 @@ describe("blog JSON-LD", () => {
   });
   it("adds nothing for empty or non-object values", () => {
     for (const v of [null, undefined, {}, [], "text", 3]) expect(jsonLdText(v, canonical)).toBeNull();
+  });
+});
+
+describe("blog social sharing", () => {
+  it("shares the encoded live article URL on Facebook and LinkedIn", () => {
+    const articleUrl = blogUrl("capture leads & book jobs");
+    const encoded = encodeURIComponent(articleUrl);
+    expect(articleUrl).toBe("https://guzzl.pro/blog/capture%20leads%20%26%20book%20jobs");
+    expect(socialShareUrl("facebook", articleUrl)).toBe(`https://www.facebook.com/sharer/sharer.php?u=${encoded}`);
+    expect(socialShareUrl("linkedin", articleUrl)).toBe(`https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`);
   });
 });
 
