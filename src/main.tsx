@@ -1,6 +1,16 @@
 import { createRoot } from "react-dom/client";
+import { analytics } from "@heycatch/sdk";
 import App from "./App.tsx";
 import "./index.css";
+
+analytics.init({
+  projectKey: "hck_pk_-SLmWlrelFSoRUdeukJjBddyOSR7WEee",
+  install: {
+    framework: "vite-react",
+    frameworkVersion: "5",
+    agent: "lovable",
+  },
+});
 
 // Global unhandled error/rejection handlers for resilience
 window.addEventListener("unhandledrejection", (event) => {

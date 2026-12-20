@@ -4,6 +4,7 @@ import { z } from "npm:zod@3.23.8";
 import { getUserId } from "../_shared/auth.ts";
 import { getPaypalProduct, paypalConfirms, recordRefusal, RECORD_ERRORS, type PaypalProductConfig } from "../_shared/paypalPlans.ts";
 import { tierName } from "../_shared/planTiers.ts";
+import { trackSubscriptionStarted } from "../_shared/heycatchAnalytics.ts";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -150,7 +151,14 @@ Deno.serve(async (req) => {
         const { data: upd } = await db.from("plan_subscriptions")
           .update({ status: "active", verified: true, activated_at: now }).eq("id", row.id).select("*").single();
         await db.from("profiles").update({ plan: cfg.planKey }).eq("id", userId);
-        if (upd) saved = upd;
+        if (upd) {
+          saved = upd;
+          const who = await userEmail(db, userId);
+          await trackSubscriptionStarted({
+            userId, planKey: cfg.planKey, product: cfg.product, priceUsd: cfg.priceUsd,
+            email: who.email, name: who.name,
+          });
+        }
       }
       await notifyAdmins(db, saved, cfg);
       return json(200, { subscription: saved });
@@ -167,6 +175,12 @@ Deno.serve(async (req) => {
       const { data: upd } = await db.from("plan_subscriptions").update({ status: "active", activated_at: now }).eq("id", sub.id).select("*").single();
       await db.from("profiles").update({ plan: sub.plan_key }).eq("id", sub.user_id);
       const who = await userEmail(db, sub.user_id);
+      if (upd) {
+        await trackSubscriptionStarted({
+          userId: sub.user_id, planKey: sub.plan_key, product: sub.product, priceUsd: Number(sub.price_usd),
+          email: who.email, name: who.name,
+        });
+      }
       if (who.email) await sendEmail(db, "plan-activated", who.email, `plan-activated-${sub.id}`, {
         planName: tierName(sub.plan_key), dashboardUrl: "https://guzzl.pro/app",
       });

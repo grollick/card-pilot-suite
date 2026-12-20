@@ -9,3 +9,4 @@
 - Receipts store user-folder object paths and resolve legacy URLs into signed links at display time, so private storage can be enabled after publishing without rewriting expense rows.
 - Normalize admin plan counts and confirmed-subscription totals in the shared stats read boundary, so admin screens agree without changing the published statistics function or saved plans.
 - Blog and sitemap combine live HeyCatch articles with owner-approved editorial posts in `_shared/editorialArticles.ts`; never copy HeyCatch content into storage, so its key stays server-side and upstream articles remain current.
+- HeyCatch browser analytics initializes once in `src/main.tsx`; keep pageviews and clicks on autocapture, and send explicit events only for confirmed business outcomes so visits are not duplicated or lost.
