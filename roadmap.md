@@ -34,6 +34,10 @@
 # Website audit (HeyCatch)
 - [x] Quick wins: headline, beta wording, founders price on homepage, download objection, trade wording, missed-call card, price anchor, guarantee terms.
 - [x] SEO: homepage title, one description per page, /sitemap.xml, llms.txt, Organization / Product / FAQ data.
-- [ ] Founder block: photo, LinkedIn and story wait on the owner (name and company shown now).
+- [ ] Founder block: name, company and owner-provided story shown; LinkedIn waits on the owner. Sector examples are separate from the founder identity.
 - [ ] Real testimonials, usage count and review badges: wait on real customers.
 - [ ] Comparison (/vs) pages: bigger bet, not started.
+
+# Sector photos
+- [x] Create six illustrative photos: plumbing, electrical, landscaping, barber, nail salon and instructor.
+- [x] Add the same labelled gallery to the homepage and About page; all six images load at desktop and phone widths; 259 tests pass.

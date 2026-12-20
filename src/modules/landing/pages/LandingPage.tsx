@@ -52,6 +52,7 @@ import MarketplaceSection from "@/modules/landing/components/MarketplaceSection"
 import { DEMO_CARDS } from "@/lib/demoCards";
 import InteractiveCardShowcase from "@/components/InteractiveCardShowcase";
 import DemoCardsSection from "@/modules/landing/components/DemoCardsSection";
+import SectorPhotoGallery from "@/modules/landing/components/SectorPhotoGallery";
 
 /* ── animations ── */
 const fade = {
@@ -419,6 +420,10 @@ export default function LandingPage() {
       <div className="glow-line" />
 
       {/* ─── 5. DEMO CARDS ─── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-20">
+        <SectorPhotoGallery />
+      </div>
+
       <DemoCardsSection />
 
       <div className="glow-line" />

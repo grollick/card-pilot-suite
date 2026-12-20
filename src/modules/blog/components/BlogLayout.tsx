@@ -11,9 +11,9 @@ export default function BlogLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <nav className="border-b border-border/40 bg-background/70 backdrop-blur-2xl sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-1 sm:gap-3">
           <GuzzlLogo size="lg" />
-          <div className="flex items-center gap-4 sm:gap-6">
+          <div className="flex items-center gap-1 sm:gap-6">
             <Link to="/pricing" className={`${linkClass} hidden sm:inline`}>Pricing</Link>
             <BlogNavLink className={linkClass} />
             <Link to="/auth" className="hidden sm:inline"><Button variant="ghost" size="sm">Log in</Button></Link>

@@ -4,6 +4,7 @@ import { ArrowRight, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import BlogLayout from "@/modules/blog/components/BlogLayout";
 import FounderBlock from "@/modules/landing/components/FounderBlock";
+import SectorPhotoGallery from "@/modules/landing/components/SectorPhotoGallery";
 import { FOUNDER } from "@/modules/landing/data/founder";
 import { SITE_ORIGIN, organizationSchema, schemaText } from "@/lib/siteSchema";
 
@@ -30,6 +31,10 @@ export default function AboutPage() {
         <section className="landing-card rounded-2xl p-6 md:p-8 mb-8">
           <FounderBlock variant="full" />
         </section>
+
+        <div className="py-8 mb-8">
+          <SectorPhotoGallery />
+        </div>
 
         <section className="landing-card rounded-2xl p-6 md:p-8 mb-10">
           <h2 className="text-lg font-bold text-foreground mb-2">Get in touch</h2>
