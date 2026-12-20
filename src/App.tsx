@@ -32,6 +32,8 @@ const RequestServicePage = lazy(() => import("@/modules/public/pages/RequestServ
 const PublicSite = lazy(() => import("@/modules/public/pages/PublicSite"));
 const DemoCardPreview = lazy(() => import("@/modules/public/pages/DemoCardPreview"));
 const SecurityPage = lazy(() => import("@/modules/public/pages/SecurityPage"));
+const BlogListPage = lazy(() => import("@/modules/blog/pages/BlogListPage"));
+const BlogArticlePage = lazy(() => import("@/modules/blog/pages/BlogArticlePage"));
 const ReferralRedirect = lazy(() => import("@/modules/public/pages/ReferralRedirect"));
 
 // Client Portal — loaded eagerly (public, token-based)
@@ -257,6 +259,8 @@ const App = () => (
             <Route path="/privacy" element={<LegalPage pageKey="privacy" />} />
             <Route path="/terms" element={<LegalPage pageKey="terms" />} />
             <Route path="/security" element={<LazyRoute><SecurityPage /></LazyRoute>} />
+            <Route path="/blog" element={<LazyRoute><BlogListPage /></LazyRoute>} />
+            <Route path="/blog/:slug" element={<LazyRoute><BlogArticlePage /></LazyRoute>} />
             <Route path="/site/:handle" element={<LazyRoute><PublicSite /></LazyRoute>} />
             <Route path="/discover" element={<LazyRoute><DiscoverPage /></LazyRoute>} />
             <Route path="/discover/map" element={<Navigate to="/app/discover-map" replace />} />

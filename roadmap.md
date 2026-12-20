@@ -26,3 +26,7 @@
 - [x] Correct confirmed-subscription admin totals and canonical plan breakdowns, Beta countdown and Plans bottom clearance.
 - [x] All 240 tests pass; signed-in admin, Expenses and phone Plans checked; public image loads and anonymous listing returns empty.
 - [x] Step 2 receipt access changes prepared for the report only; not applied. Existing-receipt UI opening could not be exercised because the bucket and expense list are empty; the owner's Agency access hides PayPal purchase buttons.
+
+# Batch S
+- [x] HeyCatch blog: `blog` and `sitemap` functions, /blog and /blog/{slug}, head tags, Blog links, tests.
+- [ ] Load a real article in the preview: waits on the owner adding HEYCATCH_API_KEY in Project Settings → Secrets.

@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import FooterSection from "@/modules/landing/components/FooterSection";
+import BlogNavLink from "@/modules/blog/components/BlogNavLink";
 import HeroPhoneAnimation from "@/modules/landing/components/HeroPhoneAnimation";
 import MarketplaceSection from "@/modules/landing/components/MarketplaceSection";
 import { DEMO_CARDS } from "@/lib/demoCards";
@@ -154,6 +155,7 @@ export default function LandingPage() {
             {NAV_LINKS.map((l) => (
               <a key={l.label} href={l.href} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">{l.label}</a>
             ))}
+            <BlogNavLink className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" />
           </div>
           <div className="hidden md:flex items-center gap-3">
             <Link to="/auth"><Button variant="ghost" size="sm">Log in</Button></Link>
@@ -177,6 +179,7 @@ export default function LandingPage() {
                 {NAV_LINKS.map((l) => (
                   <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors">{l.label}</a>
                 ))}
+                <BlogNavLink onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-foreground hover:bg-muted transition-colors" />
                 <Link to="/auth" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted transition-colors">Log in</Link>
               </div>
             </motion.div>

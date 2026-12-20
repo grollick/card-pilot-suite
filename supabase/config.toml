@@ -68,3 +68,9 @@ verify_jwt = false
 
 [functions.plan-subscribe]
 verify_jwt = false
+
+[functions.blog]
+verify_jwt = false
+
+[functions.sitemap]
+verify_jwt = false

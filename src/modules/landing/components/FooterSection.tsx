@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { Globe, Mail, ArrowUpRight } from "lucide-react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import BlogNavLink from "@/modules/blog/components/BlogNavLink";
 
 const FOOTER_LINKS = {
   Product: [
-    { label: "Features", href: "#features" },
-    { label: "Pricing", href: "#pricing" },
-    { label: "Examples", href: "#examples" },
+    { label: "Features", href: "/#features" },
+    { label: "Pricing", href: "/#pricing" },
+    { label: "Examples", href: "/#examples" },
     { label: "Discover Pros", to: "/discover" },
   ],
   Company: [
@@ -64,6 +65,13 @@ export default function FooterSection() {
                     )}
                   </li>
                 ))}
+                {title === "Resources" && (
+                  <li>
+                    <BlogNavLink className="text-sm text-foreground/70 hover:text-primary transition-colors flex items-center gap-1 group">
+                      <ArrowUpRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </BlogNavLink>
+                  </li>
+                )}
               </ul>
             </div>
           ))}

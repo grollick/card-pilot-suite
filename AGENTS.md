@@ -8,3 +8,4 @@
 - Only the `plan-subscribe` edge function writes `plan_subscriptions` and switches `profiles.plan` from a subscription, and only after PayPal API verification or admin confirmation, because the browser's word is never trusted for money.
 - Receipts store user-folder object paths and resolve legacy URLs into signed links at display time, so private storage can be enabled after publishing without rewriting expense rows.
 - Normalize admin plan counts and confirmed-subscription totals in the shared stats read boundary, so admin screens agree without changing the published statistics function or saved plans.
+- Blog articles are read live from HeyCatch through the `blog` and `sitemap` edge functions (shared `_shared/heycatch.ts`) and never stored, so the API key stays server-side and content cannot go stale in our data.
