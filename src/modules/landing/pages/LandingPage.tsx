@@ -47,7 +47,8 @@ import {
 import { Button } from "@/components/ui/button";
 import FooterSection from "@/modules/landing/components/FooterSection";
 import BlogNavLink from "@/modules/blog/components/BlogNavLink";
-import HeroPhoneAnimation from "@/modules/landing/components/HeroPhoneAnimation";
+import HeroPhoneAnimation, { type HeroMoment } from "@/modules/landing/components/HeroPhoneAnimation";
+import HeroDashboardMockup from "@/modules/landing/components/HeroDashboardMockup";
 import MarketplaceSection from "@/modules/landing/components/MarketplaceSection";
 import { DEMO_CARDS } from "@/lib/demoCards";
 import InteractiveCardShowcase from "@/components/InteractiveCardShowcase";
@@ -121,6 +122,7 @@ const NAV_LINKS = [
 /* ────────────────────────────── PAGE ────────────────────────────── */
 export default function LandingPage() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [heroMoment, setHeroMoment] = useState<HeroMoment | null>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const heroOpacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
@@ -213,8 +215,8 @@ export default function LandingPage() {
         </div>
 
         <motion.div style={{ opacity: heroOpacity, scale: heroScale }}>
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-12 md:pt-28 md:pb-24">
-            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20">
+          <div className="max-w-6xl xl:max-w-[1400px] mx-auto px-4 sm:px-6 pt-16 pb-12 md:pt-28 md:pb-24">
+            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20 xl:gap-12">
               <div className="flex-1 text-center lg:text-left max-w-2xl">
                 <motion.div initial="hidden" animate="visible" variants={fade} custom={0} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/8 border border-primary/15 text-primary text-xs font-semibold mb-6">
                   <Zap className="h-3 w-3" /> Guzzl leads like a pro.
@@ -269,12 +271,19 @@ export default function LandingPage() {
                 initial={{ opacity: 0, y: 40, scale: 0.92 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.8, delay: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                className="flex-shrink-0 relative"
+                className="flex-shrink-0 relative xl:flex xl:items-start"
               >
                 {/* Phone glow ring */}
                 <div className="absolute -inset-8 rounded-[3rem] bg-primary/5 blur-2xl -z-10" />
-                <div className="flex justify-center mb-2"><Badge variant="outline" className="text-2xs uppercase tracking-wider">Example card</Badge></div>
-                <HeroPhoneAnimation />
+                {/* Phone: in front, overlapping the tablet's lower-left corner on wide screens */}
+                <div className="relative z-10 xl:pt-20">
+                  <div className="flex justify-center xl:justify-start mb-2"><Badge variant="outline" className="text-2xs uppercase tracking-wider">Example card</Badge></div>
+                  <HeroPhoneAnimation onMoment={setHeroMoment} />
+                </div>
+                {/* Tablet dashboard: wide screens only */}
+                <div className="hidden xl:block xl:-ml-14">
+                  <HeroDashboardMockup moment={heroMoment} />
+                </div>
               </motion.div>
             </div>
           </div>

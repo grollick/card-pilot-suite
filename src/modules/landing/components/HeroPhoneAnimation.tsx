@@ -100,7 +100,7 @@ const PERSONAS: Persona[] = [
     city: "San Diego, CA",
     avatarKey: "sarah-avatar",
     coverKey: "sarah-cover",
-    accentHsl: "152, 69%, 40%",
+    accentHsl: "234, 80%, 58%",
     services: [
       { name: "Home Buying Consultation", price: "Free" },
       { name: "Listing & Market Analysis", price: "Free" },
@@ -110,7 +110,8 @@ const PERSONAS: Persona[] = [
     stages: [
       { key: "idle", duration: 2200 },
       { key: "tap", duration: 800 },
-      { key: "testimonial", duration: 3000 },
+      { key: "estimate", duration: 2600 },
+      { key: "estimate-approved", duration: 2000 },
     ],
   },
   {
@@ -163,7 +164,7 @@ const PERSONAS: Persona[] = [
     city: "Denver, CO",
     avatarKey: "david-avatar",
     coverKey: "david-cover",
-    accentHsl: "142, 76%, 36%",
+    accentHsl: "224, 64%, 40%",
     services: [
       { name: "Lawn Care Package", price: "$150/mo" },
       { name: "Landscape Design", price: "$2,500+" },
@@ -200,8 +201,20 @@ const PERSONAS: Persona[] = [
   },
 ];
 
+/** The example estimate the customer approves on the phone; the dashboard mock-up shows the same one. */
+export const ESTIMATE_EXAMPLE = { item: "Listing prep & staging", amount: "$1,850" };
+
+/** Business and stage order of each example, for mock-ups that follow the phone. */
+export const HERO_PERSONAS = PERSONAS.map(({ name, company, stages }) => ({ name, company, stages: stages.map((s) => s.key) }));
+
+/** What the phone is showing right now: which example business, and which step of its story. */
+export interface HeroMoment {
+  personaIndex: number;
+  stage: string;
+}
+
 /* ── Component ── */
-export default function HeroPhoneAnimation() {
+export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: HeroMoment) => void } = {}) {
   const [personaIdx, setPersonaIdx] = useState(0);
   const [stageIdx, setStageIdx] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
@@ -209,6 +222,13 @@ export default function HeroPhoneAnimation() {
 
   const persona = PERSONAS[personaIdx];
   const stage = persona.stages[stageIdx].key;
+
+  // Tell a listener (the hero dashboard mock-up) each time the phone reaches a new step.
+  const onMomentRef = useRef(onMoment);
+  onMomentRef.current = onMoment;
+  useEffect(() => {
+    onMomentRef.current?.({ personaIndex: personaIdx, stage });
+  }, [personaIdx, stage]);
 
   // Preload current + next persona images
   useEffect(() => {
@@ -272,7 +292,7 @@ export default function HeroPhoneAnimation() {
               >
                 {/* Card content — dims during overlay stages */}
                 <motion.div
-                  animate={{ opacity: ["crm", "testimonial", "job-request", "job-accepted", "test-drive-booked"].includes(stage) ? 0.15 : 1 }}
+                  animate={{ opacity: ["crm", "job-request", "job-accepted", "test-drive-booked"].includes(stage) ? 0.15 : 1 }}
                   transition={{ duration: 0.4 }}
                 >
                   {/* Cover photo */}
@@ -333,7 +353,7 @@ export default function HeroPhoneAnimation() {
                   {/* Action buttons */}
                   <div className="grid grid-cols-3 gap-1.5 px-4 mt-3">
                     {[
-                      { icon: Phone, label: "Call", color: "hsl(142,71%,45%)" },
+                      { icon: Phone, label: "Call", color: "hsl(var(--primary))" },
                       { icon: MessageSquare, label: "Text", color: "hsl(217,91%,60%)" },
                       { icon: Calendar, label: "Book", color: "hsl(25,95%,53%)" },
                     ].map(({ icon: Icon, label, color }) => (
@@ -349,7 +369,7 @@ export default function HeroPhoneAnimation() {
                     {persona.services.map((s) => (
                       <div key={s.name} className="flex items-center justify-between py-1.5 text-[10px] border-b border-border/40 last:border-0">
                         <span className="flex items-center gap-1 text-foreground">
-                          <CheckCircle2 className="h-2.5 w-2.5 text-success" />
+                          <CheckCircle2 className="h-2.5 w-2.5 text-primary" />
                           {s.name}
                         </span>
                         <span className="text-muted-foreground font-medium">{s.price}</span>
@@ -429,8 +449,8 @@ export default function HeroPhoneAnimation() {
                         </div>
                       ) : (
                         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-3">
-                          <div className="h-10 w-10 mx-auto rounded-full bg-success/10 flex items-center justify-center mb-2">
-                            <CheckCircle2 className="h-5 w-5 text-success" />
+                          <div className="h-10 w-10 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-2">
+                            <CheckCircle2 className="h-5 w-5 text-primary" />
                           </div>
                           <p className="text-xs font-bold text-foreground">
                             {personaIdx === 3 ? "Session Booked!" : "Quote Requested!"}
@@ -481,11 +501,11 @@ export default function HeroPhoneAnimation() {
                         </div>
                       ) : (
                         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-3">
-                          <div className="h-10 w-10 mx-auto rounded-full bg-success/10 flex items-center justify-center mb-2">
-                            <Calendar className="h-5 w-5 text-success" />
+                          <div className="h-10 w-10 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-2">
+                            <Calendar className="h-5 w-5 text-primary" />
                           </div>
                           <p className="text-xs font-bold text-foreground">Appointment Booked!</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">Tue, Mar 25 · 10:30 AM</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">Today · 10:30 AM</p>
                           <p className="text-[9px] text-muted-foreground">Skin Fade · $45</p>
                         </motion.div>
                       )}
@@ -493,53 +513,72 @@ export default function HeroPhoneAnimation() {
                   )}
                 </AnimatePresence>
 
-                {/* ── Testimonial overlay (Realtor) ── */}
+                {/* ── Estimate overlay (Realtor): the customer approves an estimate ── */}
                 <AnimatePresence>
-                  {stage === "testimonial" && (
+                  {(stage === "estimate" || stage === "estimate-approved") && (
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.9 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ duration: 0.4 }}
-                      className="absolute inset-0 z-30 flex flex-col items-center justify-center px-5"
+                      initial={{ y: "100%" }}
+                      animate={{ y: 0 }}
+                      exit={{ y: "100%" }}
+                      transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                      className="absolute inset-x-0 bottom-0 bg-card border-t border-border rounded-t-2xl p-4 z-20 shadow-xl"
                     >
-                      <motion.div
-                        initial={{ y: 20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                        className="w-full rounded-2xl border border-border bg-card p-4 shadow-xl"
-                      >
-                        <div className="flex items-center gap-0.5 mb-2">
-                          {[1, 2, 3, 4, 5].map(i => (
-                            <Star key={i} className="h-3 w-3 fill-warning text-warning" />
-                          ))}
-                        </div>
-                        <p className="text-[11px] text-foreground leading-relaxed italic">
-                          "Sarah found us our dream home in just 3 weeks. Her market knowledge is unmatched — negotiated $40K below asking!"
-                        </p>
-                        <p className="text-[10px] text-muted-foreground font-semibold mt-2">— The Rodriguez Family</p>
-                      </motion.div>
-
-                      <motion.div
-                        initial={{ y: 20, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{ delay: 0.8 }}
-                        className="w-full rounded-2xl border border-border bg-card p-4 shadow-xl mt-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `hsl(${persona.accentHsl} / 0.1)` }}>
-                            <Home className="h-4 w-4" style={{ color: accentColor }} />
+                      <div className="w-8 h-1 rounded-full bg-border mx-auto mb-3" />
+                      {stage === "estimate" ? (
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                              <FileText className="h-3.5 w-3.5" style={{ color: accentColor }} />
+                              Estimate
+                            </p>
+                            <span className="text-[9px] font-semibold px-2 py-0.5 rounded-full bg-warning/10 text-warning">
+                              Awaiting approval
+                            </span>
                           </div>
-                          <div>
-                            <p className="text-[11px] font-bold text-foreground">Sold in 5 Days</p>
-                            <p className="text-[9px] text-muted-foreground">$1.28M · 22 showings</p>
+                          <div className="space-y-1.5 border border-border rounded-lg p-2.5">
+                            <motion.div
+                              initial={{ opacity: 0, x: -10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: 0.3 }}
+                              className="flex items-center justify-between text-[10px]"
+                            >
+                              <span className="text-foreground">{ESTIMATE_EXAMPLE.item}</span>
+                              <span className="text-muted-foreground font-medium">{ESTIMATE_EXAMPLE.amount}</span>
+                            </motion.div>
+                            <motion.div
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              transition={{ delay: 0.6 }}
+                              className="border-t border-border pt-1.5 flex items-center justify-between text-[10px] font-bold"
+                            >
+                              <span className="text-foreground">Total</span>
+                              <span className="text-foreground">{ESTIMATE_EXAMPLE.amount}</span>
+                            </motion.div>
                           </div>
+                          <motion.div
+                            initial={{ opacity: 0, y: 5 }}
+                            animate={{ opacity: 1, y: 0, scale: [1, 1, 0.95, 1] }}
+                            transition={{ delay: 1, scale: { delay: 1.9, duration: 0.3 } }}
+                            className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-[10px] font-semibold text-white"
+                            style={{ backgroundColor: accentColor }}
+                          >
+                            <CheckCircle2 className="h-3 w-3" /> Approve
+                          </motion.div>
                         </div>
-                      </motion.div>
-
-                      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }} className="text-[10px] text-muted-foreground mt-4 text-center">
-                        Real reviews. Real results.
-                      </motion.p>
+                      ) : (
+                        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center py-3">
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: [0, 1.2, 1] }}
+                            transition={{ duration: 0.5, times: [0, 0.6, 1] }}
+                            className="h-10 w-10 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-2"
+                          >
+                            <CheckCircle2 className="h-5 w-5 text-primary" />
+                          </motion.div>
+                          <p className="text-xs font-bold text-foreground">Estimate approved · {ESTIMATE_EXAMPLE.amount}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{ESTIMATE_EXAMPLE.item}</p>
+                        </motion.div>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -558,10 +597,10 @@ export default function HeroPhoneAnimation() {
                         initial={{ y: -30, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}
                         transition={{ delay: 0.2, type: "spring", damping: 15 }}
-                        className="flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/20 mb-5"
+                        className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-5"
                       >
-                        <Bell className="h-3.5 w-3.5 text-success" />
-                        <span className="text-xs font-semibold text-success">New Lead!</span>
+                        <Bell className="h-3.5 w-3.5 text-primary" />
+                        <span className="text-xs font-semibold text-primary">New Lead!</span>
                       </motion.div>
 
                       <motion.div
@@ -592,7 +631,7 @@ export default function HeroPhoneAnimation() {
                           </span>
                         </div>
                         <div className="mt-3 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                          <div className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+                          <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                           Added to your CRM automatically
                         </div>
                       </motion.div>
@@ -677,20 +716,12 @@ export default function HeroPhoneAnimation() {
                             initial={{ scale: 0 }}
                             animate={{ scale: [0, 1.2, 1] }}
                             transition={{ duration: 0.5, times: [0, 0.6, 1] }}
-                            className="h-10 w-10 mx-auto rounded-full bg-success/10 flex items-center justify-center mb-2"
+                            className="h-10 w-10 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-2"
                           >
-                            <DollarSign className="h-5 w-5 text-success" />
+                            <DollarSign className="h-5 w-5 text-primary" />
                           </motion.div>
                           <p className="text-xs font-bold text-foreground">Payment Received!</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{persona.services[0]?.price} · Paid via card</p>
-                          <motion.p
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.5 }}
-                            className="text-[9px] text-success font-medium mt-1"
-                          >
-                            ✓ Receipt sent automatically
-                          </motion.p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{persona.services[0]?.price} · Customer marked it paid</p>
                         </motion.div>
                       )}
                     </motion.div>
@@ -737,24 +768,19 @@ export default function HeroPhoneAnimation() {
                               </div>
                             </div>
 
-                            <div className="rounded-lg border border-border bg-background p-2.5 mb-2.5">
+                            <div className="rounded-lg border border-border bg-background p-2.5 mb-3">
                               <p className="text-[10px] font-semibold text-foreground mb-1">Backyard Redesign</p>
                               <p className="text-[9px] text-muted-foreground leading-relaxed">
                                 "Looking for a landscaper to redesign my backyard — new sod, flower beds, and a stone path."
                               </p>
-                              <div className="flex items-center gap-2 mt-1.5">
-                                <span className="text-[8px] font-medium px-1.5 py-0.5 rounded-full bg-success/10 text-success flex items-center gap-0.5">
+                              <div className="flex items-center gap-2 mt-1.5 mb-0.5">
+                                <span className="text-[8px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary flex items-center gap-0.5">
                                   <Clock className="h-2 w-2" /> ASAP
                                 </span>
                                 <span className="text-[8px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
                                   $2k–$4k budget
                                 </span>
                               </div>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 text-[9px] text-muted-foreground mb-3">
-                              <div className="h-1.5 w-1.5 rounded-full bg-warning animate-pulse" />
-                              2 other pros notified · respond first!
                             </div>
 
                             <motion.div
@@ -791,9 +817,9 @@ export default function HeroPhoneAnimation() {
                               initial={{ scale: 0 }}
                               animate={{ scale: [0, 1.3, 1] }}
                               transition={{ duration: 0.5, times: [0, 0.6, 1] }}
-                              className="h-12 w-12 mx-auto rounded-full bg-success/10 flex items-center justify-center mb-3"
+                              className="h-12 w-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-3"
                             >
-                              <CheckCircle2 className="h-6 w-6 text-success" />
+                              <CheckCircle2 className="h-6 w-6 text-primary" />
                             </motion.div>
                             <p className="text-sm font-bold text-foreground">Job Accepted!</p>
                             <p className="text-[10px] text-muted-foreground mt-1">Backyard Redesign · Est. $3,200</p>
@@ -801,7 +827,7 @@ export default function HeroPhoneAnimation() {
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
                               transition={{ delay: 0.5 }}
-                              className="mt-3 flex items-center justify-center gap-1.5 text-[9px] text-success font-medium"
+                              className="mt-3 flex items-center justify-center gap-1.5 text-[9px] text-primary font-medium"
                             >
                               <UserPlus className="h-3 w-3" />
                               Client added to your CRM
@@ -844,7 +870,7 @@ export default function HeroPhoneAnimation() {
 
                           {/* Time slots */}
                           <div className="grid grid-cols-3 gap-1.5">
-                            {["Sat 10 AM", "Sat 2 PM", "Sun 11 AM"].map((t, i) => (
+                            {["10:00 AM", "2:00 PM", "4:30 PM"].map((t, i) => (
                               <motion.div
                                 key={t}
                                 initial={{ opacity: 0, y: 10 }}
@@ -873,20 +899,20 @@ export default function HeroPhoneAnimation() {
                             initial={{ scale: 0 }}
                             animate={{ scale: [0, 1.2, 1] }}
                             transition={{ duration: 0.5, times: [0, 0.6, 1] }}
-                            className="h-10 w-10 mx-auto rounded-full bg-success/10 flex items-center justify-center mb-2"
+                            className="h-10 w-10 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-2"
                           >
-                            <Car className="h-5 w-5 text-success" />
+                            <Car className="h-5 w-5 text-primary" />
                           </motion.div>
                           <p className="text-xs font-bold text-foreground">Test Drive Booked! 🎉</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">Sat, Mar 29 · 2:00 PM</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">Today · 2:00 PM</p>
                           <p className="text-[9px] text-muted-foreground">2025 Sport Sedan · Pearl White</p>
                           <motion.p
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             transition={{ delay: 0.5 }}
-                            className="text-[9px] text-success font-medium mt-1.5"
+                            className="text-[9px] text-primary font-medium mt-1.5"
                           >
-                            ✓ Confirmation sent to your phone
+                            ✓ Confirmation emailed
                           </motion.p>
                         </motion.div>
                       )}
