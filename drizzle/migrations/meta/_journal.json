@@ -148,6 +148,13 @@
       "when": 1797812088704,
       "tag": "0020_security_hardening_functions_and_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797875683691,
+      "tag": "0021_lock_usage_and_business_subscription_writes",
+      "breakpoints": true
     }
   ]
 }
