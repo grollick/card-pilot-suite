@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useReducedMotion } from "framer-motion";
 import {
-  Calendar, Check, CheckCircle2, Clock, DollarSign, FileText, LayoutDashboard, Mail, MapPin, Send, UserPlus, Zap,
+  Calendar, CalendarCheck, Check, CheckCircle2, Clock, DollarSign, FileText, LayoutDashboard, Mail, MapPin, MessageSquare, Send, UserPlus, Zap,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ESTIMATE_EXAMPLE, HERO_PERSONAS, INVOICE_EXAMPLE, MARKETPLACE_EXAMPLE, type HeroMoment } from "@/modules/landing/components/HeroPhoneAnimation";
@@ -286,11 +286,19 @@ const HEADING = "text-[9px] font-semibold uppercase tracking-wider text-muted-fo
 const PANEL = "rounded-lg border border-border bg-card";
 
 /** Same shape as the app's document status badge. */
-function StatusBadge({ tone, icon: Icon, children }: { tone: "amber" | "done"; icon: typeof Send; children: React.ReactNode }) {
+const BADGE_TONE = {
+  /** Sent, as in the app: light blue. */
+  soft: "bg-primary/10 text-primary border-primary/20",
+  /** Approved and Paid, as in the app: solid blue. */
+  done: "bg-primary text-primary-foreground border-primary",
+  amber: `${TINT.amber.soft} ${TINT.amber.ink}`,
+};
+
+function StatusBadge({ tone, icon: Icon, children }: { tone: keyof typeof BADGE_TONE; icon: typeof Send; children: React.ReactNode }) {
   return (
     <span
       data-testid="hero-dashboard-status"
-      className={`shrink-0 inline-flex items-center gap-1 h-5 px-1.5 rounded-full border text-[10px] font-medium ${tone === "done" ? "bg-primary text-primary-foreground border-primary" : `${TINT.amber.soft} ${TINT.amber.ink}`}`}
+      className={`shrink-0 inline-flex items-center gap-1 h-5 px-1.5 rounded-full border text-[10px] font-medium ${BADGE_TONE[tone]}`}
     >
       <Icon className="h-2.5 w-2.5" />
       {children}
@@ -350,7 +358,7 @@ function EstimateScreen({ view, approved }: { view: DashboardView; approved: boo
             <p className="text-[10px] text-muted-foreground truncate">For <span className="font-semibold text-foreground">{doc.customer}</span> · {doc.title}</p>
             {approved
               ? <StatusBadge tone="done" icon={CheckCircle2}>Approved</StatusBadge>
-              : <StatusBadge tone="amber" icon={Send}>Sent</StatusBadge>}
+              : <StatusBadge tone="soft" icon={Send}>Sent</StatusBadge>}
           </div>
           <LineItems doc={doc} />
           <div className="mt-1.5 flex items-end justify-between gap-2">
@@ -390,11 +398,15 @@ function InvoiceScreen({ view, paid }: { view: DashboardView; paid: boolean }) {
           <div className="flex items-center gap-1.5 min-w-0">
             <LogoTile business={view.business} />
             <div className="min-w-0 leading-tight">
-              <p className="text-xs font-bold text-foreground truncate">Invoice {doc.number}</p>
-              <p className="text-[9px] text-muted-foreground truncate">{view.business} · For {doc.customer}</p>
+              <p className="text-xs font-bold text-foreground truncate">Invoice <span className="font-mono">{doc.number}</span></p>
+              <p className="text-[9px] text-muted-foreground truncate">For {doc.customer}</p>
             </div>
           </div>
-          {!paid && <StatusBadge tone="amber" icon={Clock}>Due</StatusBadge>}
+          <div className="flex shrink-0 items-center gap-1">
+            {paid
+              ? <span className="mr-9"><StatusBadge tone="done" icon={CheckCircle2}>Paid</StatusBadge></span>
+              : <><StatusBadge tone="soft" icon={Send}>Sent</StatusBadge><StatusBadge tone="amber" icon={Clock}>Due</StatusBadge></>}
+          </div>
         </div>
         {paid && (
           <motion.div
@@ -524,8 +536,15 @@ function MarketplaceScreen({ accepted }: { accepted: boolean }) {
             <span className={`self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-semibold ${BIZ_SOLID}`}>
               <Zap className="h-2.5 w-2.5" /> New job near you
             </span>
-            <p className="text-xs font-bold text-foreground mt-1.5">{MARKETPLACE_EXAMPLE.title}</p>
-            <p className="text-[9px] text-muted-foreground flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" /> {MARKETPLACE_EXAMPLE.distance} · Just now</p>
+            <p className="text-xs font-bold text-foreground mt-1.5 flex items-center gap-1.5">
+              <span>{MARKETPLACE_EXAMPLE.title}</span>
+              <span className={`rounded-full px-1.5 py-px text-[9px] font-semibold ${TINT.amber.soft} ${TINT.amber.ink}`}>New</span>
+            </p>
+            <p className="text-[9px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
+              <span className="flex items-center gap-0.5"><MessageSquare className="h-2.5 w-2.5" /> {MARKETPLACE_EXAMPLE.customer}</span>
+              <span className="flex items-center gap-0.5"><MapPin className="h-2.5 w-2.5" /> {MARKETPLACE_EXAMPLE.distance}</span>
+              <span>Just now</span>
+            </p>
             <p className="text-[9px] text-muted-foreground leading-relaxed mt-1.5">"{MARKETPLACE_EXAMPLE.note}"</p>
             <div className="flex items-center gap-1.5 mt-1.5">
               <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full border flex items-center gap-0.5 ${TINT.rose.soft} ${TINT.rose.ink}`}><Clock className="h-2.5 w-2.5" /> ASAP</span>
@@ -555,19 +574,19 @@ function OverviewScreen({ view }: { view: DashboardView }) {
   const whole = (n: number) => String(Math.round(n));
   const week = weekFor(view);
   const busiest = Math.max(1, ...week.map((d) => d.count));
-  const tiles: { label: string; value: number; format: (n: number) => string; tint: Tint; chart?: boolean }[] = [
-    { label: "New leads", value: view.stats.leads, format: whole, tint: "blue" },
-    { label: "Jobs booked this week", value: view.stats.jobs, format: whole, tint: "violet", chart: true },
-    { label: "Estimates out", value: view.stats.estimatesOut, format: money, tint: "amber" },
-    { label: "Paid this month", value: view.stats.paid, format: money, tint: "rose" },
+  const tiles: { label: string; value: number; format: (n: number) => string; tint: Tint; icon: typeof Send; chart?: boolean }[] = [
+    { label: "New leads", value: view.stats.leads, format: whole, tint: "blue", icon: UserPlus },
+    { label: "Jobs booked this week", value: view.stats.jobs, format: whole, tint: "violet", icon: CalendarCheck, chart: true },
+    { label: "Estimates out", value: view.stats.estimatesOut, format: money, tint: "amber", icon: FileText },
+    { label: "Paid this month", value: view.stats.paid, format: money, tint: "rose", icon: DollarSign },
   ];
   return (
     <>
       {/* Stat tiles */}
       <div className="grid grid-cols-4 gap-1.5">
-        {tiles.map(({ label, value, format, tint, chart }) => (
+        {tiles.map(({ label, value, format, tint, icon: Icon, chart }) => (
           <div key={label} className={`rounded-lg border px-2 py-1.5 ${TINT[tint].soft}`}>
-            <div className="flex items-end justify-between gap-1">
+            <div className="flex items-end gap-1.5">
               <p className={`text-sm font-bold leading-tight ${TINT[tint].ink}`}><CountUp value={value} format={format} /></p>
               {chart && (
                 /* Jobs per day, Monday to Friday; today is the solid bar */
@@ -577,6 +596,7 @@ function OverviewScreen({ view }: { view: DashboardView }) {
                   ))}
                 </span>
               )}
+              <span className={`ml-auto h-4 w-4 shrink-0 self-start rounded bg-background/70 flex items-center justify-center ${TINT[tint].ink}`}><Icon className="h-2.5 w-2.5" /></span>
             </div>
             <p className="text-[9px] text-foreground/75 leading-tight">{label}</p>
           </div>
@@ -606,7 +626,7 @@ function OverviewScreen({ view }: { view: DashboardView }) {
       {/* Today + recent activity */}
       <div className="grid grid-cols-2 gap-1.5 flex-1 min-h-0">
         <div className={`${PANEL} p-1.5 min-w-0 overflow-hidden`}>
-          <p className={`${HEADING} mb-1`}>Today</p>
+          <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-foreground"><CalendarCheck className={`h-2.5 w-2.5 ${TINT.violet.ink}`} /> Today's Schedule</p>
           <div className="space-y-1">
             {view.today.slice(0, 3).map((b) => (
               <Fresh key={b.title} fresh={b.fresh} className="flex items-center gap-1.5 rounded-md border border-transparent px-1 text-[9px] leading-[1.6]">
@@ -617,7 +637,7 @@ function OverviewScreen({ view }: { view: DashboardView }) {
           </div>
         </div>
         <div className={`${PANEL} p-1.5 min-w-0 overflow-hidden`}>
-          <p className={`${HEADING} mb-1`}>Recent activity</p>
+          <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold text-foreground">Activity Feed <span className="h-1.5 w-1.5 rounded-full bg-primary" /></p>
           <div className="space-y-1">
             {view.activity.slice(0, 3).map((a) => {
               const Icon = ACTIVITY_ICONS[a.kind];
@@ -645,6 +665,7 @@ export default function HeroDashboardMockup({ moment }: { moment: HeroMoment | n
   const screen = screenFor(moment);
   const title = NAV.find((n) => n.screen === screen)?.label;
   const accent = accentFor(personaIndex);
+  const firstName = (HERO_PERSONAS[personaIndex] ?? HERO_PERSONAS[0]).name.split(" ")[0];
 
   return (
     <div
@@ -677,7 +698,7 @@ export default function HeroDashboardMockup({ moment }: { moment: HeroMoment | n
                 title={label}
                 data-nav={s}
                 data-active={s === screen}
-                className={`h-6 w-6 rounded-lg flex items-center justify-center transition-colors duration-200 ${s === screen ? `${BIZ_SOLID} shadow-sm` : "text-muted-foreground"}`}
+                className={`h-6 w-6 rounded-md flex items-center justify-center transition-colors duration-200 ${s === screen ? "bg-[hsla(var(--biz),0.14)] text-[hsl(var(--biz))] shadow-sm dark:bg-[hsl(var(--biz))] dark:text-primary-foreground" : "text-muted-foreground"}`}
               >
                 <Icon className="h-3 w-3" />
               </span>
@@ -698,8 +719,8 @@ export default function HeroDashboardMockup({ moment }: { moment: HeroMoment | n
                 <div className="flex items-center gap-1.5 min-w-0">
                   <LogoTile business={view.business} />
                   <div className="min-w-0 leading-tight">
-                    <p className="text-[9px] text-muted-foreground truncate">{screen === "overview" ? "Good morning" : view.business}</p>
-                    <p className="text-xs font-bold text-foreground truncate">{screen === "overview" ? view.business : title}</p>
+                    <p className="text-[9px] text-muted-foreground truncate">{view.business}</p>
+                    <p className="text-xs font-bold text-foreground truncate">{screen === "overview" ? `Good morning, ${firstName}` : title}</p>
                   </div>
                 </div>
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border/60 bg-background/85 px-2 py-1 shadow-lg">
