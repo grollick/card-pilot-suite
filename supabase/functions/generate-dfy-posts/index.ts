@@ -1,3 +1,4 @@
+import { aiDeniedResponse, checkAiAccess } from "../_shared/aiAccess.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.98.0";
 
 const corsHeaders = {
@@ -70,6 +71,8 @@ Deno.serve(async (req) => {
     }
 
     const { campaign_id, count = 3 } = await req.json();
+    const aiAccess = await checkAiAccess(user.id, { minTier: "ultra" });
+    if (aiAccess.denied) return aiDeniedResponse(aiAccess.denied, corsHeaders);
 
     // Get the campaign
     const { data: campaign, error: campErr } = await supabase

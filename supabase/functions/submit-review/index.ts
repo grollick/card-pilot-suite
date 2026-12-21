@@ -48,12 +48,19 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Verify the target user_id exists (is a real business)
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", user_id)
-      .single();
+    // Reviews are only accepted for businesses with a published card.
+    const isUuid = (v: unknown): v is string =>
+      typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+    const { data: profile } = isUuid(user_id)
+      ? await supabase.from("cards").select("user_id").eq("user_id", user_id).eq("status", "published").limit(1).maybeSingle()
+      : { data: null };
+
+    // A contact reference is only kept when it really belongs to this business (it comes from a review-request link).
+    let verifiedLeadId: string | null = null;
+    if (profile && isUuid(lead_id)) {
+      const { data: ownLead } = await supabase.from("leads").select("id").eq("id", lead_id).eq("user_id", user_id).maybeSingle();
+      verifiedLeadId = ownLead?.id ?? null;
+    }
 
     if (!profile) {
       return new Response(JSON.stringify({ error: "Business not found" }), {
@@ -110,7 +117,7 @@ Deno.serve(async (req) => {
         reviewer_email: safeEmail,
         rating,
         review_text: safeText,
-        lead_id: lead_id || null,
+        lead_id: verifiedLeadId,
         source: safeSource,
         is_public: false,
         reported: false,
@@ -126,25 +133,15 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Log CRM activity if email matches a lead
-    if (safeEmail) {
-      const { data: leads } = await supabase
-        .from("leads")
-        .select("id")
-        .eq("user_id", user_id)
-        .eq("email", safeEmail)
-        .limit(1);
-
-      const matchedLeadId = leads?.[0]?.id;
-      if (matchedLeadId) {
-        await supabase.from("contact_activities").insert({
-          user_id,
-          lead_id: matchedLeadId,
-          activity_type: "review_submitted",
-          title: `Review submitted (${rating}★)`,
-          description: safeText || null,
-        });
-      }
+    // Log CRM activity only for a verified contact reference, never from a visitor-typed email.
+    if (verifiedLeadId) {
+      await supabase.from("contact_activities").insert({
+        user_id,
+        lead_id: verifiedLeadId,
+        activity_type: "review_submitted",
+        title: `Review submitted (${rating}★)`,
+        description: safeText || null,
+      });
     }
 
     return new Response(JSON.stringify({ success: true, id: review.id }), {

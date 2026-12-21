@@ -46,7 +46,8 @@ Deno.serve(async (req) => {
     .single();
 
   const handle = profile?.handle;
-  if (!handle) {
+  // The handle becomes part of the redirect, so it must be a plain card name that stays on this site.
+  if (!handle || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(handle)) {
     return new Response("User has no public card", { status: 404, headers: corsHeaders });
   }
 
@@ -87,7 +88,7 @@ Deno.serve(async (req) => {
   });
 
   // Redirect to public card with UTM params
-  const redirectUrl = `/${handle}?utm_source=qr&utm_campaign=${encodeURIComponent(code)}`;
+  const redirectUrl = `/${encodeURIComponent(handle)}?utm_source=qr&utm_campaign=${encodeURIComponent(code)}`;
 
   return new Response(null, {
     status: 302,

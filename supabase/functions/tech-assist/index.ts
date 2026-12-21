@@ -1,3 +1,4 @@
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 import { tierOf } from "../_shared/planTiers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -28,7 +29,9 @@ serve(async (req) => {
       });
     }
 
-    const { action, job_id, notes, photo_urls, service_type } = await req.json();
+    const { action, job_id, notes, photo_urls: rawPhotoUrls, service_type } = await req.json();
+    // Only photos already uploaded to this app (or sent inline) are passed on, eight at most.
+    const photo_urls: string[] = Array.isArray(rawPhotoUrls) ? rawPhotoUrls.filter(isOwnImageUrl).slice(0, 8) : [];
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) {

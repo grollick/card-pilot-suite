@@ -10,3 +10,4 @@
 - Normalize admin plan counts and confirmed-subscription totals in the shared stats read boundary, so admin screens agree without changing the published statistics function or saved plans.
 - Blog and sitemap combine live HeyCatch articles with owner-approved editorial posts in `_shared/editorialArticles.ts`; never copy HeyCatch content into storage, so its key stays server-side and upstream articles remain current.
 - HeyCatch browser analytics initializes once in `src/main.tsx`; keep pageviews and clicks on autocapture, and send explicit events only for confirmed business outcomes so visits are not duplicated or lost.
+- AI and scraping edge functions call `_shared/aiAccess.ts` for the plan and monthly allowance, and `_shared/safeUrl.ts` before fetching any caller-supplied address, so paid services are never reachable on the browser's word alone.

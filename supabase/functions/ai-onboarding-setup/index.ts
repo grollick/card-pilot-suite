@@ -1,3 +1,4 @@
+import { cleanPromptText } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -67,14 +68,20 @@ serve(async (req) => {
       });
     }
 
-    const { profession, name, company, city, business_description } = await req.json();
+    const input = await req.json();
+    // Everything from the request is plain data: single line, capped, and only ever placed in the user message.
+    const profession = cleanPromptText(input?.profession, 80);
+    const name = cleanPromptText(input?.name, 80);
+    const company = cleanPromptText(input?.company, 80);
+    const city = cleanPromptText(input?.city, 80);
+    const business_description = cleanPromptText(input?.business_description, 600);
     if (!profession) throw new Error("Profession is required");
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const profLower = profession.toLowerCase();
-    const toneGuide = PROFESSION_TONE[profLower] || `Focus on what makes a ${profession} trustworthy and valuable. Write from the customer's perspective — what do they want to hear?`;
+    const toneGuide = PROFESSION_TONE[profLower] || "Focus on what makes this kind of professional trustworthy and valuable. Write from the customer's perspective — what do they want to hear?";
 
     const systemPrompt = `You are an elite copywriter who creates digital business card content for local professionals. Your copy converts visitors into customers.
 

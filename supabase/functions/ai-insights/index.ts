@@ -1,3 +1,4 @@
+import { effectiveTier } from "../_shared/aiAccess.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -71,8 +72,9 @@ serve(async (req) => {
     const topCta = Object.entries(ctaCounts).sort((a, b) => b[1] - a[1])[0];
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      // Fallback: generate rule-based insights
+    const tier = await effectiveTier(user.id);
+    if (!LOVABLE_API_KEY || tier === "free") {
+      // Free plan (or no AI configured): rule-based insights, no AI request
       const insights = [];
       if ((idleLeads ?? []).length > 0) {
         insights.push({ title: `${(idleLeads ?? []).length} leads need follow-up`, description: "These contacts haven't had activity in over 7 days. Reach out to keep them engaged.", type: "warning" });

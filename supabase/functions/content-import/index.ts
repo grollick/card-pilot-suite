@@ -1,3 +1,5 @@
+import { checkAiAccess, aiDeniedResponse } from "../_shared/aiAccess.ts";
+import { publicHttpUrl } from "../_shared/safeUrl.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -54,9 +56,13 @@ serve(async (req) => {
       );
     }
 
-    let formattedUrl = url.trim();
-    if (!formattedUrl.startsWith("http://") && !formattedUrl.startsWith("https://")) {
-      formattedUrl = `https://${formattedUrl}`;
+    // Only public web addresses may be scraped, and each import counts against the monthly AI allowance.
+    const formattedUrl = publicHttpUrl(url);
+    if (!formattedUrl) {
+      return new Response(
+        JSON.stringify({ error: "That website address isn't valid." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const platform = detectPlatform(formattedUrl);
@@ -70,7 +76,10 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Scraping ${platform} URL: ${formattedUrl}`);
+    const aiAccess = await checkAiAccess(user.id);
+    if (aiAccess.denied) return aiDeniedResponse(aiAccess.denied, corsHeaders);
+
+    console.log(`Scraping ${platform} URL`);
 
     const scrapeResponse = await fetch("https://api.firecrawl.dev/v1/scrape", {
       method: "POST",

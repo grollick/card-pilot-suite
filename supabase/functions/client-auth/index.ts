@@ -70,10 +70,10 @@ Deno.serve(async (req) => {
       });
 
       if (otpError) {
-        console.error("OTP error:", otpError);
+        console.error("OTP error:", otpError.message);
         return new Response(
-          JSON.stringify({ error: "Failed to send login link. Please try again." }),
-          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({ success: true, message: "If an account exists, a login link has been sent to your email." }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       });
 
       return new Response(
-        JSON.stringify({ success: true, message: "Magic link sent to your email" }),
+        JSON.stringify({ success: true, message: "If an account exists, a login link has been sent to your email." }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

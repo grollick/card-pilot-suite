@@ -1,3 +1,4 @@
+import { escapeHtml } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -123,8 +124,9 @@ serve(async (req) => {
         };
 
         for (const [key, value] of Object.entries(variables)) {
-          subject = subject.replaceAll(key, value);
-          body = body.replaceAll(key, value);
+          subject = subject.replaceAll(key, String(value).replace(/[\r\n]/g, " "));
+          // Values come from customers and public forms: always escaped before they enter the HTML body.
+          body = body.replaceAll(key, escapeHtml(value));
         }
 
         // Convert body line breaks to HTML
@@ -132,12 +134,12 @@ serve(async (req) => {
 
         const emailHtml = `
           <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
-            <h2 style="color:#4361ee;margin:0 0 16px;">${subject}</h2>
+            <h2 style="color:#4361ee;margin:0 0 16px;">${escapeHtml(subject)}</h2>
             <div style="color:#374151;line-height:1.7;">
               ${htmlBody}
             </div>
             <p style="color:#374151;margin:24px 0 0;">
-              — ${profile.name || ""}
+              — ${escapeHtml(profile.name || "")}
             </p>
             <p style="color:#9ca3af;font-size:12px;margin:24px 0 0;">
               Sent via guzzl.pro

@@ -62,7 +62,7 @@ async function notifyAdmins(db: SupabaseClient, row: Record<string, any>, cfg: P
 }
 
 /** Asks PayPal about the subscription when API secrets exist. Returns null when it cannot check. */
-async function checkWithPaypal(subscriptionId: string): Promise<{ status?: string; plan_id?: string } | null> {
+async function checkWithPaypal(subscriptionId: string): Promise<{ status?: string; plan_id?: string; custom_id?: string } | null> {
   const id = Deno.env.get("PAYPAL_API_CLIENT_ID");
   const secret = Deno.env.get("PAYPAL_API_SECRET");
   if (!id || !secret) return null;
@@ -79,7 +79,7 @@ async function checkWithPaypal(subscriptionId: string): Promise<{ status?: strin
     });
     if (!res.ok) return null;
     const sub = await res.json();
-    return { status: sub.status, plan_id: sub.plan_id };
+    return { status: sub.status, plan_id: sub.plan_id, custom_id: sub.custom_id };
   } catch (e) {
     console.error("PayPal check failed", e);
     return null;
@@ -146,7 +146,9 @@ Deno.serve(async (req) => {
 
       let saved = row;
       const paypal = await checkWithPaypal(subscriptionId);
-      if (paypalConfirms(cfg, paypal)) {
+      // Auto-activate only when PayPal confirms the plan AND that this account started the subscription;
+      // anything else stays pending for an admin to check.
+      if (paypalConfirms(cfg, paypal) && paypal?.custom_id === userId) {
         const now = new Date().toISOString();
         const { data: upd } = await db.from("plan_subscriptions")
           .update({ status: "active", verified: true, activated_at: now }).eq("id", row.id).select("*").single();

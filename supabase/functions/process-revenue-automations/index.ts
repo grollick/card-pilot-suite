@@ -1,3 +1,4 @@
+import { escapeHtml } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -78,8 +79,9 @@ serve(async (req) => {
             let subject = template.subject;
             let body = template.body;
             for (const [k, v] of Object.entries(vars)) {
-              subject = subject.replaceAll(k, v);
-              body = body.replaceAll(k, v);
+              subject = subject.replaceAll(k, String(v).replace(/[\r\n<>]/g, " "));
+              // Values come from customers and public forms: always escaped before they enter the HTML body.
+              body = body.replaceAll(k, escapeHtml(v));
             }
 
             // Send via send-email function

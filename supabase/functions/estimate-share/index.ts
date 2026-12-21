@@ -77,7 +77,8 @@ Deno.serve(async (req) => {
       if (!est || est.user_id !== user.id) return json({ error: "Estimate not found" }, 404);
       if (!est.lead_id) return json({ error: "Pick a contact for this estimate first." }, 400);
 
-      const { data: lead } = await client.from("leads").select("id,name,email").eq("id", est.lead_id).maybeSingle();
+      const { data: lead } = await client.from("leads").select("id,name,email").eq("id", est.lead_id).eq("user_id", user.id).maybeSingle();
+      if (!lead) return json({ error: "Pick a contact for this estimate first." }, 400);
       const customerEmail = lead?.email?.trim() || null;
       if (channel === "email" && !customerEmail) return json({ error: "Add an email to this contact to send it by email." }, 400);
 

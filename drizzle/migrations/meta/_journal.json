@@ -141,6 +141,13 @@
       "when": 1797784619463,
       "tag": "0019_lock_receipts_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797812088704,
+      "tag": "0020_security_hardening_functions_and_policies",
+      "breakpoints": true
     }
   ]
 }

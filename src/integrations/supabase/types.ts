@@ -8902,6 +8902,7 @@ export type Database = {
         Args: { p_business_name: string; p_city: string; p_region: string }
         Returns: Json
       }
+      org_has_members: { Args: { _org_id: string }; Returns: boolean }
       owns_lead: {
         Args: { _lead_id: string; _user_id: string }
         Returns: boolean

@@ -1,3 +1,4 @@
+import { aiDeniedResponse, checkAiAccess } from "../_shared/aiAccess.ts";
 import { cleanPromptText } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -28,6 +29,9 @@ serve(async (req) => {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const aiAccess = await checkAiAccess(user.id);
+    if (aiAccess.denied) return aiDeniedResponse(aiAccess.denied, corsHeaders);
 
     const { business_type, services, city, style, primary_cta, name, company, template: rawTemplate } = await req.json();
     // Treat template fields as plain data: strip control characters and cap length.

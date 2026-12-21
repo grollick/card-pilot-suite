@@ -1,3 +1,5 @@
+import { checkAiAccess, aiDeniedResponse } from "../_shared/aiAccess.ts";
+import { fetchPublic, publicHttpUrl } from "../_shared/safeUrl.ts";
 import { cleanPromptText } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -7,8 +9,6 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// Allowed domains for the download proxy to prevent SSRF
-const ALLOWED_DOWNLOAD_PROTOCOLS = ["https:"];
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -29,7 +29,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { url, action } = await req.json();
+    const { url, action, imageUrl } = await req.json();
 
     // ── Step 1: Scan URL for images ──
     if (action === "scan") {
@@ -43,12 +43,15 @@ serve(async (req) => {
         );
       }
 
-      let formattedUrl = url.trim();
-      if (!formattedUrl.startsWith("http://") && !formattedUrl.startsWith("https://")) {
-        formattedUrl = `https://${formattedUrl}`;
+      // Only public web addresses may be scraped, and each scan counts against the monthly AI allowance.
+      const formattedUrl = publicHttpUrl(url);
+      if (!formattedUrl) {
+        return new Response(JSON.stringify({ error: "That website address isn't valid." }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
-
-      console.log("Scanning URL for images:", formattedUrl);
+      const aiAccess = await checkAiAccess(user.id);
+      if (aiAccess.denied) return aiDeniedResponse(aiAccess.denied, corsHeaders);
 
       const scrapeResponse = await fetch("https://api.firecrawl.dev/v1/scrape", {
         method: "POST",
@@ -267,39 +270,15 @@ serve(async (req) => {
 
     // ── Step 3: Proxy-download an image (to upload to storage) ──
     if (action === "download") {
-      const { imageUrl } = await req.json();
       if (!imageUrl) throw new Error("imageUrl is required");
 
-      // SSRF protection: only allow HTTPS URLs
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(imageUrl);
-      } catch {
-        throw new Error("Invalid URL");
-      }
-      if (!ALLOWED_DOWNLOAD_PROTOCOLS.includes(parsedUrl.protocol)) {
-        throw new Error("Only HTTPS URLs are allowed");
-      }
-      // Block private/internal IPs
-      const hostname = parsedUrl.hostname.toLowerCase();
-      if (
-        hostname === "localhost" ||
-        hostname === "127.0.0.1" ||
-        hostname === "0.0.0.0" ||
-        hostname.startsWith("10.") ||
-        hostname.startsWith("172.") ||
-        hostname.startsWith("192.168.") ||
-        hostname.endsWith(".internal") ||
-        hostname.endsWith(".local")
-      ) {
-        throw new Error("Internal URLs are not allowed");
-      }
-
-      const imgResp = await fetch(imageUrl, {
+      // Public HTTPS images only; every redirect hop is re-checked so the server never fetches an internal address.
+      const imgResp = await fetchPublic(imageUrl, {
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; guzzl.pro/1.0)",
           Accept: "image/*",
         },
+        signal: AbortSignal.timeout(15000),
       });
 
       if (!imgResp.ok) {
@@ -312,8 +291,14 @@ serve(async (req) => {
         throw new Error("URL did not return an image");
       }
 
+      const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+      if (Number(imgResp.headers.get("content-length") || 0) > MAX_IMAGE_BYTES) throw new Error("Image is too large");
       const buffer = await imgResp.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+      if (buffer.byteLength > MAX_IMAGE_BYTES) throw new Error("Image is too large");
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const base64 = btoa(binary);
 
       return new Response(
         JSON.stringify({
