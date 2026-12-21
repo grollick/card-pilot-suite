@@ -41,6 +41,9 @@ export default function IndustryLandingPage() {
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={metaDesc} />
         <meta property="og:type" content="website" />
+        <meta property="og:url" content={`https://guzzl.pro/for/${page.slug}`} />
+        <meta name="twitter:title" content={pageTitle} />
+        <meta name="twitter:description" content={metaDesc} />
       </Helmet>
 
       <div className="min-h-screen bg-background text-foreground">

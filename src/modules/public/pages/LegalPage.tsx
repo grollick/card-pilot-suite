@@ -48,7 +48,10 @@ We do **not** sell your personal information. We may share information in the fo
 
 - **Public Profile:** Your business profile, reviews, and services are visible to other users when marketplace visibility is enabled.
 - **Service Connections:** When a customer requests an estimate or books a service, relevant contact information is shared between parties.
-- **Service Providers:** We use third-party services for hosting, email delivery, payment processing, and analytics. These providers are bound by confidentiality agreements.
+- **Service Providers:** We use third-party services for hosting, accounts and data storage (Lovable Cloud), email delivery (Resend), paid-plan subscriptions (PayPal), AI features (Lovable's AI gateway), maps and location search (OpenStreetMap, Nominatim and Carto), and analytics (Lovable and HeyCatch). They receive the information needed to provide those services.
+- **HeyCatch:** When you subscribe to a paid plan, we share your name, email address and plan with HeyCatch, our marketing analytics provider, so we can understand which marketing brings in customers.
+- **Lovable analytics:** Lovable's analytics uses no cookies, stores nothing on your device, doesn't keep IP addresses and doesn't identify you. Lovable collects this data for us. [Lovable's privacy policy](https://lovable.dev/privacy) explains how it handles it. It records pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors and clicks. Detailed data is kept for 90 days and daily summaries for a year. We record clicks and other actions for every visitor, unless your browser sends a Global Privacy Control signal. We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.
+- **Hosting cookie:** Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.
 - **Legal Requirements:** We may disclose information if required by law, regulation, legal process, or governmental request.
 - **Business Transfers:** In the event of a merger, acquisition, or sale of assets, user information may be transferred.
 
@@ -228,7 +231,7 @@ export default function LegalPage({ pageKey }: { pageKey: string }) {
 
   const title = legalSection?.content?.title || config.title;
   const body = legalSection?.content?.body || config.body;
-  const lastUpdated = legalSection?.content?.last_updated || "March 19, 2026";
+  const lastUpdated = legalSection?.content?.last_updated || "December 21, 2026";
 
   if (isLoading) {
     return (

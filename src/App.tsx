@@ -232,8 +232,12 @@ const App = () => (
     <meta name="description" content={SITE_DESCRIPTION} />
     <meta property="og:title" content={SITE_TITLE} />
     <meta property="og:description" content={SITE_DESCRIPTION} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://guzzl.pro/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={SITE_TITLE} />
     <meta name="twitter:description" content={SITE_DESCRIPTION} />
+    <meta name="twitter:image" content="https://guzzl.pro/og-image.png" />
   </Helmet>
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>

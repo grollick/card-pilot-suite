@@ -77,6 +77,9 @@ export default function PricingPage() {
         <meta name="description" content="Free to start. Compare Free, Pro, Ultra and Agency, and upgrade when you need more room." />
         <meta property="og:title" content="Pricing — guzzl.pro | Grow Your Business Starting Free" />
         <meta property="og:description" content="Free to start. Compare Free, Pro, Ultra and Agency, and upgrade when you need more room." />
+        <meta property="og:url" content={`${SITE_ORIGIN}/pricing`} />
+        <meta name="twitter:title" content="Pricing — guzzl.pro | Grow Your Business Starting Free" />
+        <meta name="twitter:description" content="Free to start. Compare Free, Pro, Ultra and Agency, and upgrade when you need more room." />
         <link rel="canonical" href={`${SITE_ORIGIN}/pricing`} />
         <script type="application/ld+json">{schemaText(plansProductSchema(PLAN_DISPLAY))}</script>
         <script type="application/ld+json">{schemaText(faqSchema(faqs))}</script>

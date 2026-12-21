@@ -160,6 +160,7 @@ export default function LandingPage() {
       <Helmet>
         <title>{SITE_TITLE}</title>
         <link rel="canonical" href={`${SITE_ORIGIN}/`} />
+        <meta property="og:url" content={`${SITE_ORIGIN}/`} />
         <script type="application/ld+json">{schemaText(organizationSchema())}</script>
       </Helmet>
       {/* ─── NAV ─── */}
