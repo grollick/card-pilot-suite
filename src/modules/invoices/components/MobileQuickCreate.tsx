@@ -38,8 +38,8 @@ export default function MobileQuickCreate() {
 
   return (
     <>
-      {/* Floating action buttons - shown on mobile */}
-      <div className="fixed bottom-20 right-4 z-40 flex flex-col gap-2 md:hidden">
+      {/* Floating action buttons - shown on mobile, sitting above the Feedback button (bottom-20, 44px tall) */}
+      <div className="fixed bottom-[8.5rem] right-4 z-40 flex flex-col gap-2 md:hidden">
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}

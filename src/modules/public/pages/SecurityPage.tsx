@@ -1,9 +1,9 @@
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Shield, Lock, Eye, Server, BadgeCheck } from "lucide-react";
 import TrustBadge from "@/components/trust/TrustBadge";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
+import FooterSection from "@/modules/landing/components/FooterSection";
 
 const sections = [
   {
@@ -103,17 +103,8 @@ export default function SecurityPage() {
               );
             })}
           </div>
-
-          {/* Footer */}
-          <div className="text-center mt-16 pt-8 border-t border-border/40">
-            <p className="text-xs text-muted-foreground">
-              Questions about security?{" "}
-              <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>
-              {" · "}
-              <Link to="/terms" className="text-primary hover:underline">Terms of Service</Link>
-            </p>
-          </div>
         </main>
+        <FooterSection />
       </div>
     </>
   );

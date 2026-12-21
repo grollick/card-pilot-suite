@@ -270,7 +270,8 @@ const App = () => (
             <Route path="/q/:campaign" element={<LazyRoute><QRLanding /></LazyRoute>} />
             <Route path="/book/:handle" element={<LazyRoute><PublicBooking /></LazyRoute>} />
             <Route path="/estimate/:token" element={<LazyRoute><PublicEstimatePage /></LazyRoute>} />
-            <Route path="/products" element={<LazyRoute><ProductsPage /></LazyRoute>} />
+            {/* Products page is hidden for now. To switch it back on, use: <LazyRoute><ProductsPage /></LazyRoute> */}
+            <Route path="/products" element={<Navigate to="/" replace />} />
             <Route path="/privacy" element={<LegalPage pageKey="privacy" />} />
             <Route path="/terms" element={<LegalPage pageKey="terms" />} />
             <Route path="/security" element={<LazyRoute><SecurityPage /></LazyRoute>} />

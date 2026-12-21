@@ -2,6 +2,7 @@ import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import BlogNavLink from "@/modules/blog/components/BlogNavLink";
+import FooterSection from "@/modules/landing/components/FooterSection";
 import LeadGuaranteeBanner from "@/components/LeadGuaranteeBanner";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion } from "framer-motion";
@@ -91,7 +92,7 @@ export default function PricingPage() {
           <div className="mx-auto max-w-6xl flex items-center justify-between px-6 h-14">
             <GuzzlLogo to="/" />
             <div className="flex items-center gap-3">
-              <BlogNavLink className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2" />
+              <BlogNavLink className="hidden sm:inline text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2" />
               <Button variant="ghost" size="sm" onClick={() => handleAuthNav()}>{user ? "Dashboard" : "Sign in"}</Button>
               {!user && <Button size="sm" onClick={() => handleAuthNav("signup")}>Get Started Free</Button>}
             </div>
@@ -328,10 +329,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} guzzl.pro. All rights reserved.
-        </footer>
+        <FooterSection />
       </div>
     </>
   );

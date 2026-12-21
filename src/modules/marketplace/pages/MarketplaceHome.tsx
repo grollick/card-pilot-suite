@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import FooterSection from "@/modules/landing/components/FooterSection";
 import { Helmet } from "react-helmet-async";
 import { Search, MapPin, Star, ArrowRight, Crosshair } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -223,10 +224,7 @@ export default function MarketplaceHome() {
         </section>
       </div>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} guzzl.pro — All rights reserved.
-      </footer>
+      <FooterSection />
     </div>
   );
 }

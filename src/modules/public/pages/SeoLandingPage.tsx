@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import FooterSection from "@/modules/landing/components/FooterSection";
 
 function capitalize(s: string): string {
   return s.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -361,14 +362,8 @@ export default function SeoLandingPage() {
               </Link>
             </Button>
           </section>
-
-          {/* Footer */}
-          <footer className="mt-12 pt-8 border-t border-border/40 text-center">
-            <p className="text-xs text-muted-foreground">
-              Powered by <Link to="/" className="text-primary hover:underline"><GuzzlLogo to={null} size="xs" /></Link> — the smart business card platform that helps local businesses get more customers.
-            </p>
-          </footer>
         </main>
+        <FooterSection />
       </div>
     </>
   );

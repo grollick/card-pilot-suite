@@ -23,6 +23,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import FooterSection from "@/modules/landing/components/FooterSection";
 
 const POPULAR_PROFESSIONS = [
   "Barber", "Plumber", "Photographer", "Realtor", "Personal Trainer",
@@ -864,11 +865,10 @@ export default function DiscoverPage() {
             <ShieldCheck className="h-3 w-3 shrink-0" />
             Trusted local professionals on a secure platform
           </p>
-          <p className="text-xs text-muted-foreground">
-            Powered by <Link to="/" className="text-primary hover:underline"><GuzzlLogo to={null} size="sm" /></Link> — the smart business card platform that helps local businesses get more customers.
-          </p>
         </div>
       </div>
+
+      <FooterSection />
 
       {/* Sticky CTA */}
       {showSticky && <StickyCTA onQuoteClick={() => setQuoteDialogOpen(true)} />}

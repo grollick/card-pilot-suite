@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
+import FooterSection from "@/modules/landing/components/FooterSection";
 
 const PRIVACY_POLICY = `
 ## 1. Introduction
@@ -272,15 +273,7 @@ export default function LegalPage({ pageKey }: { pageKey: string }) {
         </div>
       </main>
 
-      <footer className="border-t border-border bg-card py-6">
-        <div className="max-w-4xl mx-auto px-4 flex items-center justify-between text-xs text-muted-foreground">
-          <p>© {new Date().getFullYear()} guzzl.pro. All rights reserved.</p>
-          <div className="flex gap-4">
-            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link>
-            <Link to="/terms" className="hover:text-foreground transition-colors">Terms of Service</Link>
-          </div>
-        </div>
-      </footer>
+      <FooterSection />
     </div>
   );
 }

@@ -2,7 +2,8 @@ import { Facebook, Linkedin, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { socialShareUrl } from "@/lib/blog";
 
-export default function PageSocialLinks({ pageUrl }: { pageUrl: string }) {
+/** Follow button, plus the "Share this page" row only when a pageUrl is given (hidden in the footer for now). */
+export default function PageSocialLinks({ pageUrl }: { pageUrl?: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Follow guzzl.pro">
@@ -13,6 +14,7 @@ export default function PageSocialLinks({ pageUrl }: { pageUrl: string }) {
           </a>
         </Button>
       </div>
+    {pageUrl && (
     <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Share this page">
       <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
         <Share2 className="h-4 w-4" aria-hidden="true" />
@@ -31,6 +33,7 @@ export default function PageSocialLinks({ pageUrl }: { pageUrl: string }) {
         </Button>
       </div>
     </div>
+    )}
     </div>
   );
 }
