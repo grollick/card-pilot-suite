@@ -156,7 +156,8 @@ export default function ScreenshotTool() {
         onClick={startCapture}
         size="icon"
         variant="outline"
-        className="fixed bottom-20 right-4 z-[998] h-10 w-10 rounded-full shadow-lg bg-card border-border hover:bg-primary hover:text-primary-foreground transition-colors pointer-events-auto"
+        aria-label="Screenshot capture"
+        className="fixed bottom-20 right-[4.25rem] sm:right-[8.5rem] z-[45] h-11 w-11 rounded-full shadow-lg bg-card border-border hover:bg-primary hover:text-primary-foreground transition-colors pointer-events-auto"
         title="Screenshot capture"
       >
         <Camera className="h-4 w-4" />

@@ -8,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useSubmitFeedback, type FeedbackType } from "@/hooks/useBetaFeedback";
-import { useMyBetaAccess } from "@/hooks/useBetaAccess";
 import { cn } from "@/lib/utils";
 
 const TYPES: { value: FeedbackType; label: string; icon: React.ReactNode; color: string }[] = [
@@ -20,7 +19,6 @@ const TYPES: { value: FeedbackType; label: string; icon: React.ReactNode; color:
 
 export default function BetaFeedbackWidget() {
   const { user } = useAuth();
-  const { data: beta } = useMyBetaAccess();
   const location = useLocation();
   const submit = useSubmitFeedback();
 
@@ -31,8 +29,8 @@ export default function BetaFeedbackWidget() {
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Only show for authenticated users with beta access; hide on card builder
-  if (!user || !beta || location.pathname === "/app/card") return null;
+  // Every signed-in pro gets the feedback box, on any plan; hidden on the card builder
+  if (!user || location.pathname === "/app/card") return null;
 
   const handleScreenshot = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -84,7 +82,8 @@ export default function BetaFeedbackWidget() {
             <Button
               onClick={() => setOpen(true)}
               size="sm"
-              className="rounded-full shadow-lg gap-1.5 px-3"
+              aria-label="Feedback"
+              className="h-11 w-11 sm:w-28 rounded-full shadow-lg gap-1.5 px-0"
             >
               <MessageSquarePlus className="h-4 w-4" />
               <span className="hidden sm:inline">Feedback</span>
