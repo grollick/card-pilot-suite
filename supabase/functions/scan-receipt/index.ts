@@ -1,6 +1,7 @@
 import { getUserId, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { cleanReceiptDate, isRealDate, latestToday } from "./logic.ts";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +29,15 @@ serve(async (req) => {
 
     if (!image_base64 && !image_url) {
       return new Response(JSON.stringify({ error: "No image provided" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // A linked receipt must be one already uploaded to this app; an inline photo must be plain base64.
+    if ((image_url && !isOwnImageUrl(image_url)) ||
+        (!image_url && (typeof image_base64 !== "string" || !/^[A-Za-z0-9+/=\s]+$/.test(image_base64)))) {
+      return new Response(JSON.stringify({ error: "Please upload a photo of the receipt." }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

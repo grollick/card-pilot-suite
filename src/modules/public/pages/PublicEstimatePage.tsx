@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface Item { title: string; description: string | null; quantity: number; unit: string | null; amount: number; is_optional: boolean }
 interface CustomerEstimate {
-  estimate_number: string; status: string; issue_date: string | null; expiry_date: string | null; responded_at: string | null;
+  estimate_number: string; status: string; issue_date: string | null; expiry_date: string | null; responded_at: string | null; approved_by_customer?: boolean;
   job_address: string | null; job_type: string | null; scope_of_work: string | null; notes: string | null; terms_conditions: string | null;
   subtotal: number; discount: number; tax_total: number; grand_total: number; deposit: number | null;
   sections: { title: string; items: Item[] }[];
@@ -155,7 +155,9 @@ export default function PublicEstimatePage() {
         )}
 
         <section className="p-5 sm:p-6 space-y-3">
-          {status === "approved" && <p className="text-foreground font-medium">You approved this estimate on {day(respondedAt)}. {biz} has been told.</p>}
+          {status === "approved" && (result || est.approved_by_customer !== false
+            ? <p className="text-foreground font-medium">You approved this estimate on {day(respondedAt)}. {biz} has been told.</p>
+            : <p className="text-foreground font-medium">{biz} marked this estimate as approved on {day(respondedAt)}.</p>)}
           {status === "declined" && <p className="text-foreground font-medium">You declined this estimate on {day(respondedAt)}. {biz} has been told.</p>}
           {status === "expired" && <p className="text-foreground font-medium">This estimate expired on {day(est.expiry_date)}. Contact {biz} for a new one.</p>}
 

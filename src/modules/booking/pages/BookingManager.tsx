@@ -413,7 +413,10 @@ export default function BookingManager() {
                     <h3 className="font-semibold">{s.name}</h3>
                     <Switch
                       checked={s.active}
-                      onCheckedChange={(val) => updateService.mutate({ id: s.id, active: val })}
+                      onCheckedChange={(val) => updateService.mutate({ id: s.id, active: val }, {
+                        // The server refuses switching a fourth service on for Free accounts.
+                        onError: (err) => { if (freeLimitMessage(err)) { setUpgradeFeature("services"); setUpgradeOpen(true); } },
+                      })}
                     />
                   </div>
                   {s.description && <p className="text-sm text-muted-foreground mt-1">{s.description}</p>}

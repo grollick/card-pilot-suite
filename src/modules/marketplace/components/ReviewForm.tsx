@@ -39,9 +39,6 @@ export function ReviewForm({ businessId, bookingId, onSubmitted }: ReviewFormPro
 
       if (error) throw error;
 
-      // Refresh marketplace scores for this business
-      await supabase.rpc("refresh_marketplace_scores", { p_business_id: businessId });
-
       setSubmitted(true);
       toast.success("Review submitted! Thank you.");
       onSubmitted?.();

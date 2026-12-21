@@ -43,7 +43,7 @@ async function ownerEmail(client: SupabaseClient, userId: string) {
   return email || null;
 }
 
-const EST_FIELDS = "id,user_id,lead_id,org_id,estimate_number,status,issue_date,expiry_date,job_address,job_type,scope_of_work,notes,terms_conditions,subtotal,tax_total,grand_total,deposit_amount,deposit_percent,approved_at,declined_at,share_token";
+const EST_FIELDS = "id,user_id,lead_id,org_id,estimate_number,status,issue_date,expiry_date,job_address,job_type,scope_of_work,notes,terms_conditions,subtotal,tax_total,grand_total,deposit_amount,deposit_percent,approved_at,declined_at,response_name,share_token";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });

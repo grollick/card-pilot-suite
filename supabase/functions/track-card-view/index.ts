@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { publicIp } from "./ip.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -64,14 +65,15 @@ serve(async (req) => {
 
     // IP-based geolocation (best-effort)
     const forwarded = req.headers.get("x-forwarded-for");
-    const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+    // Only a well-formed public IP address is ever used for the location lookup.
+    const ip = publicIp(forwarded?.split(",")[0]) ?? "unknown";
     let city = "Unknown";
     let region = "Unknown";
     let country = "Unknown";
 
-    if (ip && ip !== "unknown" && ip !== "127.0.0.1") {
+    if (ip !== "unknown") {
       try {
-        const geoRes = await fetch(`https://ipapi.co/${ip}/json/`, {
+        const geoRes = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
           signal: AbortSignal.timeout(2000),
         });
         if (geoRes.ok) {

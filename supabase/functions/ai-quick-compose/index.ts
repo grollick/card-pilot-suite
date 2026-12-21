@@ -1,5 +1,6 @@
 import { getUserId, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -160,7 +161,7 @@ serve(async (req) => {
     // Step 2: Generate image (can be slow — but flash model is much faster)
     if (result.image_prompt) {
       const fullPrompt = `Social media image: ${result.image_prompt}. Feature ${ownerLabel} as the main subject. Landscape, photorealistic.`;
-      const imageUrl = await generateImage(LOVABLE_API_KEY, fullPrompt, avatar_url || undefined, ownerLabel);
+      const imageUrl = await generateImage(LOVABLE_API_KEY, fullPrompt, isOwnImageUrl(avatar_url) ? avatar_url : undefined, ownerLabel);
       if (imageUrl) result.image_url = imageUrl;
     }
 

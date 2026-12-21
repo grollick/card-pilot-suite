@@ -125,13 +125,14 @@ export default function NetworkingModeDialog({ open, onOpenChange }: NetworkingM
     const svg = svgRef.current?.querySelector("svg");
     if (!svg) return;
     const svgData = new XMLSerializer().serializeToString(svg);
+    const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
     const printWindow = window.open("", "_blank");
     if (!printWindow) return;
     printWindow.document.write(`
       <html><head><title>Print QR Code</title>
       <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;font-family:system-ui}
       h2{margin-bottom:8px}p{color:#666;font-size:14px;margin-top:4px}</style></head>
-      <body><h2>${name}</h2>${svgData}<p>${cardUrl}</p>
+      <body><h2>${esc(name)}</h2>${svgData}<p>${esc(cardUrl)}</p>
       <script>setTimeout(()=>{window.print();window.close()},300)</script></body></html>
     `);
     printWindow.document.close();

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,6 +51,13 @@ serve(async (req) => {
 
     const { image_url, style = "cartoon" } = await req.json();
     if (!image_url) throw new Error("image_url is required");
+    // Only photos already uploaded to this app (or sent inline) are passed on.
+    if (!isOwnImageUrl(image_url)) {
+      return new Response(JSON.stringify({ error: "Upload your photo first, then try again." }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const prompt = STYLE_PROMPTS[style] || STYLE_PROMPTS.cartoon;
 

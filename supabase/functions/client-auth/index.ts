@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { clientRedirectBase } from "./redirect.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
         email,
         options: {
           shouldCreateUser: true,
-          emailRedirectTo: `${req.headers.get("origin") || Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", ".lovable.app")}/client`,
+          emailRedirectTo: `${clientRedirectBase(req.headers.get("origin"))}/client`,
         },
       });
 

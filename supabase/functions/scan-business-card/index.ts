@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,6 +28,12 @@ serve(async (req) => {
 
     const { image } = await req.json();
     if (!image) throw new Error("image (base64 data URL) is required");
+    // Only an inline photo or one already uploaded to this app is passed on.
+    if (!isOwnImageUrl(image)) {
+      return new Response(JSON.stringify({ error: "Please upload a photo of the card (JPG or PNG)." }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");

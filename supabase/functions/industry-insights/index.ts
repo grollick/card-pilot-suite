@@ -57,7 +57,9 @@ serve(async (req) => {
     const peerIds = (peerProfiles ?? []).map(p => p.id);
     const peerCount = peerIds.length;
 
-    if (peerCount < 2) {
+    // Averages are only shown when enough businesses are in the group that no single one can be worked out.
+    const MIN_PEERS = 5;
+    if (peerCount < MIN_PEERS) {
       return new Response(JSON.stringify({
         insights: {
           professionName: profession?.name ?? "Your Industry",

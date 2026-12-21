@@ -84,6 +84,8 @@ export function buildCustomerPayload(
     issue_date: est.issue_date ?? null,
     expiry_date: est.expiry_date ?? null,
     responded_at: est.approved_at ?? est.declined_at ?? null,
+    // Only the customer's own link saves a typed name, so this tells a customer approval from one the business recorded.
+    approved_by_customer: est.status === "approved" && !!String(est.response_name ?? "").trim(),
     job_address: est.job_address ?? null,
     job_type: est.job_type ?? null,
     scope_of_work: est.scope_of_work ?? null,

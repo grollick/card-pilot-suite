@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cleanEmailHtml } from "./sanitize.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -122,11 +123,14 @@ serve(async (req) => {
       }
     }
 
-    // ── HTML sanitization: strip dangerous tags/attributes ──
-    const sanitizedHtml = html
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-      .replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, "")
-      .replace(/javascript\s*:/gi, "");
+    // ── HTML sanitization: keep plain formatting only (allow-list of tags, attributes and link types) ──
+    const sanitizedHtml = cleanEmailHtml(html);
+    if (!sanitizedHtml.trim()) {
+      return new Response(
+        JSON.stringify({ error: "The email has no content to send." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     // Send via Resend
     const resendRes = await fetch("https://api.resend.com/emails", {

@@ -162,6 +162,20 @@
       "when": 1797876274097,
       "tag": "0022_free_contact_and_service_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797879244053,
+      "tag": "0023_security_fixes_roles_boosts_reviews_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797879468390,
+      "tag": "0024_role_checks_always_answer_yes_or_no",
+      "breakpoints": true
     }
   ]
 }
