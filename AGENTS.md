@@ -13,4 +13,5 @@
 - AI and scraping edge functions call `_shared/aiAccess.ts` for the plan and monthly allowance, and `_shared/safeUrl.ts` before fetching any caller-supplied address, so paid services are never reachable on the browser's word alone.
 - Free-plan caps live in `src/lib/freeLimits.ts`, mirrored byte-for-byte in `supabase/functions/_shared/freeLimits.ts` (parity test) and matched by the database limit triggers; only the signed-in owner's own direct adds are checked, so customer-originated leads and bookings can never be refused.
 - Estimates and invoices share `src/components/SendToCustomerDialog.tsx`; each document's share function resolves the recipient from its own contact server-side, so the browser never supplies an email address.
+- Account and formerly queued app emails use the managed auth handler, `_shared/transactional-email-templates/send-managed.ts` and the managed events receiver; separate Resend features stay outside that path because they never used the legacy queue.
 

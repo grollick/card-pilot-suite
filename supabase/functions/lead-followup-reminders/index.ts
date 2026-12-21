@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,13 +11,8 @@ async function queueReminder(
   supabase: any, recipientEmail: string, idempotencyKey: string,
   leadName: string | null | undefined, service: string | null | undefined, leadId: string | null,
 ) {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) return;
-  const { error } = await supabase.functions.invoke("send-transactional-email", {
-    headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-    body: { templateName: "lead-reminder", recipientEmail, idempotencyKey, templateData: { leadName, service } },
-  });
-  if (error) console.error("Lead reminder email failed", { leadId, error: error.message });
+  const outcome = await sendManagedTemplateEmail(supabase, "lead-reminder", recipientEmail, idempotencyKey, { leadName, service });
+  if (outcome.status === "failed") console.error("Lead reminder email failed", { leadId, error: outcome.error });
 }
 
 serve(async (req) => {

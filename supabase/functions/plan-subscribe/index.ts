@@ -5,6 +5,7 @@ import { getUserId } from "../_shared/auth.ts";
 import { getPaypalProduct, paypalConfirms, recordRefusal, RECORD_ERRORS, type PaypalProductConfig } from "../_shared/paypalPlans.ts";
 import { tierName } from "../_shared/planTiers.ts";
 import { trackSubscriptionStarted } from "../_shared/heycatchAnalytics.ts";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -28,13 +29,9 @@ async function isAdmin(db: SupabaseClient, userId: string): Promise<boolean> {
 }
 
 async function sendEmail(db: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>) {
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!key || !recipientEmail) return;
-  const { error } = await db.functions.invoke("send-transactional-email", {
-    headers: { Authorization: `Bearer ${key}`, "x-internal-service-key": key },
-    body: { templateName, recipientEmail, idempotencyKey, templateData },
-  });
-  if (error) console.error("plan-subscribe email failed", templateName, error.message);
+  if (!recipientEmail) return;
+  const outcome = await sendManagedTemplateEmail(db, templateName, recipientEmail, idempotencyKey, templateData);
+  if (outcome.status === "failed") console.error("plan-subscribe email failed", templateName, outcome.error);
 }
 
 async function userEmail(db: SupabaseClient, userId: string): Promise<{ email: string | null; name: string | null }> {

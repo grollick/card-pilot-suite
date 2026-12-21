@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 export async function notifyLeadOwner(client: SupabaseClient, leadId: string, eventId: string, title: string, message?: string | null) {
   const { data: lead } = await client.from("leads").select("user_id,name,email,phone").eq("id", leadId).single();
@@ -13,19 +14,8 @@ export async function notifyLeadOwner(client: SupabaseClient, leadId: string, ev
     console.warn("Lead owner notification skipped: no profile or account email", { leadId });
     return;
   }
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) return;
-  const { error } = await client.functions.invoke("send-transactional-email", {
-    headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-    body: {
-      templateName: "new-lead", recipientEmail,
-      idempotencyKey: `new-lead-${eventId}`,
-      templateData: { name: lead.name, email: lead.email, phone: lead.phone, title, message },
-    },
+  const outcome = await sendManagedTemplateEmail(client, "new-lead", recipientEmail, `new-lead-${eventId}`, {
+    name: lead.name, email: lead.email, phone: lead.phone, title, message,
   });
-  if (error) {
-    const response = error.context instanceof Response ? error.context : null;
-    const detail = response ? await response.json().catch(() => ({})) : {};
-    console.error("Lead owner notification failed", { leadId, status: response?.status, error: detail.error || error.message });
-  }
+  if (outcome.status === "failed") console.error("Lead owner notification failed", { leadId, error: outcome.error });
 }

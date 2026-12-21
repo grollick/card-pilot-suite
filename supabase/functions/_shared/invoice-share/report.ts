@@ -3,6 +3,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   buildReportUpdate, formatMoney, methodLabel, reportError, shouldEmailReport, type InvoiceStatus, type ReportMethod,
 } from "./logic.ts";
+import { sendManagedTemplateEmail } from "../transactional-email-templates/send-managed.ts";
 
 export const INV_FIELDS = "id,user_id,lead_id,org_id,invoice_number,status,issue_date,due_date,subtotal,discount_amount,tax_total,grand_total,amount_paid,paid_at,notes,terms,customer_reported_at,customer_reported_method,customer_reported_reference,customer_reported_note,viewed_at";
 
@@ -21,17 +22,8 @@ async function notifyOwner(client: SupabaseClient, userId: string, idempotencyKe
     recipientEmail = data.user?.email?.trim();
   }
   if (!recipientEmail) { console.warn("Payment report email skipped: no owner email", { userId }); return; }
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) return;
-  const { error } = await client.functions.invoke("send-transactional-email", {
-    headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-    body: { templateName: "invoice-payment-reported", recipientEmail, idempotencyKey, templateData },
-  });
-  if (error) {
-    const response = error.context instanceof Response ? error.context : null;
-    const detail = response ? await response.json().catch(() => ({})) : {};
-    console.error("Payment report email failed", { status: response?.status, error: detail.error || error.message });
-  }
+  const outcome = await sendManagedTemplateEmail(client, "invoice-payment-reported", recipientEmail, idempotencyKey, templateData);
+  if (outcome.status === "failed") console.error("Payment report email failed", outcome.error);
 }
 
 /** Saves the customer's report. Never touches status, amount_paid, paid_at or invoice_payments. */

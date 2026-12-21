@@ -6,6 +6,7 @@ import {
 } from "./logic.ts";
 import { INV_FIELDS, reportPayment } from "../_shared/invoice-share/report.ts";
 import { buildPayOnline } from "../_shared/paymentLinks.ts";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -64,18 +65,12 @@ Deno.serve(async (req) => {
       let emailQueued = false;
       if (channel === "email" && customerEmail) {
         const { data: business } = await client.from("profiles").select("name,company").eq("id", user.id).single();
-        const { error } = await client.functions.invoke("send-transactional-email", {
-          headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-          body: {
-            templateName: "invoice-sent", recipientEmail: customerEmail,
-            idempotencyKey: `invoice-sent-${inv.id}-${Date.now()}`,
-            templateData: buildInvoiceEmailData(inv, business, lead),
-          },
-        });
-        if (error) {
-          const response = error.context instanceof Response ? error.context : null;
-          const detail = response ? await response.json().catch(() => ({})) : {};
-          console.error("Invoice email failed", { status: response?.status, error: detail.error || error.message });
+        const outcome = await sendManagedTemplateEmail(
+          client, "invoice-sent", customerEmail, `invoice-sent-${inv.id}-${Date.now()}`,
+          buildInvoiceEmailData(inv, business, lead),
+        );
+        if (outcome.status === "failed") {
+          console.error("Invoice email failed", outcome.error);
         } else emailQueued = true;
       }
 

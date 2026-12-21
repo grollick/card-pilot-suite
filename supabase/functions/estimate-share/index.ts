@@ -5,6 +5,7 @@ import {
   buildCustomerPayload, firstName, formatMoney, respondError, shareUrl,
   statusAfterSend, statusAfterView, type EstimateStatus,
 } from "./logic.ts";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -24,16 +25,9 @@ function newToken() {
 }
 
 async function queueEmail(client: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>) {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) return false;
-  const { error } = await client.functions.invoke("send-transactional-email", {
-    headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-    body: { templateName, recipientEmail, idempotencyKey, templateData },
-  });
-  if (error) {
-    const response = error.context instanceof Response ? error.context : null;
-    const detail = response ? await response.json().catch(() => ({})) : {};
-    console.error("Estimate email failed", { templateName, status: response?.status, error: detail.error || error.message });
+  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData);
+  if (outcome.status === "failed") {
+    console.error("Estimate email failed", { templateName, error: outcome.error });
     return false;
   }
   return true;

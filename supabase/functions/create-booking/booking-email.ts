@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 export const DEFAULT_TIMEZONE = "America/Toronto";
 
@@ -35,7 +36,7 @@ export function formatBookingTimes(start: string | Date, end: string | Date, tz?
   return { date, shortDate, time: `${t(s)} – ${t(e)}` };
 }
 
-/** Queues a customer email via send-transactional-email. Returns true only when queued. */
+/** Sends a customer email. The response field keeps its original name for app compatibility. */
 export async function queueCustomerEmail(
   client: SupabaseClient,
   bookingId: string,
@@ -44,16 +45,9 @@ export async function queueCustomerEmail(
   idempotencyKey: string,
   templateData: Record<string, unknown>,
 ): Promise<boolean> {
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceKey) return false;
-  const { error } = await client.functions.invoke("send-transactional-email", {
-    headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-    body: { templateName, recipientEmail, idempotencyKey, templateData },
-  });
-  if (error) {
-    const response = error.context instanceof Response ? error.context : null;
-    const detail = response ? await response.json().catch(() => ({})) : {};
-    console.error("Booking email failed", { bookingId, templateName, status: response?.status, error: detail.error || error.message });
+  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData);
+  if (outcome.status === "failed") {
+    console.error("Booking email failed", { bookingId, templateName, error: outcome.error });
     return false;
   }
   return true;

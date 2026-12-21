@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -43,11 +44,8 @@ serve(async (req) => {
     if (action === "record_signup") {
       // Only the authenticated account can receive its own welcome message.
       if (user.email && user.email_confirmed_at) {
-        const { error: welcomeError } = await sb.functions.invoke("send-transactional-email", {
-          headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-          body: { templateName: "welcome", recipientEmail: user.email, idempotencyKey: `welcome-${user.id}`, templateData: { name: user.user_metadata?.name || "" } },
-        });
-        if (welcomeError) console.error("Welcome email could not be queued");
+        const outcome = await sendManagedTemplateEmail(sb, "welcome", user.email, `welcome-${user.id}`, { name: user.user_metadata?.name || "" });
+        if (outcome.status === "failed") console.error("Welcome email could not be sent", outcome.error);
       }
       // Called after signup to create a referral record
       const referredBy = user.user_metadata?.referred_by;

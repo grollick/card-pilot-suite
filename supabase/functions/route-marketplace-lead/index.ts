@@ -1,6 +1,7 @@
 import { tierAtLeast } from "../_shared/planTiers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -257,14 +258,13 @@ serve(async (req) => {
         lead_quality_score: leadQualityScore,
       });
 
-      // Email the pro through the queued transactional mail path (profile email, then account email).
+      // Email the pro (profile email, then account email).
       let recipientEmail = (business.email as string | null | undefined)?.trim();
       if (!recipientEmail) {
         const { data } = await supabase.auth.admin.getUserById(business.id);
         recipientEmail = data.user?.email?.trim();
       }
-      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      if (recipientEmail && serviceKey) {
+      if (recipientEmail) {
         const details = [
           quoteReq.service_needed ? `Service: ${quoteReq.service_needed}` : "",
           quoteReq.budget ? `Budget: ${quoteReq.budget}` : "",
@@ -272,23 +272,18 @@ serve(async (req) => {
           quoteReq.notes ? `Details: ${quoteReq.notes}` : "",
           urgencyNote || "",
         ].filter(Boolean).join("\n");
-        const { error: emailErr } = await supabase.functions.invoke("send-transactional-email", {
-          headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
-          body: {
-            templateName: "new-lead",
-            recipientEmail,
-            idempotencyKey: `marketplace-lead-${quoteRequestId}-${business.id}`,
-            templateData: {
-              name: quoteReq.customer_name,
-              email: quoteReq.customer_email,
-              phone: quoteReq.customer_phone,
-              title: `New job request: ${quoteReq.service_needed || "your services"}`,
-              message: details,
-            },
+        const outcome = await sendManagedTemplateEmail(
+          supabase, "new-lead", recipientEmail, `marketplace-lead-${quoteRequestId}-${business.id}`,
+          {
+            name: quoteReq.customer_name,
+            email: quoteReq.customer_email,
+            phone: quoteReq.customer_phone,
+            title: `New job request: ${quoteReq.service_needed || "your services"}`,
+            message: details,
           },
-        });
-        if (emailErr) console.error("Job request email failed for", business.id, emailErr.message);
-      } else if (!recipientEmail) {
+        );
+        if (outcome.status === "failed") console.error("Job request email failed for", business.id, outcome.error);
+      } else {
         console.warn("Job request email skipped: no profile or account email", { businessId: business.id });
       }
 

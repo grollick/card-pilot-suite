@@ -7,16 +7,19 @@ afterEach(() => vi.unstubAllGlobals());
 function loadFunction(path: string, client: unknown) {
   let handler: (req: Request) => Promise<Response> = async () => new Response();
   const exports: Record<string, any> = {};
+  const managedSend = vi.fn().mockResolvedValue({ status: "sent" });
   const env = { get: (key: string) => key === "RESEND_API_KEY" ? "test-resend-key" : "test-service-key" };
   const code = ts.transpileModule(readFileSync(path, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   new Function("require", "exports", "Deno", code)(
-    () => ({ createClient: () => client, serve: (fn: typeof handler) => { handler = fn; } }),
+    (id: string) => id.includes("send-managed.ts")
+      ? { sendManagedTemplateEmail: managedSend }
+      : { createClient: () => client, serve: (fn: typeof handler) => { handler = fn; } },
     exports,
     { env, serve: (fn: typeof handler) => { handler = fn; } },
   );
-  return { exports, run: () => handler(new Request("http://localhost", { headers: { Authorization: "Bearer test-service-key" } })) };
+  return { exports, managedSend, run: () => handler(new Request("http://localhost", { headers: { Authorization: "Bearer test-service-key" } })) };
 }
 
 function mockClient(profileEmail: string | null, authEmail: string | undefined, reminder = false) {
@@ -37,29 +40,29 @@ function mockClient(profileEmail: string | null, authEmail: string | undefined, 
 describe("new lead owner email", () => {
   it("uses the account email when the public profile email was cleared", async () => {
     const client = mockClient(null, "account@example.org");
-    const { exports } = loadFunction("supabase/functions/create-booking/lead-notification.ts", client);
+    const { exports, managedSend } = loadFunction("supabase/functions/create-booking/lead-notification.ts", client);
     await exports.notifyLeadOwner(client, "lead-id", "event-id", "New enquiry");
     expect(client.auth.admin.getUserById).toHaveBeenCalledWith("owner-id");
-    expect(client.functions.invoke).toHaveBeenCalledWith("send-transactional-email", expect.objectContaining({
-      body: expect.objectContaining({ recipientEmail: "account@example.org", templateName: "new-lead" }),
+    expect(managedSend).toHaveBeenCalledWith(client, "new-lead", "account@example.org", "new-lead-event-id", expect.objectContaining({
+      name: "Customer", title: "New enquiry",
     }));
   });
 
   it("prefers the pro's chosen contact email", async () => {
     const client = mockClient("chosen@example.org", "account@example.org");
-    const { exports } = loadFunction("supabase/functions/create-booking/lead-notification.ts", client);
+    const { exports, managedSend } = loadFunction("supabase/functions/create-booking/lead-notification.ts", client);
     await exports.notifyLeadOwner(client, "lead-id", "event-id", "New enquiry");
     expect(client.auth.admin.getUserById).not.toHaveBeenCalled();
-    expect(client.functions.invoke.mock.calls[0][1].body.recipientEmail).toBe("chosen@example.org");
+    expect(managedSend.mock.calls[0][2]).toBe("chosen@example.org");
   });
 
   it("warns with the lead id only when both addresses are missing", async () => {
     const client = mockClient("  ", undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const { exports } = loadFunction("supabase/functions/create-booking/lead-notification.ts", client);
+      const { exports, managedSend } = loadFunction("supabase/functions/create-booking/lead-notification.ts", client);
       await exports.notifyLeadOwner(client, "lead-id", "event-id", "New enquiry");
-      expect(client.functions.invoke).not.toHaveBeenCalled();
+      expect(managedSend).not.toHaveBeenCalled();
       expect(warn).toHaveBeenCalledWith(expect.any(String), { leadId: "lead-id" });
     } finally { warn.mockRestore(); }
   });
@@ -68,15 +71,14 @@ describe("new lead owner email", () => {
 describe("owner reminder email fallbacks", () => {
   it("uses the account email for both one-hour and 24-hour lead reminders", async () => {
     const client = mockClient(null, "account@example.org");
-    const { run } = loadFunction("supabase/functions/lead-followup-reminders/index.ts", client);
+    const { run, managedSend } = loadFunction("supabase/functions/lead-followup-reminders/index.ts", client);
     expect((await run()).status).toBe(200);
     expect(client.auth.admin.getUserById).toHaveBeenCalledTimes(2);
-    expect(client.functions.invoke).toHaveBeenCalledTimes(2);
-    for (const [name, options] of client.functions.invoke.mock.calls) {
-      expect(name).toBe("send-transactional-email");
-      expect(options.body.templateName).toBe("lead-reminder");
-      expect(options.body.recipientEmail).toBe("account@example.org");
-      expect(options.headers["x-internal-service-key"]).toBe("test-service-key");
+    expect(managedSend).toHaveBeenCalledTimes(2);
+    for (const call of managedSend.mock.calls) {
+      expect(call[0]).toBe(client);
+      expect(call[1]).toBe("lead-reminder");
+      expect(call[2]).toBe("account@example.org");
     }
   });
 

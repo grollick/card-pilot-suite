@@ -94,17 +94,13 @@ function InvitePanel({ referralCode }: { referralCode?: string }) {
     if (!email) return toast.error("Enter a recipient email");
     setSending(true);
     try {
-      const { error } = await supabase.functions.invoke("send-transactional-email", {
+      const { error } = await supabase.functions.invoke("platform-invite", {
         body: {
-          templateName: "platform-invite",
           recipientEmail: email,
-          idempotencyKey: `invite-${email}-${Date.now()}`,
-          templateData: {
-            recipientName: name || undefined,
-            senderName: profile?.name || undefined,
-            personalMessage: message || undefined,
-            referralCode: referralCode || undefined,
-          },
+          recipientName: name || undefined,
+          senderName: profile?.name || undefined,
+          personalMessage: message || undefined,
+          referralCode: referralCode || undefined,
         },
       });
       if (error) throw error;
