@@ -120,7 +120,7 @@ const EXAMPLES: Example[] = [
   },
   {
     base: {
-      business: "GreenScape Pro",
+      business: "Nguyen Landscaping",
       stats: { leads: 6, jobs: 5, estimatesOut: 5750, paid: 4300 },
       pipeline: { New: [{ name: "Gus V." }], Quoted: [{ name: "Hana O." }], Booked: [{ name: "Pete N." }], Won: [{ name: "Ruth E." }] },
       today: [{ time: "8:30 AM", title: "Lawn care · Pete N." }, { time: "1:00 PM", title: "Seasonal cleanup" }],

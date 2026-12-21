@@ -4,6 +4,7 @@ import {
   Phone, MessageSquare, Calendar, MapPin, ChevronRight,
   Bell, UserPlus, CheckCircle2, Star, Scissors, Dumbbell, Home, FileText, DollarSign, CreditCard, Zap, Clock, Navigation, Car,
 } from "lucide-react";
+import ExampleRating from "@/modules/landing/components/ExampleRating";
 
 /* ── Lazy image loader — only loads assets for current + next persona ── */
 const imageModules: Record<string, () => Promise<{ default: string }>> = {
@@ -18,7 +19,7 @@ const imageModules: Record<string, () => Promise<{ default: string }>> = {
   "tanya-avatar": () => import("@/assets/demo/tanya-brooks.jpg"),
   "tanya-cover": () => import("@/assets/demo/cover-hairstylist.jpg"),
   "david-avatar": () => import("@/assets/demo/david-nguyen.jpg"),
-  "david-cover": () => import("@/assets/demo/cover-landscaper.jpg"),
+  "david-cover": () => import("@/assets/demo/cover-hardscape.jpg"),
   "ryan-avatar": () => import("@/assets/demo/ryan-carter.jpg"),
   "ryan-cover": () => import("@/assets/demo/cover-cardealership.jpg"),
 };
@@ -39,6 +40,8 @@ async function preloadImages(keys: string[]) {
 interface Persona {
   name: string;
   company: string;
+  /** Example rating shown on the card (illustrative). */
+  rating: number;
   tagline: string;
   city: string;
   avatarKey: string;
@@ -52,6 +55,7 @@ interface Persona {
 const PERSONAS: Persona[] = [
   {
     name: "Mike Reynolds",
+    rating: 4.9,
     company: "Reynolds Construction",
     tagline: "Quality builds. On time. On budget.",
     city: "Toronto, ON",
@@ -74,6 +78,7 @@ const PERSONAS: Persona[] = [
   },
   {
     name: "Marcus Cole",
+    rating: 4.8,
     company: "Fresh Cuts Studio",
     tagline: "Sharp looks. Sharp confidence.",
     city: "Vancouver, BC",
@@ -95,6 +100,7 @@ const PERSONAS: Persona[] = [
   },
   {
     name: "Sarah Chen",
+    rating: 4.9,
     company: "Chen Realty Group",
     tagline: "Your home journey starts here.",
     city: "San Diego, CA",
@@ -116,6 +122,7 @@ const PERSONAS: Persona[] = [
   },
   {
     name: "Jessica Martinez",
+    rating: 4.7,
     company: "FitLife Coaching",
     tagline: "Stronger every day.",
     city: "Montreal, QC",
@@ -138,6 +145,7 @@ const PERSONAS: Persona[] = [
   },
   {
     name: "Tanya Brooks",
+    rating: 4.8,
     company: "Glow Hair Studio",
     tagline: "Your best hair day, every day.",
     city: "Austin, TX",
@@ -159,8 +167,9 @@ const PERSONAS: Persona[] = [
   },
   {
     name: "David Nguyen",
-    company: "GreenScape Pro",
-    tagline: "Lawns that make neighbors jealous.",
+    rating: 4.7,
+    company: "Nguyen Landscaping",
+    tagline: "Patios, walls and yards done right.",
     city: "Denver, CO",
     avatarKey: "david-avatar",
     coverKey: "david-cover",
@@ -180,6 +189,7 @@ const PERSONAS: Persona[] = [
   },
   {
     name: "Ryan Carter",
+    rating: 4.8,
     company: "Carter Auto Group",
     tagline: "Your dream ride awaits.",
     city: "Miami, FL",
@@ -205,7 +215,7 @@ const PERSONAS: Persona[] = [
 export const ESTIMATE_EXAMPLE = { item: "Listing prep & staging", amount: "$1,850" };
 
 /** Business and stage order of each example, for mock-ups that follow the phone. */
-export const HERO_PERSONAS = PERSONAS.map(({ name, company, stages }) => ({ name, company, stages: stages.map((s) => s.key) }));
+export const HERO_PERSONAS = PERSONAS.map(({ name, company, rating, stages }) => ({ name, company, rating, stages: stages.map((s) => s.key) }));
 
 /** What the phone is showing right now: which example business, and which step of its story. */
 export interface HeroMoment {
@@ -342,10 +352,8 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                         <MapPin className="h-2.5 w-2.5" /> {persona.city}
                       </p>
                       <div className="flex items-center gap-0.5">
-                        {[1, 2, 3, 4, 5].map(i => (
-                          <Star key={i} className="h-2.5 w-2.5 fill-warning text-warning" />
-                        ))}
-                        <span className="text-[9px] text-muted-foreground ml-0.5">5.0</span>
+                        <ExampleRating rating={persona.rating} starClassName="h-2.5 w-2.5" />
+                        <span className="text-[9px] text-muted-foreground ml-0.5">{persona.rating.toFixed(1)}</span>
                       </div>
                     </div>
                   </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ExampleRating from "@/modules/landing/components/ExampleRating";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -60,8 +61,8 @@ function GridCard({ card }: { card: DemoCard }) {
             {card.services.length > 3 && <p className="text-2xs text-muted-foreground">+{card.services.length - 3} more</p>}
           </div>
           <div className="flex items-center gap-0.5 pt-0.5">
-            {Array.from({ length: 5 }).map((_, j) => <Star key={j} className="h-3 w-3 fill-warning text-warning" />)}
-            <span className="text-2xs text-muted-foreground ml-1">5.0 ({card.testimonials.length})</span>
+            <ExampleRating rating={card.rating} starClassName="h-3 w-3" />
+            <span className="text-2xs text-muted-foreground ml-1">{card.rating.toFixed(1)}</span>
           </div>
           <div className="pt-1">
             <span className="flex items-center justify-center w-full py-2 rounded-lg bg-primary/10 text-primary text-xs font-semibold group-hover:bg-primary group-hover:text-primary-foreground transition-colors">

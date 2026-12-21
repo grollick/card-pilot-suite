@@ -171,6 +171,18 @@
 }
 
 @layer utilities {
+  /* Homepage hero, 1280px and wider: the left edge lines up with the nav logo
+     (a centred 72rem container with 1.5rem padding) while the right side is
+     allowed to run wider, to fit the phone and tablet. */
+  @media (min-width: 1280px) {
+    .hero-wide {
+      max-width: none !important;
+      padding-left: calc(50vw - 34.5rem) !important;
+      padding-right: max(1.5rem, calc(50vw - 48.5rem)) !important;
+      padding-left: calc(50cqw - 34.5rem) !important;
+      padding-right: max(1.5rem, calc(50cqw - 48.5rem)) !important;
+    }
+  }
   /* ── Glass effects ── */
   .glass {
     @apply bg-card/80 backdrop-blur-xl border border-border/50;

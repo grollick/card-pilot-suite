@@ -40,6 +40,8 @@ export interface DemoProject {
 
 export interface DemoCard {
   slug: string;
+  /** Example overall rating shown on the homepage tile (illustrative). */
+  rating: number;
   avatarUrl: string;
   coverUrl: string;
   name: string;
@@ -61,6 +63,7 @@ export interface DemoCard {
 export const DEMO_CARDS: DemoCard[] = [
   {
     slug: "demo-contractor",
+    rating: 4.9,
     avatarUrl: mikeImg,
     coverUrl: projectKitchen,
     name: "Mike Reynolds",
@@ -92,6 +95,7 @@ export const DEMO_CARDS: DemoCard[] = [
   },
   {
     slug: "demo-barber",
+    rating: 4.8,
     avatarUrl: marcusImg,
     coverUrl: coverBarbershop,
     name: "Marcus Cole",
@@ -123,6 +127,7 @@ export const DEMO_CARDS: DemoCard[] = [
   },
   {
     slug: "demo-realtor",
+    rating: 4.9,
     avatarUrl: sarahImg,
     coverUrl: coverRealtor,
     name: "Sarah Chen",
@@ -153,6 +158,7 @@ export const DEMO_CARDS: DemoCard[] = [
   },
   {
     slug: "demo-photographer",
+    rating: 4.8,
     avatarUrl: elenaImg,
     coverUrl: coverPhotographer,
     name: "Elena Vasquez",
@@ -184,6 +190,7 @@ export const DEMO_CARDS: DemoCard[] = [
   },
   {
     slug: "demo-landscaper",
+    rating: 4.7,
     avatarUrl: alexImg,
     coverUrl: coverLandscaper,
     name: "Alex Greenfield",
@@ -215,6 +222,7 @@ export const DEMO_CARDS: DemoCard[] = [
   },
   {
     slug: "demo-trainer",
+    rating: 4.7,
     avatarUrl: jessicaImg,
     coverUrl: coverTrainer,
     name: "Jessica Martinez",

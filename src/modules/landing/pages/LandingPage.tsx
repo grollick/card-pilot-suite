@@ -206,7 +206,7 @@ export default function LandingPage() {
       </nav>
 
       {/* ─── 1. HERO ─── */}
-      <section ref={heroRef} className="relative overflow-hidden">
+      <section ref={heroRef} className="relative overflow-hidden xl:[container-type:inline-size]">
         {/* Animated background orbs */}
         <div className="absolute inset-0 -z-10">
           <div className="orb-primary w-[700px] h-[500px] top-[-100px] left-[10%]" />
@@ -215,13 +215,13 @@ export default function LandingPage() {
         </div>
 
         <motion.div style={{ opacity: heroOpacity, scale: heroScale }}>
-          <div className="max-w-6xl xl:max-w-[1400px] mx-auto px-4 sm:px-6 pt-16 pb-12 md:pt-28 md:pb-24">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-12 md:pt-28 md:pb-24 hero-wide">
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20 xl:gap-12">
               <div className="flex-1 text-center lg:text-left max-w-2xl">
                 <motion.div initial="hidden" animate="visible" variants={fade} custom={0} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/8 border border-primary/15 text-primary text-xs font-semibold mb-6">
                   <Zap className="h-3 w-3" /> Guzzl leads like a pro.
                 </motion.div>
-                <div className="text-display text-4xl sm:text-5xl lg:text-6xl xl:text-[4rem] mb-6">
+                <div className="text-display text-4xl sm:text-5xl lg:text-6xl xl:text-[3.25rem] 2xl:text-[4rem] mb-6">
                   <AnimatePresence mode="wait">
                     <motion.h1
                       key={`${heroHeadlineAccent.main}-${heroHeadlineAccent.accent}`}
@@ -229,7 +229,7 @@ export default function LandingPage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -20 }}
                       transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-                      className="text-display text-4xl sm:text-5xl lg:text-6xl xl:text-[4rem]"
+                      className="text-display text-4xl sm:text-5xl lg:text-6xl xl:text-[3.25rem] 2xl:text-[4rem]"
                     >
                       {heroHeadlineAccent.main}{" "}
                       {heroHeadlineAccent.accent && (

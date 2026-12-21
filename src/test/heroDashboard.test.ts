@@ -44,7 +44,7 @@ describe("hero dashboard follows the phone", () => {
   });
 
   it("an accepted marketplace job appears in Quoted with a Marketplace tag", () => {
-    expect(at("GreenScape Pro", "job-accepted").pipeline.Quoted[0]).toMatchObject({ tag: "Marketplace" });
+    expect(at("Nguyen Landscaping", "job-accepted").pipeline.Quoted[0]).toMatchObject({ tag: "Marketplace" });
   });
 
   it("an approved estimate moves from Quoted to Won and leaves Estimates out", () => {
