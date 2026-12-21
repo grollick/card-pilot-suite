@@ -447,7 +447,7 @@ export default function LandingPage() {
       <section className="bg-primary/5 border-y border-primary/10 py-16 md:py-24">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
           <h2 className="text-display text-2xl sm:text-3xl md:text-4xl mb-5 text-balance">
-            If guzzl.pro doesn't save you time or make you money, we haven't done our job.
+            If <span className="gradient-text whitespace-nowrap">guzzl.pro</span> doesn't save you time or make you money, we haven't done our job.
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-8">
             Every tool here exists to win you more work or give you back your evenings. We build what local pros ask for, and we keep making it better.
