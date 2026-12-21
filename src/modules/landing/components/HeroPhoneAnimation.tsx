@@ -254,7 +254,7 @@ export const MARKETPLACE_EXAMPLE = {
 };
 
 /** Business and stage order of each example, for mock-ups that follow the phone. */
-export const HERO_PERSONAS = PERSONAS.map(({ name, company, rating, stages }) => ({ name, company, rating, stages: stages.map((s) => s.key) }));
+export const HERO_PERSONAS = PERSONAS.map(({ name, company, rating, accentHsl, stages }) => ({ name, company, rating, accentHsl, stages: stages.map((s) => s.key) }));
 
 /** What the phone is showing right now: which example business, and which step of its story. */
 export interface HeroMoment {

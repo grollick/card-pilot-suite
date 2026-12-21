@@ -74,6 +74,12 @@
     --duration-fast: 150ms;
     --duration-base: 200ms;
     --duration-slow: 300ms;
+
+    /* Soft tints for charts and coloured tiles (no green) */
+    --tint-blue: 217 85% 46%;
+    --tint-violet: 262 70% 50%;
+    --tint-amber: 30 92% 36%;
+    --tint-rose: 345 75% 46%;
   }
 
   .dark {
@@ -131,6 +137,12 @@
     --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%), hsl(224 64% 45%));
     --gradient-subtle: linear-gradient(135deg, hsl(217 91% 60% / 0.1), hsl(224 64% 45% / 0.1));
     --gradient-card: linear-gradient(180deg, hsl(222 47% 11%), hsl(222 47% 8%));
+
+    /* Soft tints for charts and coloured tiles (no green) */
+    --tint-blue: 217 95% 74%;
+    --tint-violet: 262 90% 78%;
+    --tint-amber: 38 92% 64%;
+    --tint-rose: 345 90% 74%;
   }
 }
 

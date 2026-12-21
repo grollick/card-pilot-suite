@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESTIMATE_EXAMPLE, HERO_PERSONAS, INVOICE_EXAMPLE } from "@/modules/landing/components/HeroPhoneAnimation";
-import { DASHBOARD_EXAMPLES, dashboardFor, screenFor, weekFor } from "@/modules/landing/components/HeroDashboardMockup";
+import { DASHBOARD_EXAMPLES, accentFor, dashboardFor, screenFor, weekFor } from "@/modules/landing/components/HeroDashboardMockup";
 
 const at = (company: string, stage: string) => dashboardFor({ personaIndex: HERO_PERSONAS.findIndex((p) => p.company === company), stage });
 
@@ -76,5 +76,14 @@ describe("hero dashboard follows the phone", () => {
       week.forEach((d) => expect(d.blocks.length + d.more).toBe(d.count));
     }
     expect(weekFor(at("Fresh Cuts Studio", "booked")).find((d) => d.isToday)?.blocks.map((b) => b.time)).toContain("10:30 AM");
+  });
+
+  it("the tablet takes each business's own colour from the phone, and none of them is green", () => {
+    HERO_PERSONAS.forEach((persona, i) => {
+      expect(accentFor(i)).toBe(persona.accentHsl);
+      const hue = Number(persona.accentHsl.split(",")[0]);
+      expect(hue < 70 || hue > 195).toBe(true);
+    });
+    expect(new Set(HERO_PERSONAS.map((_, i) => accentFor(i))).size).toBeGreaterThanOrEqual(5);
   });
 });
