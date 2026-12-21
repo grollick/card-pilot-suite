@@ -207,6 +207,18 @@ export default function PricingPage() {
           </div>
         </section>
 
+        {/* ── OUR DEAL ── */}
+        <section className="px-6 pb-20">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-primary/15 bg-primary/5 px-6 py-10 sm:px-10 text-center">
+            <h2 className="text-2xl font-bold text-foreground mb-3">
+              Our deal with you: more jobs, less paperwork.
+            </h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+              If guzzl.pro isn't saving you time or making you money, it isn't earning its place in your day. So we listen, we build the tools you actually need, and we keep improving them.
+            </p>
+          </div>
+        </section>
+
         {/* ── LEAD GUARANTEE ── */}
         <section id="guarantee" className="px-6 pb-20 scroll-mt-20">
           <div className="mx-auto max-w-4xl">

@@ -37,6 +37,9 @@ export default function FooterSection() {
             <span className="text-xl font-extrabold tracking-tight">
               <GuzzlLogo to={null} size="sm" />
             </span>
+            <p className="text-sm font-medium text-foreground mt-2">
+              Saves you time. Makes you money. Or we're not doing our job.
+            </p>
             <p className="text-sm text-muted-foreground mt-3 leading-relaxed max-w-xs">
               The all-in-one platform that turns your business card into a customer-generating machine.
             </p>

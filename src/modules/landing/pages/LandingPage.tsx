@@ -434,7 +434,23 @@ export default function LandingPage() {
 
 
 
-      <div className="glow-line" />
+      {/* ─── 6.5 OUR PROMISE ─── */}
+      <section className="bg-primary/5 border-y border-primary/10 py-16 md:py-24">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
+          <h2 className="text-display text-2xl sm:text-3xl md:text-4xl mb-5 text-balance">
+            If guzzl.pro doesn't save you time or make you money, we haven't done our job.
+          </h2>
+          <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-8">
+            Every tool here exists to win you more work or give you back your evenings. We build what local pros ask for, and we keep making it better.
+          </p>
+          <Link to="/onboarding">
+            <Button size="lg" className="text-base h-12 px-10 rounded-xl group">
+              Get Your Free Card
+              <ArrowRight className="h-4 w-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
+            </Button>
+          </Link>
+        </div>
+      </section>
 
       {/* ─── 7. PRICING ─── */}
       <section id="pricing" className="py-20 md:py-28">
