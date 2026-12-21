@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type MouseEvent } from "react";
+import { freeLimitMessage } from "@/lib/freeLimits";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, UserPlus, CheckCircle2, X } from "lucide-react";
@@ -183,8 +184,9 @@ export default function ScanCardReview() {
       toast.success("Contact saved");
     } catch (err: any) {
       console.error("[scan-review] save FAILED", err);
-      setSaveError("Could not save contact. Try again.");
-      toast.error("Could not save contact. Try again.");
+      const text = freeLimitMessage(err) ?? "Could not save contact. Try again.";
+      setSaveError(text);
+      toast.error(text);
     } finally {
       setSaving(false);
       console.log("[scan-review] save handler completed");

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { authModeFromSearch } from "@/lib/authMode";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, Link, useSearchParams, Navigate } from "react-router-dom";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
@@ -19,9 +20,8 @@ const SOCIAL_PROOF_POINTS = [
 
 export default function Auth() {
   const [searchParams] = useSearchParams();
-  const initialMode = searchParams.get("mode") === "signup" ? "signup" : "login";
   const refCode = searchParams.get("ref") || "";
-  const [mode, setMode] = useState<"login" | "signup">(initialMode || (refCode ? "signup" : "login"));
+  const [mode, setMode] = useState<"login" | "signup">(() => authModeFromSearch(searchParams));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

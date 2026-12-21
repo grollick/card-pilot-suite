@@ -91,3 +91,52 @@ export function buildInvoicePayload(
     payments: payments.map((p) => ({ amount: num(p.amount), payment_method: p.payment_method ?? null, paid_at: p.paid_at })),
   };
 }
+
+// ── Sending the invoice to the customer ──
+
+export const SITE_URL = "https://guzzl.pro";
+export const payUrl = (token: string) => `${SITE_URL}/pay/${token}`;
+export const firstName = (name?: string | null) => (name || "").trim().split(/\s+/)[0] || "";
+
+/** Sending moves a draft to sent. It never moves an invoice backwards. */
+export function statusAfterSend(status: InvoiceStatus): InvoiceStatus {
+  return status === "draft" ? "sent" : status;
+}
+
+/**
+ * The only address an invoice may be emailed to: the email saved on the invoice's own contact,
+ * and only when both the invoice and the contact belong to the signed-in pro.
+ * The browser never chooses the recipient.
+ */
+export function invoiceRecipient(
+  invoice: { user_id?: string | null; lead_id?: string | null } | null,
+  lead: { id?: string | null; user_id?: string | null; email?: string | null } | null,
+  callerId: string | null | undefined,
+): string | null {
+  if (!callerId || !invoice || invoice.user_id !== callerId) return null;
+  if (!lead || !invoice.lead_id || lead.id !== invoice.lead_id || lead.user_id !== callerId) return null;
+  const email = (lead.email || "").trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
+const longDate = (d?: string | null) =>
+  d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : undefined;
+
+/** Everything the "invoice-sent" email shows. Whitelist only. */
+export function buildInvoiceEmailData(
+  inv: Record<string, any>,
+  business: { company?: string | null; name?: string | null } | null,
+  lead: { name?: string | null } | null,
+) {
+  const paid = num(inv.amount_paid);
+  const total = num(inv.grand_total);
+  return {
+    customerName: firstName(lead?.name) || undefined,
+    businessName: business?.company || business?.name || "",
+    invoiceNumber: inv.invoice_number,
+    totalAmount: formatMoney(total),
+    amountDue: paid > 0 && paid < total ? formatMoney(total - paid) : undefined,
+    dueDate: longDate(inv.due_date),
+    payUrl: payUrl(inv.payment_token),
+  };
+}

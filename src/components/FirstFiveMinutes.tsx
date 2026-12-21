@@ -10,6 +10,7 @@ import {
   MessageSquare, TrendingUp, X, Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { shouldShowWelcomePopup, visitKey } from "@/lib/firstVisitPopup";
 
 type FlowStep = "card-live" | "turn-on-duty" | "opportunities" | "first-action" | "next-steps";
 
@@ -58,6 +59,17 @@ export default function FirstFiveMinutes() {
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [dutyToggled, setDutyToggled] = useState(false);
+  // One pop-up per visit: after the first one, the next waits for a later visit.
+  const [shownThisVisit, setShownThisVisit] = useState(false);
+  useEffect(() => {
+    if (!user) return;
+    try { setShownThisVisit(sessionStorage.getItem(visitKey(user.id)) === "1"); } catch { /* storage blocked */ }
+  }, [user]);
+  const endVisit = useCallback(() => {
+    setShownThisVisit(true);
+    setVisible(false);
+    if (user) { try { sessionStorage.setItem(visitKey(user.id), "1"); } catch { /* storage blocked */ } }
+  }, [user]);
 
   const tourCompleted = profile?.tour_completed ?? false;
   const onboardingCompleted = (profile as any)?.onboarding_completed ?? false;
@@ -70,11 +82,14 @@ export default function FirstFiveMinutes() {
       setVisible(false);
       return;
     }
-    if (onboardingCompleted && !tourCompleted && !dismissed && activity && !hasActivity) {
+    if (activity && shouldShowWelcomePopup({
+      onDashboard: true, onboardingCompleted, tourCompleted, dismissed, hasActivity, shownThisVisit,
+    })) {
       const t = setTimeout(() => setVisible(true), 800);
       return () => clearTimeout(t);
     }
-  }, [onboardingCompleted, tourCompleted, dismissed, pathname, activity, hasActivity]);
+    setVisible(false);
+  }, [onboardingCompleted, tourCompleted, dismissed, pathname, activity, hasActivity, shownThisVisit]);
 
   const completeFlow = useCallback(async () => {
     setVisible(false);
@@ -124,7 +139,7 @@ export default function FirstFiveMinutes() {
   const stepIndex = STEPS.indexOf(currentStep);
   const progress = ((stepIndex + 1) / STEPS.length) * 100;
 
-  if (!visible || pathname !== "/app" || milestoneOpen || hasActivity) return null;
+  if (!visible || pathname !== "/app" || milestoneOpen || hasActivity || shownThisVisit) return null;
 
   return (
     <AnimatePresence>
@@ -236,10 +251,10 @@ export default function FirstFiveMinutes() {
                       </button>
                     )}
                     <Button
-                      onClick={() => setCurrentStep("turn-on-duty")}
+                      onClick={() => { setCurrentStep("turn-on-duty"); endVisit(); }}
                       className="w-full h-11 gap-2"
                     >
-                      Continue <ArrowRight className="h-4 w-4" />
+                      Got it <ArrowRight className="h-4 w-4" />
                     </Button>
                   </div>
                 </StepContainer>

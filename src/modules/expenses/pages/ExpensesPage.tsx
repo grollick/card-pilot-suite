@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { localToday, receiptDate } from "@/lib/receiptDate";
 import { DollarSign, Plus, Trash2, Receipt, TrendingUp, Camera, Upload, Loader2, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,14 +37,14 @@ export default function ExpensesPage() {
     amount: "",
     category: "materials",
     vendor: "",
-    date: new Date().toISOString().split("T")[0],
+    date: localToday(),
     is_billable: true,
     notes: "",
     job_id: "",
   });
 
   const resetForm = () => {
-    setForm({ description: "", amount: "", category: "materials", vendor: "", date: new Date().toISOString().split("T")[0], is_billable: true, notes: "", job_id: "" });
+    setForm({ description: "", amount: "", category: "materials", vendor: "", date: localToday(), is_billable: true, notes: "", job_id: "" });
     setReceiptPreview(null);
     setReceiptFile(null);
   };
@@ -67,7 +68,7 @@ export default function ExpensesPage() {
     try {
       const base64 = await fileToBase64(file);
       const { data, error } = await supabase.functions.invoke("scan-receipt", {
-        body: { image_base64: base64 },
+        body: { image_base64: base64, today: localToday() },
       });
 
       if (error || data?.error) {
@@ -81,7 +82,8 @@ export default function ExpensesPage() {
         description: data.description || prev.description,
         amount: data.amount?.toString() || prev.amount,
         vendor: data.vendor || prev.vendor,
-        date: data.date || prev.date,
+        // No clear date on the receipt, or a future one: use today. Never a guessed date.
+        date: receiptDate(data.date),
         category: data.category || prev.category,
       }));
       toast.success("Receipt scanned! Review the details below.");

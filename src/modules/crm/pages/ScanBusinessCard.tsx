@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { FREE_CONTACT_MESSAGE } from "@/lib/freeLimits";
+import AskForMoreRoom from "@/components/beta/AskForMoreRoom";
 import { useNavigate } from "react-router-dom";
 import { Upload, Loader2, ScanLine, Check, ArrowLeft, RotateCcw, ImageIcon, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -305,6 +307,9 @@ export default function ScanBusinessCard() {
           {saveError && (
             <div className="bg-destructive/10 border border-destructive/30 rounded-lg p-3 text-center">
               <p className="text-sm text-destructive">{saveError}</p>
+              {saveError === FREE_CONTACT_MESSAGE && (
+                <AskForMoreRoom className="mt-2 w-full min-h-11" limit="contacts" />
+              )}
             </div>
           )}
           <div className="space-y-3">

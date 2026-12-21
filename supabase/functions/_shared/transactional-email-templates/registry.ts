@@ -22,6 +22,7 @@ import { template as estimateResponse } from './estimate-response.tsx'
 import { template as invoicePaymentReported } from './invoice-payment-reported.tsx'
 import { template as planSubscriptionAdmin } from './plan-subscription-admin.tsx'
 import { template as planActivated } from './plan-activated.tsx'
+import { template as invoiceSent } from './invoice-sent.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'booking-confirmation': bookingConfirmation,
@@ -37,4 +38,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'invoice-payment-reported': invoicePaymentReported,
   'plan-subscription-admin': planSubscriptionAdmin,
   'plan-activated': planActivated,
+  'invoice-sent': invoiceSent,
 }

@@ -30,6 +30,7 @@ import {
 } from "@/hooks/useBookings";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import UpgradePrompt from "@/components/UpgradePrompt";
+import { FREE_SERVICE_MESSAGE, freeLimitMessage } from "@/lib/freeLimits";
 import { useCard } from "@/hooks/useCard";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,12 +120,19 @@ export default function BookingManager() {
       setUpgradeOpen(true);
       return;
     }
-    await createService.mutateAsync({
-      name: sName,
-      duration_min: parseInt(sDuration) || 30,
-      price: sPrice ? parseFloat(sPrice) : null,
-      description: sDesc || null,
-    });
+    try {
+      await createService.mutateAsync({
+        name: sName,
+        duration_min: parseInt(sDuration) || 30,
+        price: sPrice ? parseFloat(sPrice) : null,
+        description: sDesc || null,
+      });
+    } catch (err) {
+      // The server refuses a fourth service on Free, even if this screen missed it.
+      if (freeLimitMessage(err)) { setNewOpen(false); setUpgradeFeature("services"); setUpgradeOpen(true); }
+      else toast.error("Couldn't save the service. Please try again.");
+      return;
+    }
     toast.success("Service created");
     setSName(""); setSDuration("30"); setSPrice(""); setSDesc("");
     setNewOpen(false);
@@ -483,7 +491,7 @@ export default function BookingManager() {
           </motion.div>
         </TabsContent>
       </Tabs>
-      <UpgradePrompt open={upgradeOpen} onOpenChange={setUpgradeOpen} feature={upgradeFeature} currentPlan={planKey} />
+      <UpgradePrompt open={upgradeOpen} onOpenChange={setUpgradeOpen} feature={upgradeFeature} currentPlan={planKey} message={planKey === "starter" && upgradeFeature === "services" ? FREE_SERVICE_MESSAGE : undefined} />
     </div>
   );
 }

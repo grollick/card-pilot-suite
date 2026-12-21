@@ -16,6 +16,7 @@ import { useContacts, usePipelineStages, useTags } from "@/hooks/useContacts";
 import { useCreateContact } from "@/hooks/useContactActions";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import UpgradePrompt from "@/components/UpgradePrompt";
+import { FREE_CONTACT_MESSAGE, freeLimitMessage } from "@/lib/freeLimits";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { useAILeadScores } from "@/hooks/useAICopilot";
@@ -155,13 +156,21 @@ export default function ContactsPage() {
       setUpgradeOpen(true);
       return;
     }
-    const lead = await createContact.mutateAsync({
-      name: newName,
-      email: newEmail || undefined,
-      phone: newPhone || undefined,
-      company: newCompany || undefined,
-      source: "manual",
-    });
+    let lead;
+    try {
+      lead = await createContact.mutateAsync({
+        name: newName,
+        email: newEmail || undefined,
+        phone: newPhone || undefined,
+        company: newCompany || undefined,
+        source: "manual",
+      });
+    } catch (err) {
+      // The server refuses a by-hand contact over the Free limit, even if this screen missed it.
+      if (freeLimitMessage(err)) { setNewOpen(false); setUpgradeOpen(true); }
+      else toast.error("Couldn't save the contact. Please try again.");
+      return;
+    }
     toast.success("Contact created");
     setNewOpen(false);
     setNewName(""); setNewEmail(""); setNewPhone(""); setNewCompany("");
@@ -363,7 +372,7 @@ export default function ContactsPage() {
           </table>
         </motion.div>
       )}
-      <UpgradePrompt open={upgradeOpen} onOpenChange={setUpgradeOpen} feature="contacts" currentPlan={planKey} />
+      <UpgradePrompt open={upgradeOpen} onOpenChange={setUpgradeOpen} feature="contacts" currentPlan={planKey} message={planKey === "starter" ? FREE_CONTACT_MESSAGE : undefined} />
     </div>
   );
 }

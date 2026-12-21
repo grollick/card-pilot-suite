@@ -25,6 +25,7 @@ import UpgradePrompt from "@/components/UpgradePrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Sparkles } from "lucide-react";
 import CreateInvoiceFromEstimateDialog from "../components/CreateInvoiceFromEstimateDialog";
+import SendInvoiceDialog from "../components/SendInvoiceDialog";
 
 const STATUS_TABS: Array<{ value: string; label: string; icon: any }> = [
   { value: "all", label: "All", icon: FileText },
@@ -41,6 +42,7 @@ export default function InvoicesPage() {
   const [search, setSearch] = useState("");
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [showFromEstimate, setShowFromEstimate] = useState(false);
+  const [sendInvoice, setSendInvoice] = useState<any>(null);
   const { data: invoices = [], isLoading } = useInvoices(statusFilter);
   const updateStatus = useUpdateInvoiceStatus();
   const deleteInvoice = useDeleteInvoice();
@@ -266,12 +268,18 @@ export default function InvoicesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="h-11 w-11 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 transition-opacity"
+                      aria-label={`Actions for invoice ${inv.invoice_number}`}
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
+                    {inv.status !== "paid" && inv.status !== "cancelled" && (
+                      <DropdownMenuItem className="min-h-11" onClick={() => setSendInvoice(inv)}>
+                        <Send className="h-4 w-4 mr-2" /> {inv.status === "draft" ? "Send" : "Send again"}
+                      </DropdownMenuItem>
+                    )}
                     {inv.status === "draft" && (
                       <DropdownMenuItem
                         onClick={() =>
@@ -316,6 +324,7 @@ export default function InvoicesPage() {
           ))}
         </div>
       )}
+      <SendInvoiceDialog invoice={sendInvoice} onOpenChange={(o) => { if (!o) setSendInvoice(null); }} />
       {/* Limit banner for free users */}
       {isFree && (
         <motion.div

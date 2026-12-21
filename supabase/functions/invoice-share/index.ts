@@ -1,7 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { buildInvoicePayload, REPORT_METHODS, statusAfterView, type InvoiceStatus } from "./logic.ts";
+import {
+  buildInvoiceEmailData, buildInvoicePayload, invoiceRecipient, payUrl, REPORT_METHODS, statusAfterSend, statusAfterView, type InvoiceStatus,
+} from "./logic.ts";
 import { INV_FIELDS, reportPayment } from "../_shared/invoice-share/report.ts";
 import { buildPayOnline } from "../_shared/paymentLinks.ts";
 
@@ -11,6 +13,7 @@ const json = (data: unknown, status = 200) =>
 const BAD_LINK = "This invoice link isn't working. Please ask the business that sent it for a new link.";
 const Token = z.string().uuid();
 const ViewSchema = z.object({ action: z.literal("view"), token: Token });
+const SendSchema = z.object({ action: z.literal("send"), invoiceId: z.string().uuid(), channel: z.enum(["email", "link"]) });
 const ReportSchema = z.object({
   action: z.literal("report_payment"), token: Token, method: z.enum(REPORT_METHODS),
   reference: z.string().trim().max(200).nullish(), note: z.string().trim().max(1000).nullish(),
@@ -26,6 +29,72 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !serviceKey) throw new Error("Missing server configuration");
     const client = createClient(url, serviceKey);
+
+    // ── Pro sends the invoice. The recipient always comes from the invoice's own contact. ──
+    if (body.action === "send") {
+      const parsed = SendSchema.safeParse(body);
+      if (!parsed.success) return json({ error: "Invalid request" }, 400);
+      const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: authData } = jwt ? await client.auth.getUser(jwt) : { data: { user: null } };
+      const user = authData?.user;
+      if (!user) return json({ error: "Please sign in again." }, 401);
+
+      const { invoiceId, channel } = parsed.data;
+      const { data: inv } = await client.from("invoices")
+        .select("id,user_id,lead_id,org_id,invoice_number,status,due_date,grand_total,amount_paid,payment_token")
+        .eq("id", invoiceId).maybeSingle();
+      if (!inv || inv.user_id !== user.id) return json({ error: "Invoice not found" }, 404);
+      if (inv.status === "cancelled") return json({ error: "This invoice was cancelled." }, 400);
+
+      const { data: lead } = inv.lead_id
+        ? await client.from("leads").select("id,user_id,name,email").eq("id", inv.lead_id).eq("user_id", user.id).maybeSingle()
+        : { data: null };
+      const customerEmail = invoiceRecipient(inv, lead, user.id);
+      if (channel === "email" && !customerEmail) return json({ error: "Add an email to this contact to email the invoice." }, 400);
+
+      let payToken = inv.payment_token as string | null;
+      if (!payToken) {
+        payToken = crypto.randomUUID();
+        const { error } = await client.from("invoices").update({ payment_token: payToken }).eq("id", inv.id);
+        if (error) return json({ error: "Couldn't create the link." }, 400);
+        inv.payment_token = payToken;
+      }
+      const link = payUrl(payToken);
+
+      let emailQueued = false;
+      if (channel === "email" && customerEmail) {
+        const { data: business } = await client.from("profiles").select("name,company").eq("id", user.id).single();
+        const { error } = await client.functions.invoke("send-transactional-email", {
+          headers: { Authorization: `Bearer ${serviceKey}`, "x-internal-service-key": serviceKey },
+          body: {
+            templateName: "invoice-sent", recipientEmail: customerEmail,
+            idempotencyKey: `invoice-sent-${inv.id}-${Date.now()}`,
+            templateData: buildInvoiceEmailData(inv, business, lead),
+          },
+        });
+        if (error) {
+          const response = error.context instanceof Response ? error.context : null;
+          const detail = response ? await response.json().catch(() => ({})) : {};
+          console.error("Invoice email failed", { status: response?.status, error: detail.error || error.message });
+        } else emailQueued = true;
+      }
+
+      // An email that could not be sent does not mark the invoice as sent.
+      const delivered = channel === "link" || emailQueued;
+      const next = delivered ? statusAfterSend(inv.status as InvoiceStatus) : inv.status;
+      if (next !== inv.status) {
+        await client.from("invoices").update({ status: next, sent_at: new Date().toISOString() }).eq("id", inv.id).eq("status", "draft");
+      }
+      if (delivered && lead) {
+        await client.from("contact_activities").insert({
+          user_id: user.id, lead_id: lead.id, org_id: inv.org_id, related_id: inv.id,
+          activity_type: "invoice_sent",
+          title: emailQueued ? `Invoice ${inv.invoice_number} emailed` : `Invoice ${inv.invoice_number} shared`,
+          description: emailQueued ? `Sent to ${customerEmail}` : "Link shared with the customer",
+        });
+      }
+      return json({ url: link, emailQueued, customerEmail, status: next });
+    }
 
     if (body.action === "view") {
       const parsed = ViewSchema.safeParse(body);

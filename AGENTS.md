@@ -11,3 +11,6 @@
 - Blog and sitemap combine live HeyCatch articles with owner-approved editorial posts in `_shared/editorialArticles.ts`; never copy HeyCatch content into storage, so its key stays server-side and upstream articles remain current.
 - HeyCatch browser analytics initializes once in `src/main.tsx`; keep pageviews and clicks on autocapture, and send explicit events only for confirmed business outcomes so visits are not duplicated or lost.
 - AI and scraping edge functions call `_shared/aiAccess.ts` for the plan and monthly allowance, and `_shared/safeUrl.ts` before fetching any caller-supplied address, so paid services are never reachable on the browser's word alone.
+- Free-plan caps live in `src/lib/freeLimits.ts`, mirrored byte-for-byte in `supabase/functions/_shared/freeLimits.ts` (parity test) and matched by the database limit triggers; only the signed-in owner's own direct adds are checked, so customer-originated leads and bookings can never be refused.
+- Estimates and invoices share `src/components/SendToCustomerDialog.tsx`; each document's share function resolves the recipient from its own contact server-side, so the browser never supplies an email address.
+

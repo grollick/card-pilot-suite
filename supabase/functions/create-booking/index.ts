@@ -3,6 +3,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { notifyLeadOwner } from "./lead-notification.ts";
+import { tierOf } from "../_shared/planTiers.ts";
+import { contactBlocked, isByHandSource, FREE_CONTACT_CODE, FREE_CONTACT_MESSAGE } from "../_shared/freeLimits.ts";
 import { formatBookingTimes, queueCustomerEmail, validTimezone } from "./booking-email.ts";
 
 const StatusSchema = z.object({
@@ -102,6 +104,24 @@ serve(async (req) => {
       if (!owner || (input.handle && input.handle !== owner.handle)) return new Response(JSON.stringify({ error: "Card not found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+      // Free cap: only a contact the signed-in owner adds by hand (card scan) is limited.
+      // A lead from a customer is always saved, whatever the plan or the count.
+      if (isByHandSource(input.source)) {
+        const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        const { data: caller } = jwt ? await client.auth.getUser(jwt) : { data: { user: null } };
+        if (caller?.user?.id === owner.id) {
+          const [{ data: plan }, { count }, byEmail, byPhone] = await Promise.all([
+            client.rpc("get_effective_plan", { p_user_id: owner.id }),
+            client.from("leads").select("id", { count: "exact", head: true }).eq("user_id", owner.id),
+            input.email ? client.from("leads").select("id").eq("user_id", owner.id).eq("email", input.email).limit(1) : Promise.resolve({ data: [] }),
+            input.phone ? client.from("leads").select("id").eq("user_id", owner.id).eq("phone", input.phone).limit(1) : Promise.resolve({ data: [] }),
+          ]);
+          const isExisting = Boolean((byEmail.data ?? []).length || (byPhone.data ?? []).length);
+          if (contactBlocked({ tier: tierOf((plan as any)?.plan), addedByOwner: true, source: input.source, isExisting, count: count ?? 0 })) {
+            return json({ error: FREE_CONTACT_MESSAGE, code: FREE_CONTACT_CODE }, 403);
+          }
+        }
+      }
       const { data: result, error } = await client.rpc("capture_lead", {
         p_owner_id: owner.id, p_name: input.name, p_email: input.email || null, p_phone: input.phone || null,
         p_source: input.source, p_activity_type: input.activityType, p_activity_title: input.activityTitle,

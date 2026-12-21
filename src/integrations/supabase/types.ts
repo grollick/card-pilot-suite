@@ -8610,6 +8610,7 @@ export type Database = {
       }
     }
     Functions: {
+      account_is_free_tier: { Args: { p_user_id: string }; Returns: boolean }
       capture_lead: {
         Args: {
           p_activity_description?: string

@@ -233,7 +233,7 @@ export default function NewHeroPage() {
                     size="lg"
                     className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg shadow-orange-500/25 text-base px-8 h-12 rounded-xl font-semibold"
                   >
-                    <Link to="/auth">Create My Free Card →</Link>
+                    <Link to="/auth?mode=signup">Create My Free Card →</Link>
                   </Button>
                   <Button
                     asChild

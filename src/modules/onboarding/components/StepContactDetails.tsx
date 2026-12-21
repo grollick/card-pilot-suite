@@ -119,7 +119,7 @@ export default function StepContactDetails({
             }}
           />
           <p className="text-[11px] text-muted-foreground mt-1">
-            {atCap ? `Free lists up to ${cap} services. You can ask for more room later.` : services.length === 0 ? "Pre-filled from your profession — add more or skip" : `${services.length} service${services.length !== 1 ? "s" : ""} added`}
+            {atCap ? `Free lists up to ${cap} services. Upgrade any time for more.` : services.length === 0 ? "Pre-filled from your profession — add more or skip" : `${services.length} service${services.length !== 1 ? "s" : ""} added`}
           </p>
         </div>
       </div>

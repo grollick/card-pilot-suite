@@ -28,6 +28,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import SendInvoiceDialog from "../components/SendInvoiceDialog";
 
 interface LineItem {
   title: string;
@@ -53,6 +54,7 @@ export default function InvoiceDetailPage() {
   const createInvoice = useCreateInvoice();
   const { planKey, profile, hasFeature } = usePlanLimits();
 
+  const [sendOpen, setSendOpen] = useState(false);
   const [leadId, setLeadId] = useState("");
   const [jobId, setJobId] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -206,21 +208,13 @@ export default function InvoiceDetailPage() {
           </div>
         </div>
         <div className="flex gap-2">
-          {!isNew && invoice?.status === "draft" && (
+          {!isNew && invoice && !["paid", "cancelled"].includes(invoice.status) && (
             <Button
-              variant="outline"
               size="sm"
-              className="gap-1.5"
-              onClick={() =>
-                updateStatus.mutate({
-                  id: id!,
-                  status: "sent",
-                  lead_id: invoice?.lead_id,
-                  invoice_number: invoice?.invoice_number,
-                })
-              }
+              className="gap-1.5 min-h-11"
+              onClick={() => setSendOpen(true)}
             >
-              <Send className="h-3.5 w-3.5" /> Send
+              <Send className="h-3.5 w-3.5" /> {invoice.status === "draft" ? "Send" : "Send again"}
             </Button>
           )}
           {!isNew &&
@@ -638,6 +632,10 @@ export default function InvoiceDetailPage() {
           </div>
         </motion.div>
       </div>
+      <SendInvoiceDialog
+        invoice={sendOpen && invoice ? { id: invoice.id, invoice_number: invoice.invoice_number, lead_id: invoice.lead_id, leads: invoice.leads } : null}
+        onOpenChange={(o) => { if (!o) setSendOpen(false); }}
+      />
     </div>
   );
 }

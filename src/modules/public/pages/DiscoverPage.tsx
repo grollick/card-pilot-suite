@@ -850,7 +850,7 @@ export default function DiscoverPage() {
                 </Button>
                 {!hasActiveFilters && (
                   <Button asChild>
-                    <Link to="/auth">Get Listed Free <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link>
+                    <Link to="/auth?mode=signup">Get Listed Free <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link>
                   </Button>
                 )}
               </div>

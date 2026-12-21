@@ -47,3 +47,12 @@
 # Public social icons
 - [x] Add and check Facebook and LinkedIn page-sharing icons on homepage and industry landing pages; desktop and phone checks pass, all 264 tests pass.
 - [x] Add a separate Facebook profile icon using the owner-provided address; no unprovided profiles are shown.
+
+# Batch U
+- [x] Invoices: shared Send to customer dialog, invoice-sent email, server-chosen recipient, list row menu.
+- [x] Signup buttons and /onboarding open the signup form on every screen size.
+- [x] Free limits on the server: 20 contacts, 3 services, by-hand adds only; customer leads always saved.
+- [x] Receipt date: no guessed or future dates; today in the user's time zone.
+- [x] Onboarding wording and one welcome pop-up per visit.
+- [ ] Monthly limits (bookings, invoices, estimates per month) left as they are; waits on the owner's decision.
+

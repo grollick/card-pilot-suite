@@ -15,12 +15,14 @@ interface UpgradePromptProps {
   onOpenChange: (open: boolean) => void;
   feature: string;
   currentPlan: string;
+  /** Plain sentence shown instead of the default wording, e.g. "Free includes 20 contacts. Upgrade to add more." */
+  message?: string;
 }
 
 /**
  * Modal that prompts users to upgrade when they hit a plan limit.
  */
-export default function UpgradePrompt({ open, onOpenChange, feature, currentPlan }: UpgradePromptProps) {
+export default function UpgradePrompt({ open, onOpenChange, feature, currentPlan, message }: UpgradePromptProps) {
   const next = getNextTier(currentPlan);
   const currentDisplay = getPlanByKey(currentPlan)?.name ?? currentPlan;
   const nextName = next?.name ?? "a higher plan";
@@ -34,13 +36,17 @@ export default function UpgradePrompt({ open, onOpenChange, feature, currentPlan
           </div>
           <DialogTitle className="text-xl">Upgrade to {nextName}</DialogTitle>
           <DialogDescription>
-            You've reached the {feature} limit on your <span className="font-semibold">{currentDisplay}</span> plan.
-            {BETA_UPGRADE_MESSAGE}
+            {message ?? (
+              <>
+                You've reached the {feature} limit on your <span className="font-semibold">{currentDisplay}</span> plan.
+                {" "}{BETA_UPGRADE_MESSAGE}
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 mt-4">
-          <AskForMoreRoom className="w-full shadow-glow" limit={feature} />
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <AskForMoreRoom className="w-full min-h-11 shadow-glow" limit={feature} />
+          <Button variant="ghost" className="min-h-11" onClick={() => onOpenChange(false)}>
             Maybe later
           </Button>
         </div>

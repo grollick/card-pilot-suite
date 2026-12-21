@@ -21,7 +21,7 @@ const posts = [
 <p>Ask only for information needed to handle the enquiry. Do not put a customer's private details on your public card or use their project photos without asking.</p>
 <h2 id="start-with-one-card">Start with one useful card</h2>
 <p>You do not have to write a whole website before you share your business. Start with accurate details, a short service list and a clear contact action. Keep the card current as your work changes.</p>
-<p><a href="https://guzzl.pro/auth">Create your guzzl.pro account</a>, then check your card before you share it. If you need more room for services or customers, compare the current <a href="https://guzzl.pro/pricing">plan details</a>.</p>`,
+<p><a href="https://guzzl.pro/auth?mode=signup">Create your guzzl.pro account</a>, then check your card before you share it. If you need more room for services or customers, compare the current <a href="https://guzzl.pro/pricing">plan details</a>.</p>`,
   },
   {
     slug: "turn-customer-enquiries-into-bookings",
@@ -48,7 +48,7 @@ const posts = [
 <p>guzzl.pro includes follow-up tools on eligible plans. Before enabling a sequence, check the wording and timing. Stop chasing an enquiry once the customer has replied or told you they no longer need help.</p>
 <h2 id="keep-the-routine-simple">Keep the routine simple enough to use</h2>
 <p>Capture the details, reply with a next step, confirm the scope and time, and keep the record current. That is a routine you can repeat whether you are running a shop, teaching sessions or working on-site.</p>
-<p>Start with your <a href="https://guzzl.pro/auth">guzzl.pro account</a> and review the <a href="https://guzzl.pro/pricing">current plans</a> for the booking and follow-up tools you need.</p>`,
+<p>Start with your <a href="https://guzzl.pro/auth?mode=signup">guzzl.pro account</a> and review the <a href="https://guzzl.pro/pricing">current plans</a> for the booking and follow-up tools you need.</p>`,
   },
   {
     slug: "clear-estimates-and-invoices-for-service-businesses",
@@ -76,7 +76,7 @@ const posts = [
 <h2 id="use-a-repeatable-check">Use the same check every time</h2>
 <ol><li>Read the scope as if you were the customer.</li><li>Check the items, discount and tax.</li><li>Confirm the recipient and link.</li><li>Send a message with the next step.</li><li>Update the record when the work or payment changes.</li></ol>
 <p>A repeatable check is more useful than a complicated process you only follow occasionally. Keep the paperwork clear, and leave more attention for the work itself.</p>
-<p>See <a href="https://guzzl.pro/pricing">guzzl.pro's current plans</a> for estimate, invoice and payment-link access, or <a href="https://guzzl.pro/auth">create an account</a> to start with your business details.</p>`,
+<p>See <a href="https://guzzl.pro/pricing">guzzl.pro's current plans</a> for estimate, invoice and payment-link access, or <a href="https://guzzl.pro/auth?mode=signup">create an account</a> to start with your business details.</p>`,
   },
 ];
 

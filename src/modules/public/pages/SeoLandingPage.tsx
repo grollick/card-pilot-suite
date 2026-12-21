@@ -279,7 +279,7 @@ export default function SeoLandingPage() {
                   Are you a {profDisplay.toLowerCase()} in {cityDisplay}? Create your free guzzl.pro profile and start getting leads from local customers.
                 </p>
                 <Button asChild>
-                  <Link to="/auth">
+                  <Link to="/auth?mode=signup">
                     Create Your Profile <ArrowRight className="h-4 w-4 ml-1" />
                   </Link>
                 </Button>
@@ -356,7 +356,7 @@ export default function SeoLandingPage() {
               Create your free guzzl.pro profile and start getting leads from customers searching for {profPlural.toLowerCase()} in {cityDisplay}.
             </p>
             <Button asChild size="lg">
-              <Link to="/auth">
+              <Link to="/auth?mode=signup">
                 Get Listed Free <ArrowRight className="h-4 w-4 ml-1" />
               </Link>
             </Button>

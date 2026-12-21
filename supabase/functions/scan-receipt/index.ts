@@ -1,5 +1,6 @@
 import { getUserId, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { cleanReceiptDate, isRealDate, latestToday } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,16 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { image_base64, image_url } = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return new Response(JSON.stringify({ error: "No image provided" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { image_base64, image_url } = body;
+    // The screen says what day it is for the user; without it, allow the latest day anywhere.
+    const today = isRealDate(body.today) && body.today <= latestToday() ? body.today : latestToday();
 
     if (!image_base64 && !image_url) {
       return new Response(JSON.stringify({ error: "No image provided" }), {
@@ -41,7 +51,8 @@ serve(async (req) => {
             content: `You are a receipt OCR assistant. Extract expense data from receipt images.
 Always respond using the extract_receipt_data function tool.
 Extract: description (store/merchant name + brief summary), amount (total paid as a number), vendor (store/merchant name), date (YYYY-MM-DD format), category (one of: materials, labor, equipment, fuel, subcontractor, permits, tools, office, other).
-If you can't read something clearly, make your best guess. For the category, infer from the items purchased.`,
+If you can't read the description, amount or vendor clearly, make your best guess. For the category, infer from the items purchased.
+Date rule: only return a date that is clearly printed on the receipt, with its day, month and year readable. If there is no date, or any part of it is unclear or missing, return null for date. Never guess, estimate or invent a date.`,
           },
           {
             role: "user",
@@ -63,13 +74,13 @@ If you can't read something clearly, make your best guess. For the category, inf
                   description: { type: "string", description: "Brief description of the purchase" },
                   amount: { type: "number", description: "Total amount paid" },
                   vendor: { type: "string", description: "Store or merchant name" },
-                  date: { type: "string", description: "Date in YYYY-MM-DD format" },
+                  date: { type: ["string", "null"], description: "Date printed on the receipt in YYYY-MM-DD format, or null when no clear date is printed. Never guess." },
                   category: {
                     type: "string",
                     enum: ["materials", "labor", "equipment", "fuel", "subcontractor", "permits", "tools", "office", "other"],
                   },
                 },
-                required: ["description", "amount", "vendor", "date", "category"],
+                required: ["description", "amount", "vendor", "category"],
                 additionalProperties: false,
               },
             },
@@ -105,6 +116,8 @@ If you can't read something clearly, make your best guess. For the category, inf
     }
 
     const extracted = JSON.parse(toolCall.function.arguments);
+    // Never pass on a made-up or future date. Null means "none found"; the screen uses today.
+    extracted.date = cleanReceiptDate(extracted.date, today);
 
     return new Response(JSON.stringify(extracted), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

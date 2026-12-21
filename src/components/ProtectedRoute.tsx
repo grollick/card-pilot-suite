@@ -1,6 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate, useLocation } from "react-router-dom";
 import { useProfileCache } from "@/hooks/useProfileCache";
+import { signedOutRedirect } from "@/lib/authMode";
 
 export default function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -16,7 +17,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
     );
   }
 
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return <Navigate to={signedOutRedirect(location.pathname)} replace />;
 
   // If profile fetch failed, still allow access (don't block the app)
   if (profileError) {

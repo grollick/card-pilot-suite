@@ -215,7 +215,7 @@ export default function MarketplaceHome() {
               size="lg"
               variant="secondary"
               className="font-semibold"
-              onClick={() => navigate("/auth")}
+              onClick={() => navigate("/auth?mode=signup")}
             >
               Create Your Free guzzl Card <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
