@@ -52,7 +52,7 @@ function GridCard({ card }: { card: DemoCard }) {
             {card.services.slice(0, 3).map((s) => (
               <div key={s.name} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 text-foreground">
-                  <CheckCircle2 className="h-3 w-3 text-success shrink-0" />
+                  <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
                   <span className="truncate">{s.name}</span>
                 </div>
                 <span className="text-muted-foreground shrink-0 ml-2 font-medium">{s.price}</span>
@@ -115,7 +115,7 @@ function PhoneMockupCard({ card }: { card: DemoCard }) {
             {/* CTA buttons */}
             <div className="grid grid-cols-5 gap-1.5 mt-3">
               {[
-                { icon: Phone, label: "Call", color: "hsl(var(--success))" },
+                { icon: Phone, label: "Call", color: "hsl(var(--primary))" },
                 { icon: MessageSquare, label: "Text", color: "hsl(var(--primary))" },
                 { icon: Calendar, label: "Book", color: card.accentColor },
                 { icon: FileText, label: "Quote", color: "hsl(25,95%,53%)" },
@@ -135,7 +135,7 @@ function PhoneMockupCard({ card }: { card: DemoCard }) {
                 {card.services.slice(0, 4).map((s) => (
                   <div key={s.name} className="flex items-center justify-between text-2xs p-2 rounded-lg border border-border bg-background">
                     <div className="flex items-center gap-1.5 text-foreground">
-                      <CheckCircle2 className="h-2.5 w-2.5 text-success shrink-0" />
+                      <CheckCircle2 className="h-2.5 w-2.5 text-primary shrink-0" />
                       <span className="truncate">{s.name}</span>
                     </div>
                     <span className="text-muted-foreground font-medium shrink-0 ml-2">{s.price}</span>

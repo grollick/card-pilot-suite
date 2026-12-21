@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { HERO_PERSONAS } from "@/modules/landing/components/HeroPhoneAnimation";
-import { DASHBOARD_EXAMPLES, dashboardFor } from "@/modules/landing/components/HeroDashboardMockup";
+import { ESTIMATE_EXAMPLE, HERO_PERSONAS, INVOICE_EXAMPLE } from "@/modules/landing/components/HeroPhoneAnimation";
+import { DASHBOARD_EXAMPLES, dashboardFor, screenFor, weekFor } from "@/modules/landing/components/HeroDashboardMockup";
 
 const at = (company: string, stage: string) => dashboardFor({ personaIndex: HERO_PERSONAS.findIndex((p) => p.company === company), stage });
 
@@ -39,8 +39,9 @@ describe("hero dashboard follows the phone", () => {
 
   it("a payment raises Paid this month by the invoice amount", () => {
     const after = at("Glow Hair Studio", "paid");
-    expect(after.stats.paid).toBe(at("Glow Hair Studio", "invoice").stats.paid + 65);
-    expect(after.activity[0].text).toBe("Invoice paid · $65");
+    expect(after.stats.paid).toBe(at("Glow Hair Studio", "invoice").stats.paid + 110);
+    expect(INVOICE_EXAMPLE.total).toBe(110);
+    expect(after.activity[0].text).toBe("Invoice paid · $110");
   });
 
   it("an accepted marketplace job appears in Quoted with a Marketplace tag", () => {
@@ -53,6 +54,27 @@ describe("hero dashboard follows the phone", () => {
     expect(before.pipeline.Quoted.map((c) => c.name)).toContain("Kim L.");
     expect(after.pipeline.Quoted.map((c) => c.name)).not.toContain("Kim L.");
     expect(after.pipeline.Won[0]).toMatchObject({ name: "Kim L.", tag: "Approved" });
-    expect(after.stats.estimatesOut).toBe(before.stats.estimatesOut - 1850);
+    expect(after.stats.estimatesOut).toBe(before.stats.estimatesOut - 1836);
+    expect(ESTIMATE_EXAMPLE).toMatchObject({ subtotal: 1700, tax: 136, total: 1836, amount: "$1,836" });
+  });
+
+  it("shows the app screen that matches the phone, and the overview otherwise", () => {
+    const screen = (stage: string) => screenFor({ personaIndex: 0, stage });
+    expect(screenFor(null)).toBe("overview");
+    for (const stage of ["idle", "tap", "form", "submitted", "crm"]) expect(screen(stage)).toBe("overview");
+    for (const stage of ["booking", "booked", "test-drive-form", "test-drive-booked"]) expect(screen(stage)).toBe("calendar");
+    for (const stage of ["job-request", "job-accepted"]) expect(screen(stage)).toBe("marketplace");
+    for (const stage of ["estimate", "estimate-approved"]) expect(screen(stage)).toBe("estimate");
+    for (const stage of ["invoice", "paid"]) expect(screen(stage)).toBe("invoice");
+  });
+
+  it("the calendar week always adds up to the Jobs booked this week tile, before and after a booking", () => {
+    for (const [company, stage] of [["Fresh Cuts Studio", "booking"], ["Fresh Cuts Studio", "booked"], ["Carter Auto Group", "test-drive-booked"]]) {
+      const view = at(company, stage);
+      const week = weekFor(view);
+      expect(week.reduce((sum, d) => sum + d.count, 0)).toBe(view.stats.jobs);
+      week.forEach((d) => expect(d.blocks.length + d.more).toBe(d.count));
+    }
+    expect(weekFor(at("Fresh Cuts Studio", "booked")).find((d) => d.isToday)?.blocks.map((b) => b.time)).toContain("10:30 AM");
   });
 });

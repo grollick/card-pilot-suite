@@ -18,7 +18,7 @@ const imageModules: Record<string, () => Promise<{ default: string }>> = {
   "jessica-cover": () => import("@/assets/demo/cover-trainer.jpg"),
   "tanya-avatar": () => import("@/assets/demo/tanya-brooks.jpg"),
   "tanya-cover": () => import("@/assets/demo/cover-hairstylist.jpg"),
-  "david-avatar": () => import("@/assets/demo/david-nguyen.jpg"),
+  "david-avatar": () => import("@/assets/demo/david-nguyen-navy.jpg"),
   "david-cover": () => import("@/assets/demo/cover-hardscape.jpg"),
   "ryan-avatar": () => import("@/assets/demo/ryan-carter.jpg"),
   "ryan-cover": () => import("@/assets/demo/cover-cardealership.jpg"),
@@ -179,7 +179,7 @@ const PERSONAS: Persona[] = [
       { name: "Landscape Design", price: "$2,500+" },
       { name: "Seasonal Cleanup", price: "$250" },
     ],
-    cta: "🌿 Get Free Quote",
+    cta: "🧱 Get Free Quote",
     stages: [
       { key: "idle", duration: 2200 },
       { key: "tap", duration: 800 },
@@ -212,7 +212,46 @@ const PERSONAS: Persona[] = [
 ];
 
 /** The example estimate the customer approves on the phone; the dashboard mock-up shows the same one. */
-export const ESTIMATE_EXAMPLE = { item: "Listing prep & staging", amount: "$1,850" };
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+function withTotals<T extends { items: { name: string; price: number }[]; taxPercent: number }>(doc: T) {
+  const subtotal = doc.items.reduce((sum, i) => sum + i.price, 0);
+  const tax = Math.round(subtotal * doc.taxPercent) / 100;
+  return { ...doc, subtotal, tax, total: subtotal + tax, amount: usd(subtotal + tax) };
+}
+
+export const ESTIMATE_EXAMPLE = withTotals({
+  number: "EST-1042",
+  customer: "Kim L.",
+  title: "Listing prep & staging",
+  items: [
+    { name: "Listing prep", price: 600 },
+    { name: "Home staging", price: 900 },
+    { name: "Photo day", price: 200 },
+  ],
+  taxPercent: 8,
+});
+
+/** The example invoice the customer pays on the phone; the dashboard mock-up shows the same one. */
+export const INVOICE_EXAMPLE = withTotals({
+  number: "INV-0087",
+  customer: "Mia S.",
+  items: [
+    { name: "Cut & Style", price: 65 },
+    { name: "Blowout", price: 45 },
+  ],
+  taxPercent: 0,
+});
+
+/** The example marketplace job on the phone; the dashboard mock-up shows the same one. */
+export const MARKETPLACE_EXAMPLE = {
+  title: "Backyard Redesign",
+  distance: "1.2 mi away",
+  note: "Looking for a landscaper to redesign my backyard — new sod, flower beds, and a stone path.",
+  budget: "$2k–$4k budget",
+  quote: "$3,200",
+  customer: "Jordan B.",
+};
 
 /** Business and stage order of each example, for mock-ups that follow the phone. */
 export const HERO_PERSONAS = PERSONAS.map(({ name, company, rating, stages }) => ({ name, company, rating, stages: stages.map((s) => s.key) }));
@@ -544,15 +583,22 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                             </span>
                           </div>
                           <div className="space-y-1.5 border border-border rounded-lg p-2.5">
-                            <motion.div
-                              initial={{ opacity: 0, x: -10 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{ delay: 0.3 }}
-                              className="flex items-center justify-between text-[10px]"
-                            >
-                              <span className="text-foreground">{ESTIMATE_EXAMPLE.item}</span>
-                              <span className="text-muted-foreground font-medium">{ESTIMATE_EXAMPLE.amount}</span>
-                            </motion.div>
+                            {ESTIMATE_EXAMPLE.items.map((item, i) => (
+                              <motion.div
+                                key={item.name}
+                                initial={{ opacity: 0, x: -10 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.2 + i * 0.12 }}
+                                className="flex items-center justify-between text-[10px]"
+                              >
+                                <span className="text-foreground">{item.name}</span>
+                                <span className="text-muted-foreground font-medium">{usd(item.price)}</span>
+                              </motion.div>
+                            ))}
+                            <div className="flex items-center justify-between text-[10px]">
+                              <span className="text-muted-foreground">Tax ({ESTIMATE_EXAMPLE.taxPercent}%)</span>
+                              <span className="text-muted-foreground font-medium">{usd(ESTIMATE_EXAMPLE.tax)}</span>
+                            </div>
                             <motion.div
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}
@@ -584,7 +630,7 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                             <CheckCircle2 className="h-5 w-5 text-primary" />
                           </motion.div>
                           <p className="text-xs font-bold text-foreground">Estimate approved · {ESTIMATE_EXAMPLE.amount}</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{ESTIMATE_EXAMPLE.item}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{ESTIMATE_EXAMPLE.title}</p>
                         </motion.div>
                       )}
                     </motion.div>
@@ -676,7 +722,7 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
 
                           {/* Line items */}
                           <div className="space-y-1.5 border border-border rounded-lg p-2.5">
-                            {persona.services.slice(0, 2).map((s, i) => (
+                            {INVOICE_EXAMPLE.items.map((s, i) => (
                               <motion.div
                                 key={s.name}
                                 initial={{ opacity: 0, x: -10 }}
@@ -685,7 +731,7 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                                 className="flex items-center justify-between text-[10px]"
                               >
                                 <span className="text-foreground">{s.name}</span>
-                                <span className="text-muted-foreground font-medium">{s.price}</span>
+                                <span className="text-muted-foreground font-medium">{usd(s.price)}</span>
                               </motion.div>
                             ))}
                             <motion.div
@@ -695,7 +741,7 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                               className="border-t border-border pt-1.5 flex items-center justify-between text-[10px] font-bold"
                             >
                               <span className="text-foreground">Total</span>
-                              <span className="text-foreground">{persona.services[0]?.price}</span>
+                              <span className="text-foreground">{INVOICE_EXAMPLE.amount}</span>
                             </motion.div>
                           </div>
 
@@ -729,7 +775,7 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                             <DollarSign className="h-5 w-5 text-primary" />
                           </motion.div>
                           <p className="text-xs font-bold text-foreground">Payment Received!</p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5">{persona.services[0]?.price} · Customer marked it paid</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">{INVOICE_EXAMPLE.amount} · Customer marked it paid</p>
                         </motion.div>
                       )}
                     </motion.div>
@@ -772,21 +818,21 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                               </div>
                               <div>
                                 <p className="text-[11px] font-bold text-foreground">Marketplace Match</p>
-                                <p className="text-[9px] text-muted-foreground">1.2 mi away · Just now</p>
+                                <p className="text-[9px] text-muted-foreground">{MARKETPLACE_EXAMPLE.distance} · Just now</p>
                               </div>
                             </div>
 
                             <div className="rounded-lg border border-border bg-background p-2.5 mb-3">
-                              <p className="text-[10px] font-semibold text-foreground mb-1">Backyard Redesign</p>
+                              <p className="text-[10px] font-semibold text-foreground mb-1">{MARKETPLACE_EXAMPLE.title}</p>
                               <p className="text-[9px] text-muted-foreground leading-relaxed">
-                                "Looking for a landscaper to redesign my backyard — new sod, flower beds, and a stone path."
+                                "{MARKETPLACE_EXAMPLE.note}"
                               </p>
                               <div className="flex items-center gap-2 mt-1.5 mb-0.5">
                                 <span className="text-[8px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary flex items-center gap-0.5">
                                   <Clock className="h-2 w-2" /> ASAP
                                 </span>
                                 <span className="text-[8px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-                                  $2k–$4k budget
+                                  {MARKETPLACE_EXAMPLE.budget}
                                 </span>
                               </div>
                             </div>
@@ -830,7 +876,7 @@ export default function HeroPhoneAnimation({ onMoment }: { onMoment?: (moment: H
                               <CheckCircle2 className="h-6 w-6 text-primary" />
                             </motion.div>
                             <p className="text-sm font-bold text-foreground">Job Accepted!</p>
-                            <p className="text-[10px] text-muted-foreground mt-1">Backyard Redesign · Est. $3,200</p>
+                            <p className="text-[10px] text-muted-foreground mt-1">{MARKETPLACE_EXAMPLE.title} · Est. {MARKETPLACE_EXAMPLE.quote}</p>
                             <motion.div
                               initial={{ opacity: 0 }}
                               animate={{ opacity: 1 }}

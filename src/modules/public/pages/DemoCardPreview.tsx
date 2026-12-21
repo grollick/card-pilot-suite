@@ -92,8 +92,8 @@ function EstimateModal({ card, open, onClose }: { card: { name: string; company:
 
             {submitted ? (
               <div className="p-8 text-center">
-                <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto mb-3">
-                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
+                  <CheckCircle2 className="h-6 w-6 text-primary" />
                 </div>
                 <h4 className="font-bold text-foreground mb-1">Request Sent!</h4>
                 <p className="text-sm text-muted-foreground mb-4">This is a demo — in a real card, {card.name} would receive your request instantly.</p>
@@ -173,8 +173,8 @@ function BookingModal({ card, open, onClose }: { card: { name: string; company: 
 
             {submitted ? (
               <div className="p-8 text-center">
-                <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto mb-3">
-                  <Calendar className="h-6 w-6 text-green-600" />
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
+                  <Calendar className="h-6 w-6 text-primary" />
                 </div>
                 <h4 className="font-bold text-foreground mb-1">Booking Requested!</h4>
                 <p className="text-sm text-muted-foreground mb-4">This is a demo — in a real card, {card.name} would receive this and confirm your slot.</p>
@@ -295,7 +295,7 @@ export default function DemoCardPreview() {
         {/* CTA buttons */}
         <motion.div initial="hidden" animate="visible" variants={stagger} className="grid grid-cols-5 gap-2 mx-4 mt-4">
           {[
-            { icon: Phone, label: "Call", color: "hsl(142, 71%, 45%)", onClick: handleCall },
+            { icon: Phone, label: "Call", color: "hsl(var(--primary))", onClick: handleCall },
             { icon: MessageSquare, label: "Text", color: "hsl(217, 91%, 60%)", onClick: handleText },
             { icon: Calendar, label: "Book", color: card.accentColor, onClick: () => setShowBooking(true) },
             { icon: FileText, label: "Estimate", color: "hsl(25, 95%, 53%)", onClick: () => setShowEstimate(true) },

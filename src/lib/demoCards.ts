@@ -17,7 +17,7 @@ import projectOceanview from "@/assets/demo/project-oceanview.jpg";
 import coverPhotographer from "@/assets/demo/cover-photographer.jpg";
 import projectWedding from "@/assets/demo/project-wedding.jpg";
 import projectPhotographerHeadshots from "@/assets/demo/project-photographer-headshots.jpg";
-import coverLandscaper from "@/assets/demo/cover-landscaper.jpg";
+import coverLandscaper from "@/assets/demo/cover-stonewalk.jpg";
 import projectBackyard from "@/assets/demo/project-backyard.jpg";
 import projectLandscaperFrontyard from "@/assets/demo/project-landscaper-frontyard.jpg";
 import jessicaImg from "@/assets/demo/jessica-martinez.jpg";
@@ -154,7 +154,7 @@ export const DEMO_CARDS: DemoCard[] = [
     ],
     promoTitle: "🏡 Free Home Valuation",
     promoText: "Curious what your home is worth? Get a free, no-obligation market analysis today.",
-    accentColor: "hsl(152, 69%, 40%)",
+    accentColor: "hsl(234, 80%, 58%)",
   },
   {
     slug: "demo-photographer",
@@ -218,7 +218,7 @@ export const DEMO_CARDS: DemoCard[] = [
     ],
     promoTitle: "🌿 Spring Cleanup Special",
     promoText: "Get a full spring cleanup + first month of maintenance free when you sign up for a yearly plan.",
-    accentColor: "hsl(142, 71%, 45%)",
+    accentColor: "hsl(224, 64%, 40%)",
   },
   {
     slug: "demo-trainer",
