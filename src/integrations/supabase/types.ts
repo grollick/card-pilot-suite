@@ -8689,18 +8689,6 @@ export type Database = {
         }
         Returns: Json
       }
-      delete_email: {
-        Args: { message_id: number; queue_name: string }
-        Returns: boolean
-      }
-      email_queue_dispatch: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      enqueue_email: {
-        Args: { payload: Json; queue_name: string }
-        Returns: number
-      }
       expire_beta_access: { Args: Record<PropertyKey, never>; Returns: number }
       find_user_for_org_invite: {
         Args: { p_email: string; p_org_id: string }
@@ -8944,15 +8932,6 @@ export type Database = {
         Args: { p_area: string; p_email: string; p_trade: string }
         Returns: boolean
       }
-      move_to_dlq: {
-        Args: {
-          dlq_name: string
-          message_id: number
-          payload: Json
-          source_queue: string
-        }
-        Returns: number
-      }
       normalize_twilio_status: { Args: { p_status: string }; Returns: string }
       onboard_business: {
         Args: { p_business_name: string; p_city: string; p_region: string }
@@ -8971,14 +8950,6 @@ export type Database = {
           p_twilio_message_sid: string
         }
         Returns: undefined
-      }
-      read_email_batch: {
-        Args: { batch_size: number; queue_name: string; vt: number }
-        Returns: {
-          message: Json
-          msg_id: number
-          read_ct: number
-        }[]
       }
       recalculate_trust_score: { Args: { p_user_id: string }; Returns: number }
       recalculate_verification_level: {
