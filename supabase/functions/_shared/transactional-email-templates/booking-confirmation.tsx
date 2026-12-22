@@ -91,6 +91,12 @@ const BookingConfirmationEmail = ({
         <Text style={footer}>
           This email was sent by {SITE_NAME} on behalf of {providerName || 'a service professional'}.
         </Text>
+        <Text style={footer}>
+          Need another pro?{' '}
+          <Link href="https://guzzl.pro/discover" style={findProLink}>
+            Find one on guzzl.pro
+          </Link>
+        </Text>
         <Section style={ctaBanner}>
           <Text style={ctaText}>Are you a service professional?</Text>
           <Button style={ctaButton} href="https://guzzl.pro/onboarding">
@@ -208,3 +214,4 @@ const ctaButton = {
   padding: '10px 20px',
   textDecoration: 'none',
 }
+const findProLink = { color: 'hsl(230, 76%, 55%)', textDecoration: 'underline' }

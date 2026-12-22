@@ -165,7 +165,10 @@ export function usePublicCard(handle: string | undefined, cardSlug?: string | nu
       // Narrow server function: only the fields a card shows. Email and phone
       // are empty when the account has no published card; suspended or unknown
       // handles return nothing.
-      const { data: rows, error: pErr } = await supabase.rpc("get_public_card_profile", { p_handle: handle! });
+      const [{ data: rows, error: pErr }, { data: demo }] = await Promise.all([
+        supabase.rpc("get_public_card_profile", { p_handle: handle! }),
+        supabase.rpc("is_demo_handle", { p_handle: handle! }),
+      ]);
       if (pErr) throw pErr;
       const row = (rows as any[] | null)?.[0];
       if (!row) throw new Error("Card not found");
@@ -242,6 +245,8 @@ export function usePublicCard(handle: string | undefined, cardSlug?: string | nu
         services: servicesResult.data ?? [],
         hasAvailability: !availabilityResult.error && (availabilityResult.data?.length ?? 0) > 0,
         recentViewCount: recentViewsResult.count ?? 0,
+        // Demo account: the card shows an example banner and its forms do not send.
+        isDemo: demo === true,
       };
 
     },

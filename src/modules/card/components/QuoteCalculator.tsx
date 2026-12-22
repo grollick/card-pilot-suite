@@ -1,4 +1,6 @@
 import { useState, useMemo, useCallback } from "react";
+import { toast } from "sonner";
+import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { motion, AnimatePresence } from "framer-motion";
 import { Calculator, Send, ChevronRight, Check } from "lucide-react";
 import { captureLead, getVisitorMeta } from "@/lib/captureLead";
@@ -120,7 +122,9 @@ function QuoteCalculatorInner({
 
   const hasSelections = preset.fields.some((f) => values[f.id] !== undefined);
 
+  const isExampleCard = useIsExampleCard();
   const handleSubmitLead = async () => {
+    if (isExampleCard) { toast.info(EXAMPLE_CARD_FORM_MESSAGE); return; }
     const missingName = !formData.name.trim();
     const missingContact = !formData.phone.trim() && !formData.email.trim();
     setNameError(missingName ? "Please add your name." : null);

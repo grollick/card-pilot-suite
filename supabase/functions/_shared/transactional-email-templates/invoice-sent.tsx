@@ -9,6 +9,7 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
   Section,
   Text,
@@ -101,6 +102,12 @@ const InvoiceSentEmail = ({
           This invoice was sent through {SITE_NAME} for{' '}
           {businessName || 'a service professional'}. Questions about it? Contact them directly.
         </Text>
+        <Text style={footer}>
+          Need another pro?{' '}
+          <Link href="https://guzzl.pro/discover" style={findProLink}>
+            Find one on guzzl.pro
+          </Link>
+        </Text>
       </Container>
     </Body>
   </Html>
@@ -172,3 +179,4 @@ const button = {
 }
 const hr = { borderColor: '#eaeaea', margin: '32px 0' }
 const footer = { fontSize: '12px', color: '#999999', lineHeight: '1.5' }
+const findProLink = { color: 'hsl(230, 76%, 55%)', textDecoration: 'underline' }

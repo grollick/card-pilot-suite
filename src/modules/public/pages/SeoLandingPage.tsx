@@ -12,6 +12,7 @@ import {
 import { Helmet } from "react-helmet-async";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import FooterSection from "@/modules/landing/components/FooterSection";
+import CustomerWaitlist from "@/modules/marketplace/components/CustomerWaitlist";
 
 function capitalize(s: string): string {
   return s.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -271,7 +272,9 @@ export default function SeoLandingPage() {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-20 bg-card rounded-xl border border-border/60">
+              <div className="space-y-6">
+              <CustomerWaitlist trade={profDisplay} area={cityDisplay} />
+              <div className="text-center py-12 bg-card rounded-xl border border-border/60">
                 <Users className="h-10 w-10 mx-auto text-muted-foreground/40 mb-4" />
                 <h3 className="text-lg font-semibold text-foreground mb-2">
                   No {profPlural.toLowerCase()} listed in {cityDisplay} yet
@@ -284,6 +287,7 @@ export default function SeoLandingPage() {
                     Create Your Profile <ArrowRight className="h-4 w-4 ml-1" />
                   </Link>
                 </Button>
+              </div>
               </div>
             )}
           </section>

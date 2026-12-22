@@ -6,6 +6,7 @@ import { notifyLeadOwner } from "./lead-notification.ts";
 import { tierOf } from "../_shared/planTiers.ts";
 import { contactBlocked, isByHandSource, FREE_CONTACT_CODE, FREE_CONTACT_MESSAGE } from "../_shared/freeLimits.ts";
 import { formatBookingTimes, queueCustomerEmail, validTimezone } from "./booking-email.ts";
+import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from "../_shared/demoAccounts.ts";
 
 const StatusSchema = z.object({
   action: z.literal("update_status"),
@@ -100,10 +101,12 @@ serve(async (req) => {
       if (!url || !serviceKey) throw new Error("Missing server configuration");
       const client = createClient(url, serviceKey);
       // Resolve the destination independently; callers cannot choose the email recipient.
-      const { data: owner } = await client.from("profiles").select("id,handle").eq("id", input.ownerId).single();
+      const { data: owner } = await client.from("profiles").select("id,handle,is_demo").eq("id", input.ownerId).single();
       if (!owner || (input.handle && input.handle !== owner.handle)) return new Response(JSON.stringify({ error: "Card not found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+      // Example cards never take a lead.
+      if (owner.is_demo) return json({ error: EXAMPLE_CARD_MESSAGE, code: EXAMPLE_CARD_CODE }, 403);
       // Free cap: only a contact the signed-in owner adds by hand (card scan) is limited.
       // A lead from a customer is always saved, whatever the plan or the count.
       if (isByHandSource(input.source)) {
@@ -213,7 +216,7 @@ serve(async (req) => {
     // ── Resolve handle → user_id server-side (never trust client) ──
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("id")
+      .select("id, is_demo")
       .eq("handle", handle.toLowerCase().trim())
       .single();
 
@@ -223,6 +226,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Example cards never take a booking.
+    if (profile.is_demo) return json({ error: EXAMPLE_CARD_MESSAGE, code: EXAMPLE_CARD_CODE }, 403);
 
     const userId = profile.id;
 

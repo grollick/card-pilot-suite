@@ -2965,6 +2965,31 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_waitlist: {
+        Row: {
+          area: string
+          created_at: string
+          email: string
+          id: string
+          trade: string
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          created_at?: string
+          email: string
+          id?: string
+          trade: string
+        }
+        Update: {
+          area?: string
+          created_at?: string
+          email?: string
+          id?: string
+          trade?: string
+        }
+        Relationships: []
+      }
       daily_metrics: {
         Row: {
           bookings_count: number
@@ -6144,6 +6169,7 @@ export type Database = {
           followup_subject: string | null
           handle: string | null
           id: string
+          is_demo: boolean
           is_suspended: boolean
           marketplace_categories: string[] | null
           marketplace_enabled: boolean
@@ -6192,6 +6218,7 @@ export type Database = {
           followup_subject?: string | null
           handle?: string | null
           id: string
+          is_demo?: boolean
           is_suspended?: boolean
           marketplace_categories?: string[] | null
           marketplace_enabled?: boolean
@@ -6239,6 +6266,7 @@ export type Database = {
           followup_subject?: string | null
           handle?: string | null
           id?: string
+          is_demo?: boolean
           is_suspended?: boolean
           marketplace_categories?: string[] | null
           marketplace_enabled?: boolean
@@ -8391,6 +8419,16 @@ export type Database = {
           },
         ]
       }
+      customer_waitlist_counts: {
+        Row: {
+          area: string | null
+          latest: string | null
+          signups: number | null
+          trade: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       public_profiles: {
         Row: {
           available_for_work: boolean | null
@@ -8707,6 +8745,16 @@ export type Database = {
         }[]
       }
       get_effective_plan: { Args: { p_user_id: string }; Returns: Json }
+      get_on_duty_locations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          approx_lat: number
+          approx_lng: number
+          city: string
+          user_id: string
+          went_on_duty_at: string
+        }[]
+      }
       get_on_duty_providers: {
         Args: { p_city?: string; p_limit?: number }
         Returns: {
@@ -8876,6 +8924,9 @@ export type Database = {
         Returns: undefined
       }
       increment_boost_views: { Args: { p_user_id: string }; Returns: undefined }
+      is_demo_account: { Args: { p_user_id: string }; Returns: boolean }
+      is_demo_business: { Args: { p_business_id: string }; Returns: boolean }
+      is_demo_handle: { Args: { p_handle: string }; Returns: boolean }
       is_handle_available: { Args: { p_handle: string }; Returns: boolean }
       is_org_admin: {
         Args: { _org_id: string; _user_id: string }
@@ -8887,6 +8938,10 @@ export type Database = {
       }
       is_org_member: {
         Args: { _org_id: string; _user_id: string }
+        Returns: boolean
+      }
+      join_customer_waitlist: {
+        Args: { p_area: string; p_email: string; p_trade: string }
         Returns: boolean
       }
       move_to_dlq: {

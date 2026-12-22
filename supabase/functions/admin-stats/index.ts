@@ -83,20 +83,20 @@ Deno.serve(async (req) => {
       { data: matchRows },
       { data: recentLogins },
     ] = await Promise.all([
-      serviceClient.from("profiles").select("id", { count: "exact", head: true }),
-      serviceClient.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", thirtyDaysAgo),
-      serviceClient.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", sevenDaysAgo),
-      serviceClient.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", sixtyDaysAgo).lt("created_at", thirtyDaysAgo),
-      serviceClient.from("profiles").select("plan"),
+      serviceClient.from("profiles").select("id", { count: "exact", head: true }).eq("is_demo", false),
+      serviceClient.from("profiles").select("id", { count: "exact", head: true }).eq("is_demo", false).gte("created_at", thirtyDaysAgo),
+      serviceClient.from("profiles").select("id", { count: "exact", head: true }).eq("is_demo", false).gte("created_at", sevenDaysAgo),
+      serviceClient.from("profiles").select("id", { count: "exact", head: true }).eq("is_demo", false).gte("created_at", sixtyDaysAgo).lt("created_at", thirtyDaysAgo),
+      serviceClient.from("profiles").select("plan, is_demo"),
       serviceClient.from("cards").select("id", { count: "exact", head: true }),
       serviceClient.from("cards").select("id", { count: "exact", head: true }).eq("status", "published"),
       serviceClient.from("daily_metrics").select("card_views").gte("metric_date", thirtyDaysAgo.slice(0, 10)),
       serviceClient.from("leads").select("id", { count: "exact", head: true }).gte("created_at", thirtyDaysAgo),
       serviceClient.from("bookings").select("id", { count: "exact", head: true }).gte("created_at", thirtyDaysAgo),
-      serviceClient.from("profiles").select("id, name, email, plan, created_at, handle").order("created_at", { ascending: false }).limit(20),
-      serviceClient.from("profiles").select("created_at").gte("created_at", thirtyDaysAgo),
+      serviceClient.from("profiles").select("id, name, email, plan, created_at, handle, is_demo").order("created_at", { ascending: false }).limit(20),
+      serviceClient.from("profiles").select("created_at").eq("is_demo", false).gte("created_at", thirtyDaysAgo),
       // For success metrics: all profiles with onboarding + created_at
-      serviceClient.from("profiles").select("id, created_at, onboarding_completed"),
+      serviceClient.from("profiles").select("id, created_at, onboarding_completed").eq("is_demo", false),
       // Users who have published cards (activation)
       serviceClient.from("cards").select("user_id", { count: "exact", head: true }).eq("status", "published"),
       // Distinct users who have at least 1 lead
@@ -108,8 +108,11 @@ Deno.serve(async (req) => {
     ]);
 
     // Plan counts
+    // Demo accounts are counted on their own so they never inflate real numbers.
     const planCounts: Record<string, number> = {};
+    let demoUsers = 0;
     for (const row of planRows || []) {
+      if ((row as any).is_demo) { demoUsers++; continue; }
       const plan = (row as any).plan || "starter";
       planCounts[plan] = (planCounts[plan] || 0) + 1;
     }
@@ -180,6 +183,7 @@ Deno.serve(async (req) => {
       signups7d: signups7d || 0,
       signupsPrev30d: signupsPrev30d || 0,
       planCounts,
+      demoUsers,
       totalCards: totalCards || 0,
       publishedCards: publishedCards || 0,
       totalCardViews30d,

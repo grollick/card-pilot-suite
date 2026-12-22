@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Send, Loader2, CheckCircle2, Sparkles, Shield, Clock, Users } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import CustomerWaitlist from "./CustomerWaitlist";
 
 interface MarketplaceQuoteDialogProps {
   open: boolean;
@@ -298,10 +299,13 @@ export default function MarketplaceQuoteDialog({
                 <p className="text-sm text-muted-foreground mt-1">
                   {matchCount > 0
                     ? `We've matched you with ${matchCount} professional${matchCount > 1 ? "s" : ""}. Expect a response shortly.`
-                    : "We'll find matching professionals and notify them of your request."
+                    : "Your request is saved."
                   }
                 </p>
               </div>
+              {matchCount === 0 && (
+                <CustomerWaitlist email={form.email} trade={profession || form.service_needed} area={location} />
+              )}
               <div className="flex flex-wrap gap-2 justify-center text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <Users className="h-3 w-3" /> Up to 3 matches

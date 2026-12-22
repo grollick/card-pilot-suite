@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import FooterSection from "@/modules/landing/components/FooterSection";
+import CustomerWaitlist from "@/modules/marketplace/components/CustomerWaitlist";
 
 const POPULAR_PROFESSIONS = [
   "Barber", "Plumber", "Photographer", "Realtor", "Personal Trainer",
@@ -831,31 +832,17 @@ export default function DiscoverPage() {
             ))}
           </div>
         ) : featuredListings.length === 0 && (topMatches === null || topMatches.length === 0) ? (
-          <div className="text-center py-20">
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-              <MapPin className="h-12 w-12 mx-auto text-primary/30 mb-4" />
-              <h3 className="text-lg font-semibold text-foreground mb-1">
-                {hasActiveFilters ? "No professionals found" : "Be the first in your area"}
-              </h3>
-              <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                {hasActiveFilters
-                  ? "Try different search terms or filters."
-                  : "No professionals are listed in this area yet. Join the marketplace and start getting discovered by local customers — it's free."}
-              </p>
-              <div className="flex gap-2 justify-center">
-                {hasActiveFilters && (
-                  <Button variant="outline" onClick={clearAll}>Clear filters</Button>
-                )}
-                <Button asChild variant="outline">
-                  <Link to="/discover">Browse all</Link>
-                </Button>
-                {!hasActiveFilters && (
-                  <Button asChild>
-                    <Link to="/auth?mode=signup">Get Listed Free <ArrowRight className="h-3.5 w-3.5 ml-1" /></Link>
-                  </Button>
-                )}
+          <div className="py-12 space-y-4">
+            <CustomerWaitlist
+              key={`${professionFilter || profession || ""}|${locationFilter || city || ""}`}
+              trade={(professionFilter || profession || search || "").replace(/-/g, " ")}
+              area={(locationFilter || city || "").replace(/-/g, " ")}
+            />
+            {hasActiveFilters && (
+              <div className="text-center">
+                <Button variant="outline" className="h-11" onClick={clearAll}>Clear filters</Button>
               </div>
-            </motion.div>
+            )}
           </div>
         ) : null}
 

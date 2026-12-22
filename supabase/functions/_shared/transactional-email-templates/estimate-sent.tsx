@@ -9,6 +9,7 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
   Section,
   Text,
@@ -92,6 +93,12 @@ const EstimateSentEmail = ({
         <Text style={footer}>
           This estimate was sent via {SITE_NAME} on behalf of{' '}
           {providerName || 'a service professional'}.
+        </Text>
+        <Text style={footer}>
+          Need another pro?{' '}
+          <Link href="https://guzzl.pro/discover" style={findProLink}>
+            Find one on guzzl.pro
+          </Link>
         </Text>
         <Section style={ctaBanner}>
           <Text style={ctaText}>Are you a service professional?</Text>
@@ -210,3 +217,4 @@ const ctaButton = {
   padding: '10px 20px',
   textDecoration: 'none',
 }
+const findProLink = { color: 'hsl(230, 76%, 55%)', textDecoration: 'underline' }

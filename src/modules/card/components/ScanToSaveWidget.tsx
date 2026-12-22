@@ -3,6 +3,7 @@ import { Upload, Loader2, ScanLine, Check, X, RotateCcw, Camera } from "lucide-r
 import { supabase } from "@/integrations/supabase/client";
 import { captureLead } from "@/lib/captureLead";
 import { toast } from "sonner";
+import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 
 interface Props {
   ownerId: string;
@@ -35,6 +36,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
+  const isExampleCard = useIsExampleCard();
   
 
   // File selection → preview only (no auto-OCR)
@@ -122,6 +124,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
   }, [previewUrl]);
 
   const handleSave = useCallback(async () => {
+    if (isExampleCard) { toast.info(EXAMPLE_CARD_FORM_MESSAGE); return; }
     if (!contact.name?.trim() || saving) return;
     setSaving(true);
     setStep("saving");
@@ -168,7 +171,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
     } finally {
       setSaving(false);
     }
-  }, [contact, saving, ownerId, handle, onSuccess]);
+  }, [contact, saving, ownerId, handle, onSuccess, isExampleCard]);
 
   const inputStyle: React.CSSProperties = {
     width: "100%",

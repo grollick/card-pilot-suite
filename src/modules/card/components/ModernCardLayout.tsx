@@ -33,6 +33,8 @@ import type { CardSection } from "@/hooks/useCard";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
 import { showsBranding } from "@/lib/plans";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import NeedAnotherPro from "@/components/NeedAnotherPro";
+import { useIsExampleCard } from "@/lib/exampleCard";
 
 const fade = {
   hidden: { opacity: 0, y: 16 },
@@ -204,6 +206,8 @@ export default function ModernCardLayout({
     if (loomMatch) return `https://www.loom.com/embed/${loomMatch[1]}`;
     return url;
   };
+
+  const isExampleCard = useIsExampleCard();
 
   return (
     <div className="min-h-screen bg-background">
@@ -683,6 +687,7 @@ export default function ModernCardLayout({
                 Create your own smart business card →
               </a>
             </p>
+            {!isExampleCard && <NeedAnotherPro />}
           </div>
         )}
       </div>

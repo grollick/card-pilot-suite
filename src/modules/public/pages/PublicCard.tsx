@@ -39,6 +39,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { captureLead } from "@/lib/captureLead";
 import { obfuscateEmail, maskPhone, detectBot } from "@/lib/contactProtection";
 import { toast } from "sonner";
+import ExampleCardBanner from "@/components/ExampleCardBanner";
+import { ExampleCardContext, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { downloadVCard } from "@/lib/vcard";
 import { clearPointerLocksSoon } from "@/lib/pointerLocks";
 import {
@@ -188,6 +190,8 @@ export default function PublicCard() {
   }, []);
 
   const profile = data?.profile;
+  // Demo account: example banner on top, and no form on the card sends anything.
+  const isDemo = !!data?.isDemo;
   const { data: publicReviews = [] } = usePublicReviews(profile?.id);
   const { data: dbProjects = [] } = usePublicProjects(profile?.id);
 
@@ -284,8 +288,9 @@ export default function PublicCard() {
   // Non-owners cannot see unpublished cards
   if (isUnpublished && !isOwner) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="text-center space-y-2">
+      <div className="min-h-screen flex flex-col bg-background">
+        {isDemo && <ExampleCardBanner />}
+        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2">
           <p className="text-muted-foreground">This card isn't available right now.</p>
           <Link to="/" className="text-xs text-primary hover:underline">Create your own card</Link>
         </div>
@@ -368,6 +373,7 @@ export default function PublicCard() {
 
   const handleFormSubmit = async () => {
     if (!formData.name) return;
+    if (isDemo) { toast.info(EXAMPLE_CARD_FORM_MESSAGE); return; }
 
     // Bot detection
     const botCheck = detectBot(honeypot, formLoadTime);
@@ -464,7 +470,8 @@ export default function PublicCard() {
 
   if (isModernLayout) {
     return (
-      <>
+      <ExampleCardContext.Provider value={isDemo}>
+        {isDemo && <ExampleCardBanner />}
         {cardMetadata}
         <ModernCardLayout
           profile={profile}
@@ -536,11 +543,13 @@ export default function PublicCard() {
           onCtaClick={handleCtaClick}
           isOwner={isOwner}
         />
-      </>
+      </ExampleCardContext.Provider>
     );
   }
 
   return (
+    <ExampleCardContext.Provider value={isDemo}>
+    {isDemo && <ExampleCardBanner />}
     <div
       className="min-h-screen flex items-start justify-center p-4 py-8"
       style={{ background: `linear-gradient(135deg, ${palette.primary}08, ${palette.accent}06, ${palette.background})` }}
@@ -1588,7 +1597,8 @@ export default function PublicCard() {
                   Create your own smart business card →
                 </a>
               </p>
-              <p style={{ fontSize: 10, color: `${palette.secondary}50`, margin: "6px 0 0" }}>
+              {!isDemo && <p data-testid="need-another-pro" style={{ fontSize: 11, color: `${palette.secondary}90`, margin: "6px 0 0" }}>
+                Need another pro?{" "}
                 <a
                   href="/discover"
                   onClick={() => {
@@ -1599,11 +1609,11 @@ export default function PublicCard() {
                       meta_json: { cta: "find_more_pros", referrer_handle: handle },
                     }).then();
                   }}
-                  style={{ color: `${palette.secondary}80`, textDecoration: "none", fontWeight: 400 }}
+                  style={{ color: palette.primary, textDecoration: "none", fontWeight: 500, display: "inline-block", padding: "12px 0" }}
                 >
-                  Find more professionals nearby →
+                  Find one on guzzl.pro
                 </a>
-              </p>
+              </p>}
             </div>
           )}
         </div>
@@ -1693,5 +1703,6 @@ export default function PublicCard() {
         isOwner={isOwner}
       />
     </div>
+    </ExampleCardContext.Provider>
   );
 }

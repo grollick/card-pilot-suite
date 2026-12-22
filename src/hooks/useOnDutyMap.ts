@@ -132,11 +132,8 @@ export function useOnDutyProfessionals() {
       const professionIds = [...new Set(enabled.map((p: any) => p.profession_id).filter(Boolean))];
 
       const [dutyRes, ratingsRes, professionsRes, cardsRes] = await Promise.all([
-        supabase
-          .from("estimate_duty_status")
-          .select("user_id, is_on_duty, went_on_duty_at, updated_at, lat, lng")
-          .eq("is_on_duty", true)
-          .in("user_id", userIds),
+        // Approximate positions only (about 1 km), real on-duty pros with a published card.
+        supabase.rpc("get_on_duty_locations"),
         supabase
           .from("reviews")
           .select("user_id, rating")
@@ -183,10 +180,10 @@ export function useOnDutyProfessionals() {
         .filter((p: any) => onDutySet.has(p.id) && publishedSet.has(p.id))
         .map((p: any) => {
           const duty = dutyMap.get(p.id);
-          // Prefer real GPS coords stored in duty record; fall back to city-based approximation
+          // Prefer the approximate position the server shares; fall back to city-based approximation
           const realCoords =
-            duty?.lat != null && duty?.lng != null
-              ? { lat: Number(duty.lat), lng: Number(duty.lng) }
+            duty?.approx_lat != null && duty?.approx_lng != null
+              ? { lat: Number(duty.approx_lat), lng: Number(duty.approx_lng) }
               : null;
           const coords = realCoords ?? cityToCoords(p.city, p.id, p.service_area);
           if (!coords) return null;

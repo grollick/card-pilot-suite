@@ -110,6 +110,7 @@ export default function CategoryResults() {
         ) : results.length === 0 ? (
           <EmptySearchState
             city={geoEnabled ? location.city : undefined}
+            trade={catInfo?.label || keyword.trim() || undefined}
             onExpandSearch={geoEnabled ? () => setGeoEnabled(false) : undefined}
             onBrowseAll={() => {
               setKeyword("");

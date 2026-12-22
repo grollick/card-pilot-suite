@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import CustomerWaitlist from "@/modules/marketplace/components/CustomerWaitlist";
 import {
   Send, Loader2, CheckCircle2, Sparkles, Shield, Clock, Users,
   MapPin, Briefcase, ArrowRight, Wrench,
@@ -214,10 +215,14 @@ export default function RequestServicePage() {
                     <p className="text-muted-foreground mt-2">
                       {success.matchCount > 0
                         ? `We've matched you with ${success.matchCount} professional${success.matchCount > 1 ? "s" : ""}. Expect responses shortly.`
-                        : "We'll find matching professionals and notify them of your request."
+                        : "Your request is saved."
                       }
                     </p>
                   </div>
+
+                  {success.matchCount === 0 && (
+                    <CustomerWaitlist email={form.email} trade={form.service_needed} area={form.location} />
+                  )}
 
                   <div className="flex flex-wrap gap-3 justify-center text-sm text-muted-foreground">
                     <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> Up to 3 quotes</span>

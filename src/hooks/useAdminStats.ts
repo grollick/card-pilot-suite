@@ -21,6 +21,8 @@ export interface AdminStats {
   signups7d: number;
   signupsPrev30d: number;
   planCounts: Record<string, number>;
+  /** Demo accounts, counted apart from every other number here. */
+  demoUsers?: number;
   monthlyRevenue: number;
   payingCustomers: number;
   conversionRate: number;
@@ -36,6 +38,7 @@ export interface AdminStats {
     plan: string | null;
     created_at: string;
     handle: string | null;
+    is_demo?: boolean;
   }[];
   signupsByDate: Record<string, number>;
   successMetrics?: AdminSuccessMetrics;

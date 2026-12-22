@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import ExampleCardBanner from "@/components/ExampleCardBanner";
+import { EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useBusinessReviews, useTrustBadges } from "../hooks/useBusinessReviews";
@@ -55,6 +57,16 @@ export default function BusinessProfile() {
 
   const trustBadges = useTrustBadges(avgRating, totalReviews, biz?.created_at || null);
 
+  // Demo business (seeded example, or owned by a demo account): banner on top, and the form does not send.
+  const { data: isExample = false } = useQuery({
+    queryKey: ["business-is-example", biz?.id],
+    enabled: !!biz?.id,
+    queryFn: async () => {
+      const { data } = await supabase.rpc("is_demo_business", { p_business_id: biz!.id });
+      return data === true;
+    },
+  });
+
   const [leadForm, setLeadForm] = useState({ name: "", email: "", phone: "", message: "" });
   const [submitting, setSubmitting] = useState(false);
 
@@ -87,6 +99,7 @@ export default function BusinessProfile() {
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isExample) { toast.info(EXAMPLE_CARD_FORM_MESSAGE); return; }
     if (!leadForm.name.trim() || !leadForm.email.trim() || !leadForm.phone.trim() || !leadForm.message.trim()) {
       toast.error("Please fill in all required fields.");
       return;
@@ -113,6 +126,7 @@ export default function BusinessProfile() {
 
   return (
     <div className="min-h-screen bg-background">
+      {isExample && <ExampleCardBanner />}
       <Helmet>
         <title>{biz.business_name} | guzzl.pro</title>
         <meta name="description" content={biz.description || ""} />

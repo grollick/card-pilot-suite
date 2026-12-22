@@ -14,4 +14,5 @@
 - Free-plan caps live in `src/lib/freeLimits.ts`, mirrored byte-for-byte in `supabase/functions/_shared/freeLimits.ts` (parity test) and matched by the database limit triggers; only the signed-in owner's own direct adds are checked, so customer-originated leads and bookings can never be refused.
 - Estimates and invoices share `src/components/SendToCustomerDialog.tsx`; each document's share function resolves the recipient from its own contact server-side, so the browser never supplies an email address.
 - Account and formerly queued app emails use the managed auth handler, `_shared/transactional-email-templates/send-managed.ts` and the managed events receiver; separate Resend features stay outside that path because they never used the legacy queue.
-
+- Demo accounts are marked on the profile and excluded inside every database function and edge function that lists or picks pros, with insert triggers refusing work for them, so no screen can surface or route to a demo account by forgetting a filter.
+- Public screens never read a pro's on-duty record; they call the `get_on_duty_locations` database function for approximate positions, so exact coordinates and lead counters stay with the pro and admins.

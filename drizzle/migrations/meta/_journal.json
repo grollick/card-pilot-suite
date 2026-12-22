@@ -183,6 +183,27 @@
       "when": 1797897850799,
       "tag": "0025_business_reviews_need_owner_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797957424113,
+      "tag": "0026_marketplace_demo_marker_location_privacy_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797957656053,
+      "tag": "0027_customer_waitlist_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797957853330,
+      "tag": "0028_customer_waitlist_tighten_grants",
+      "breakpoints": true
     }
   ]
 }

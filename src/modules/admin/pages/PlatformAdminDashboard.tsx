@@ -239,6 +239,9 @@ export default function PlatformAdminDashboard() {
                           <Badge className={`text-[10px] px-1.5 py-0 border-0 ${planInfo.color}`}>
                             {planInfo.label}
                           </Badge>
+                          {user.is_demo && (
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0">Demo</Badge>
+                          )}
                         </div>
                         <div className="flex items-center gap-3 mt-0.5">
                           <span className="text-xs text-muted-foreground truncate">{user.email}</span>

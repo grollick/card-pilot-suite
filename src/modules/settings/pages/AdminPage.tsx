@@ -16,11 +16,12 @@ import UserResearchDashboard from "@/modules/admin/components/UserResearchDashbo
 import FunnelVisualizationDashboard from "@/modules/admin/components/FunnelVisualizationDashboard";
 import SourceAttributionDashboard from "@/modules/admin/components/SourceAttributionDashboard";
 import MarketplaceSeedManager from "@/modules/admin/components/MarketplaceSeedManager";
+import AdminWaitlist from "@/modules/admin/components/AdminWaitlist";
 import { useState } from "react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import AdminSubscriptions, { usePendingSubscriptionCount } from "@/modules/billing/components/AdminSubscriptions";
 
-type Section = "command" | "engine" | "automation" | "funnel" | "growth" | "sources" | "research" | "content" | "feedback" | "system" | "abuse" | "marketplace" | "subscriptions";
+type Section = "command" | "engine" | "automation" | "funnel" | "growth" | "sources" | "research" | "content" | "feedback" | "system" | "abuse" | "marketplace" | "waitlist" | "subscriptions";
 
 const sections: { id: Section; label: string; icon: typeof Shield }[] = [
   { id: "command", label: "Command Center", icon: Rocket },
@@ -33,6 +34,7 @@ const sections: { id: Section; label: string; icon: typeof Shield }[] = [
   { id: "research", label: "Research", icon: ClipboardList },
   { id: "abuse", label: "Abuse Monitor", icon: ShieldAlert },
   { id: "marketplace", label: "Marketplace Seed", icon: Store },
+  { id: "waitlist", label: "Waitlist", icon: ClipboardList },
   { id: "content", label: "Content & Professions", icon: LayoutGrid },
   { id: "feedback", label: "Feedback & Bugs", icon: MessageSquare },
   { id: "system", label: "System", icon: Settings2 },
@@ -94,6 +96,8 @@ export default function AdminPage() {
 
       {/* Marketplace Seed */}
       {section === "marketplace" && <MarketplaceSeedManager />}
+
+      {section === "waitlist" && <AdminWaitlist />}
 
       {/* Research */}
       {section === "research" && <UserResearchDashboard />}

@@ -12,6 +12,9 @@ import { cn } from "@/lib/utils";
 import { usePublicBookingData } from "@/hooks/useBookings";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import ExampleCardBanner from "@/components/ExampleCardBanner";
+import NeedAnotherPro from "@/components/NeedAnotherPro";
+import { EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { formatServicePrice, formatServiceDuration } from "@/lib/serviceDisplay";
 import { isLongJob, longJobSpan, daySlots, dayHasFreeTime, workingDaysNeeded, lastBookableDate, isMultiDayBooking } from "@/lib/longJobBooking";
 
@@ -186,6 +189,22 @@ export default function PublicBooking() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <p className="text-muted-foreground">Booking page not found</p>
+      </div>
+    );
+  }
+
+  if (data.isDemo) {
+    return (
+      <div className="min-h-screen bg-background">
+        <ExampleCardBanner />
+        <div className="flex items-start justify-center p-4 py-16">
+          <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-lg space-y-4">
+            <Calendar className="h-8 w-8 text-primary mx-auto" />
+            <p className="font-semibold text-foreground">{EXAMPLE_CARD_FORM_MESSAGE}</p>
+            <p className="text-sm text-muted-foreground">Bookings can't be made here.</p>
+            <Link to={`/${handle}`}><Button variant="outline" className="h-11 w-full">Back to Card</Button></Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -432,21 +451,11 @@ export default function PublicBooking() {
                     </Link>
                   </div>
 
-                  {/* Marketplace Discovery CTA */}
-                  <div className="p-3 rounded-xl border border-border bg-muted/30 text-center space-y-1.5">
-                    <p className="text-xs text-muted-foreground">
-                      Need another service?
-                    </p>
-                    <Link to="/discover">
-                      <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                        Browse more professionals nearby →
-                      </Button>
-                    </Link>
-                  </div>
-
                   <Link to={`/${handle}`}>
                     <Button variant="ghost" className="w-full mt-1">Back to Card</Button>
                   </Link>
+
+                  <NeedAnotherPro />
                 </motion.div>
               )}
             </AnimatePresence>

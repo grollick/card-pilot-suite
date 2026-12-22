@@ -5,6 +5,7 @@ import { Helmet } from "react-helmet-async";
 import { Loader2, Phone, Check, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import NeedAnotherPro from "@/components/NeedAnotherPro";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -31,6 +32,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
       </Helmet>
       <main className="mx-auto max-w-xl px-4 py-6 sm:py-10">{children}</main>
       <footer className="pb-8 text-center text-xs text-muted-foreground">
+        <NeedAnotherPro />
         Powered by <Link to="/" className="text-primary hover:underline">guzzl.pro</Link>
       </footer>
     </div>

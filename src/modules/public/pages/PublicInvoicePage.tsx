@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Separator } from "@/components/ui/separator";
 import DocumentStatusBadge from "@/components/DocumentStatusBadge";
 import InvoicePaymentSection, { methodName, type InvoiceReport } from "@/modules/public/components/InvoicePaymentSection";
+import NeedAnotherPro from "@/components/NeedAnotherPro";
 
 const BAD_LINK = "This invoice link isn't working. Please ask the business that sent it for a new link.";
 const money = (n: unknown) =>
@@ -195,7 +196,8 @@ export default function PublicInvoicePage() {
           {inv.business.handle && (
             <p><Link to={`/${inv.business.handle}`} className="text-primary hover:underline">See {biz}'s card</Link></p>
           )}
-          <p className="text-xs text-muted-foreground pt-2">Powered by guzzl.pro</p>
+          <NeedAnotherPro className="pt-2" />
+          <p className="text-xs text-muted-foreground">Powered by guzzl.pro</p>
         </footer>
       </main>
     </div>

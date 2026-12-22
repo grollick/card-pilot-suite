@@ -74,10 +74,8 @@ export function useMarketplaceListings(filters: MarketplaceFilters) {
           .from("marketplace_lead_credits")
           .select("user_id")
           .in("user_id", userIds),
-        supabase
-          .from("estimate_duty_status")
-          .select("user_id, is_on_duty")
-          .eq("is_on_duty", true),
+        // Who is on duty, without reading anyone's duty record directly.
+        supabase.rpc("get_on_duty_locations"),
         professionIds.length > 0
           ? supabase.from("professions").select("id, name, category").in("id", professionIds)
           : Promise.resolve({ data: [] }),

@@ -168,8 +168,20 @@ export function usePublicBookingData(handle: string | undefined) {
         .from("public_profiles" as any)
         .select("id, name, company, handle, avatar_url")
         .eq("handle", handle!)
-        .single() as { data: any; error: any };
+        .maybeSingle() as { data: any; error: any };
       if (pErr) throw pErr;
+      if (!profile) {
+        // Demo accounts are left out of public lists; say so instead of "not found".
+        const { data: demo } = await supabase.rpc("is_demo_handle", { p_handle: handle! });
+        if (demo === true) {
+          return {
+            isDemo: true, profile: { id: "", name: "", company: "", handle: handle!, avatar_url: null } as any,
+            businessName: handle!, bookingEnabled: false, services: [], availability: [],
+            existingBookings: [] as { start_datetime: string; end_datetime: string }[],
+          };
+        }
+        throw new Error("Booking page not found");
+      }
 
       // Fire all queries in parallel
       const [servicesResult, availabilityResult, bookingsResult, cardResult] = await Promise.all([
@@ -194,6 +206,7 @@ export function usePublicBookingData(handle: string | undefined) {
       const bookingEnabled = cardSections.some((s) => s.id === "booking" && s.enabled);
 
       return {
+        isDemo: false,
         profile,
         // Business first: card company, then profile company, then the person, then the handle.
         businessName: ((cardResult.data as any)?.company as string)?.trim() || (profile.company as string)?.trim() || profile.name || handle!,

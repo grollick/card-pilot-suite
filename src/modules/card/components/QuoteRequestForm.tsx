@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { detectBot } from "@/lib/contactProtection";
 import { FileText, Upload, X, Send, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -91,7 +92,9 @@ export default function QuoteRequestForm({
     return urls;
   };
 
+  const isExampleCard = useIsExampleCard();
   const handleSubmit = async () => {
+    if (isExampleCard) { toast.info(EXAMPLE_CARD_FORM_MESSAGE); return; }
     if (!form.name.trim()) {
       toast.error("Please enter your name");
       return;

@@ -62,11 +62,12 @@ Deno.serve(async (req) => {
       // Try to find a real nearby request to match
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id, name, city, profession_id, handle")
+        .select("id, name, city, profession_id, handle, is_demo")
         .eq("id", guarantee.user_id)
         .single();
 
-      if (!profile) continue;
+      // Demo accounts are never matched to a customer request or given a lead.
+      if (!profile || profile.is_demo) continue;
 
       // Check for unmatched estimate requests in user's city/profession
       let matchedRequestId: string | null = null;

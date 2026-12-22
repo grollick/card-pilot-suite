@@ -11,6 +11,7 @@ import { FeaturedBadge, PremiumBadge, BoostedBadge } from "../components/Marketp
 import { useUserLocation } from "../hooks/useUserLocation";
 import { useMarketplaceSearch, type MarketplaceResult } from "../hooks/useMarketplaceSearch";
 import AvailableNearYou from "../components/AvailableNearYou";
+import CustomerWaitlist from "@/modules/marketplace/components/CustomerWaitlist";
 
 function ProviderCard({ biz, onView }: { biz: MarketplaceResult; onView: () => void }) {
   const logoFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(biz.business_name.slice(0, 2))}&background=6366f1&color=fff&size=128`;
@@ -204,6 +205,13 @@ export default function MarketplaceHome() {
 
         {/* ── Recently Added ── */}
         <ProviderRow title="Recently Added" results={recent} isLoading={allLoading} />
+
+        {/* ── Nobody listed yet: let the customer leave their email ── */}
+        {!allLoading && !featuredLoading && recent.length === 0 && (featuredData?.results || []).length === 0 && (
+          <section className="py-10">
+            <CustomerWaitlist key={location.city || ""} area={location.city} />
+          </section>
+        )}
 
         {/* ── CTA Banner ── */}
         <section className="py-12">

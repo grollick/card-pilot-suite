@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { FREE_CONTACT_CODE, FREE_CONTACT_MESSAGE } from "@/lib/freeLimits";
+import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 
 interface CaptureLeadParams {
   ownerId: string;
@@ -34,6 +35,7 @@ export async function captureLead(params: CaptureLeadParams): Promise<CaptureLea
     const response = (error as any).context instanceof Response ? (error as any).context as Response : null;
     const detail = response ? await response.clone().json().catch(() => null) : null;
     if (detail?.code === FREE_CONTACT_CODE) throw new Error(FREE_CONTACT_MESSAGE);
+    if (detail?.code === EXAMPLE_CARD_CODE) throw new Error(EXAMPLE_CARD_FORM_MESSAGE);
     console.error("capture_lead error:", error.message);
     throw new Error(`capture_lead failed: ${error.message}`);
   }

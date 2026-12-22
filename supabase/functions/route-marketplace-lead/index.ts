@@ -136,6 +136,7 @@ serve(async (req) => {
       .select("id, name, handle, email, city, available_for_work, avg_response_minutes, plan, professions(name)")
       .not("handle", "is", null)
       .not("name", "is", null)
+      .eq("is_demo", false) // demo accounts never receive jobs
       .eq("marketplace_enabled", true);
 
     // High-quality leads: prefer premium users & fast responders

@@ -118,6 +118,7 @@ serve(async (req) => {
         .select("id, city, service_area")
         .eq("marketplace_enabled", true)
         .eq("available_for_work", true)
+        .eq("is_demo", false) // demo accounts never receive jobs
         .limit(20);
 
       const { data: fallbackProfiles } = await fallbackQuery;
@@ -163,6 +164,7 @@ serve(async (req) => {
     const { data: profiles } = await supabase
       .from("profiles")
       .select("id, name, handle, email, city, service_area, plan, avg_response_minutes, professions(name)")
+      .eq("is_demo", false) // demo accounts never receive jobs
       .in("id", dutyUserIds);
 
     // 5. Get duty services for service matching
