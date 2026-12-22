@@ -1,10 +1,11 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { sendTemplateEmail } from './send-email.ts'
-import { BUSINESS_CONTACT_EMAIL } from '../contact.ts'
+import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from '../contact.ts'
 
 /**
  * Emails guzzl.pro itself writes (account, plan and activity notices). Replies go to the
- * business mailbox. Emails a pro sends to their own customer are not listed and keep their own reply rules.
+ * business mailbox, except pro notices about one customer, which reply to that customer.
+ * Emails a pro sends to their own customer are not listed and keep their own reply rules.
  */
 export const SYSTEM_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
   'welcome',
@@ -16,6 +17,17 @@ export const SYSTEM_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
   'estimate-response',
   'invoice-payment-reported',
 ])
+
+/** These notices go to the pro and concern one identifiable customer. */
+export const CUSTOMER_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
+  'new-lead',
+  'lead-reminder',
+  'estimate-response',
+])
+
+export interface ManagedEmailOptions {
+  customerEmail?: string | null
+}
 
 export type ManagedEmailOutcome =
   | { status: 'sent' | 'suppressed' }
@@ -48,13 +60,16 @@ export async function sendManagedTemplateEmail(
   recipientEmail: string,
   idempotencyKey: string,
   templateData: Record<string, unknown>,
+  options: ManagedEmailOptions = {},
 ): Promise<ManagedEmailOutcome> {
   const messageId = crypto.randomUUID()
   try {
     const result = await sendTemplateEmail(templateName, recipientEmail, {
       idempotencyKey,
       templateData,
-      replyTo: SYSTEM_REPLY_TEMPLATES.has(templateName) ? BUSINESS_CONTACT_EMAIL : undefined,
+      replyTo: CUSTOMER_REPLY_TEMPLATES.has(templateName)
+        ? customerReplyTo(options.customerEmail)
+        : SYSTEM_REPLY_TEMPLATES.has(templateName) ? BUSINESS_CONTACT_EMAIL : undefined,
     })
     if (result.sent) {
       await recordOutcome(client, {

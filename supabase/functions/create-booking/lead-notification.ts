@@ -16,6 +16,6 @@ export async function notifyLeadOwner(client: SupabaseClient, leadId: string, ev
   }
   const outcome = await sendManagedTemplateEmail(client, "new-lead", recipientEmail, `new-lead-${eventId}`, {
     name: lead.name, email: lead.email, phone: lead.phone, title, message,
-  });
+  }, { customerEmail: lead.email });
   if (outcome.status === "failed") console.error("Lead owner notification failed", { leadId, error: outcome.error });
 }

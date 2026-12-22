@@ -24,8 +24,8 @@ function newToken() {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-async function queueEmail(client: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>) {
-  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData);
+async function queueEmail(client: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>, customerEmail?: string | null) {
+  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData, { customerEmail });
   if (outcome.status === "failed") {
     console.error("Estimate email failed", { templateName, error: outcome.error });
     return false;
@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
       }).eq("id", est.id).in("status", ["sent", "viewed"]).select("id").maybeSingle();
       if (error || !updated) return json({ error: "This estimate already has a response." }, 409);
 
-      const { data: lead } = est.lead_id ? await client.from("leads").select("id,name").eq("id", est.lead_id).maybeSingle() : { data: null };
+      const { data: lead } = est.lead_id ? await client.from("leads").select("id,name,email").eq("id", est.lead_id).maybeSingle() : { data: null };
       const who = (name || "").trim() || lead?.name || "Your customer";
       if (lead) {
         await client.from("contact_activities").insert({
@@ -169,7 +169,7 @@ Deno.serve(async (req) => {
         await queueEmail(client, "estimate-response", to, `estimate-response-${est.id}`, {
           customerName: who, decision, estimateNumber: est.estimate_number,
           totalAmount: formatMoney(est.grand_total), note: note || null,
-        });
+        }, lead?.email);
       } else {
         console.warn("Estimate response email skipped: no owner email", { estimateId: est.id });
       }

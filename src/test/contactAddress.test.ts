@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BUSINESS_CONTACT_EMAIL } from "@/lib/contact";
+import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "@/lib/contact";
 import { adminAlertRecipients } from "../../supabase/functions/_shared/adminAlerts";
 
 describe("business contact address", () => {
@@ -13,6 +13,14 @@ describe("business contact address", () => {
   it("no public legal page names a mailbox that does not exist", () => {
     const legal = readFileSync("src/modules/public/pages/LegalPage.tsx", "utf8");
     expect(legal).not.toMatch(/(privacy|support)@guzzl\.pro/);
+  });
+});
+
+describe("pro lead notice reply-to", () => {
+  it("uses a valid customer email and falls back to hello when it is missing or invalid", () => {
+    expect(customerReplyTo("customer@example.com")).toBe("customer@example.com");
+    expect(customerReplyTo(null)).toBe(BUSINESS_CONTACT_EMAIL);
+    expect(customerReplyTo("not-an-email")).toBe(BUSINESS_CONTACT_EMAIL);
   });
 });
 

@@ -282,6 +282,7 @@ serve(async (req) => {
             title: `New job request: ${quoteReq.service_needed || "your services"}`,
             message: details,
           },
+          { customerEmail: quoteReq.customer_email },
         );
         if (outcome.status === "failed") console.error("Job request email failed for", business.id, outcome.error);
       } else {

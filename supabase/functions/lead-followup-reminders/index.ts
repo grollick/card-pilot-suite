@@ -10,8 +10,9 @@ const corsHeaders = {
 async function queueReminder(
   supabase: any, recipientEmail: string, idempotencyKey: string,
   leadName: string | null | undefined, service: string | null | undefined, leadId: string | null,
+  customerEmail?: string | null,
 ) {
-  const outcome = await sendManagedTemplateEmail(supabase, "lead-reminder", recipientEmail, idempotencyKey, { leadName, service });
+  const outcome = await sendManagedTemplateEmail(supabase, "lead-reminder", recipientEmail, idempotencyKey, { leadName, service }, { customerEmail });
   if (outcome.status === "failed") console.error("Lead reminder email failed", { leadId, error: outcome.error });
 }
 
@@ -73,11 +74,11 @@ serve(async (req) => {
         // Fetch quote request details
         const { data: quoteReq } = await supabase
           .from("marketplace_quote_requests")
-          .select("customer_name, service_needed")
+          .select("customer_name, customer_email, service_needed")
           .eq("id", log.quote_request_id)
           .single();
 
-        await queueReminder(supabase, recipientEmail, `lead-reminder-1h-${log.id}`, quoteReq?.customer_name, quoteReq?.service_needed, log.lead_id);
+        await queueReminder(supabase, recipientEmail, `lead-reminder-1h-${log.id}`, quoteReq?.customer_name, quoteReq?.service_needed, log.lead_id, quoteReq?.customer_email);
       }
 
       // Log reminder activity
@@ -127,11 +128,11 @@ serve(async (req) => {
       if (recipientEmail) {
         const { data: quoteReq } = await supabase
           .from("marketplace_quote_requests")
-          .select("customer_name, service_needed")
+          .select("customer_name, customer_email, service_needed")
           .eq("id", log.quote_request_id)
           .single();
 
-        await queueReminder(supabase, recipientEmail, `lead-reminder-24h-${log.id}`, quoteReq?.customer_name, quoteReq?.service_needed, log.lead_id);
+        await queueReminder(supabase, recipientEmail, `lead-reminder-24h-${log.id}`, quoteReq?.customer_name, quoteReq?.service_needed, log.lead_id, quoteReq?.customer_email);
       }
 
       if (log.lead_id) {

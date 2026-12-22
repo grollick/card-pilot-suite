@@ -45,7 +45,7 @@ describe("new lead owner email", () => {
     expect(client.auth.admin.getUserById).toHaveBeenCalledWith("owner-id");
     expect(managedSend).toHaveBeenCalledWith(client, "new-lead", "account@example.org", "new-lead-event-id", expect.objectContaining({
       name: "Customer", title: "New enquiry",
-    }));
+    }), { customerEmail: undefined });
   });
 
   it("prefers the pro's chosen contact email", async () => {
