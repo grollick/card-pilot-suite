@@ -78,7 +78,7 @@ function MockCard() {
 
 function MockCRM() {
   const leads = [
-    { name: "Sarah Johnson", status: "New Lead", time: "2 min ago", dot: "bg-success" },
+    { name: "Sarah Johnson", status: "New Lead", time: "2 min ago", dot: "bg-primary" },
     { name: "Mike Chen", status: "Contacted", time: "1 hour ago", dot: "bg-primary" },
     { name: "Lisa Park", status: "Estimate Sent", time: "3 hours ago", dot: "bg-warning" },
   ];
@@ -86,7 +86,7 @@ function MockCRM() {
     <div className="rounded-2xl border border-border bg-card shadow-lg overflow-hidden w-full max-w-[360px] mx-auto">
       <div className="px-5 py-3 border-b border-border flex items-center justify-between">
         <span className="text-sm font-semibold text-foreground">Contacts</span>
-        <span className="text-xs bg-success/15 text-success px-2 py-0.5 rounded-full font-medium">+1 new</span>
+        <span className="text-xs bg-primary/15 text-primary px-2 py-0.5 rounded-full font-medium">+1 new</span>
       </div>
       <div className="divide-y divide-border">
         {leads.map((l) => (
@@ -239,7 +239,7 @@ function MockSocial() {
               <p className="text-xs text-muted-foreground">{p.time}</p>
             </div>
             <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-              p.status === "Scheduled" ? "bg-success/15 text-success" :
+              p.status === "Scheduled" ? "bg-primary/15 text-primary" :
               p.status === "Queued" ? "bg-primary/15 text-primary" :
               "bg-muted text-muted-foreground"
             }`}>
@@ -269,7 +269,7 @@ function MockAnalytics() {
             <div className="flex items-center justify-center text-muted-foreground mb-1">{s.icon}</div>
             <p className="text-lg font-bold text-foreground">{s.value}</p>
             <p className="text-xs text-muted-foreground">{s.label}</p>
-            <p className="text-xs text-success font-medium mt-0.5">{s.change}</p>
+            <p className="text-xs text-primary font-medium mt-0.5">{s.change}</p>
           </div>
         ))}
       </div>
@@ -313,7 +313,7 @@ const TOUR_STEPS: TourStep[] = [
       { icon: <Star className="h-4 w-4" />, label: "Lead scoring" },
     ],
     ui: <MockCRM />,
-    accent: "from-success to-emerald-400",
+    accent: "from-primary to-blue-400",
   },
   {
     id: 3,

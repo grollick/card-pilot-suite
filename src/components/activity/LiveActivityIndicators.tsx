@@ -6,10 +6,10 @@ import { motion, AnimatePresence } from "framer-motion";
 /** "Available Now" badge with subtle pulse */
 export function AvailableNowBadge({ className = "" }: { className?: string }) {
   return (
-    <Badge className={`text-[10px] font-semibold gap-1 bg-success/15 text-success border-success/25 shadow-sm shadow-success/5 ${className}`}>
+    <Badge className={`text-[10px] font-semibold gap-1 bg-primary/15 text-primary border-primary/25 shadow-sm shadow-primary/5 ${className}`}>
       <span className="relative flex h-2 w-2">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-60" />
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
       </span>
       Available Now
     </Badge>
@@ -32,7 +32,7 @@ export function ResponseSpeedBadge({ minutes }: { minutes: number }) {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Badge variant="secondary" className={`text-[10px] gap-1 ${isfast ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : ""}`}>
+          <Badge variant="secondary" className={`text-[10px] gap-1 ${isfast ? "bg-blue-500/10 text-blue-600 border-blue-500/20" : ""}`}>
             {isfast ? <Zap className="h-2.5 w-2.5" /> : <Clock className="h-2.5 w-2.5" />}
             {label}
           </Badge>
@@ -67,12 +67,12 @@ export function LiveAvailabilityCounter({ count, animate = true }: { count: numb
       animate={{ opacity: 1, y: 0 }}
       className="flex items-center gap-2"
     >
-      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/10 border border-success/20">
+      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20">
         <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-50" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-50" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
         </span>
-        <span className="text-sm font-medium text-success">
+        <span className="text-sm font-medium text-primary">
           {count} professional{count !== 1 ? "s" : ""} available right now
         </span>
       </div>
@@ -112,9 +112,9 @@ export function ReviewingIndicator({ matchCount, responseCount }: { matchCount: 
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="flex items-center gap-3 p-3 rounded-xl bg-success/5 border border-success/15"
+          className="flex items-center gap-3 p-3 rounded-xl bg-primary/5 border border-primary/15"
         >
-          <Activity className="h-5 w-5 text-success" />
+          <Activity className="h-5 w-5 text-primary" />
           <div>
             <p className="text-sm font-medium text-foreground">
               {responseCount} response{responseCount !== 1 ? "s" : ""} received
@@ -151,8 +151,8 @@ export function NearbyActivityToast({
             className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/95 backdrop-blur-md border border-border/60 shadow-xl text-sm text-foreground hover:bg-card transition-colors"
           >
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-50" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-50" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
             </span>
             {message}
           </button>

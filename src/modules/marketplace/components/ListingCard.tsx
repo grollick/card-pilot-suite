@@ -43,12 +43,12 @@ function PriceRange({ services }: { services: { name: string; price: number | nu
 
 function ResponseBadge({ minutes }: { minutes: number }) {
   if (minutes < 30) return (
-    <Badge variant="secondary" className="text-[10px] gap-0.5 bg-emerald-500/10 text-emerald-700 border-emerald-500/20">
+    <Badge variant="secondary" className="text-[10px] gap-0.5 bg-blue-500/10 text-blue-700 border-blue-500/20">
       <Zap className="h-2.5 w-2.5" /> &lt;30 min
     </Badge>
   );
   if (minutes < 60) return (
-    <Badge variant="secondary" className="text-[10px] gap-0.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/15">
+    <Badge variant="secondary" className="text-[10px] gap-0.5 bg-blue-500/10 text-blue-600 border-blue-500/15">
       <Clock className="h-2.5 w-2.5" /> &lt;1 hr
     </Badge>
   );
@@ -106,7 +106,7 @@ export default function ListingCard({ listing, boosted, variant = "default" }: L
                 </AvatarFallback>
               </Avatar>
               {listing.available_for_work && (
-                <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-card" title="Available for work" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-blue-500 border-2 border-card" title="Available for work" />
               )}
             </div>
             <div className="flex-1 min-w-0">
@@ -198,7 +198,7 @@ export default function ListingCard({ listing, boosted, variant = "default" }: L
 
           {/* Primary CTA — Request Estimate is always dominant */}
           <div className="mt-auto pt-2 space-y-2">
-            <Button asChild size="sm" className={`w-full gap-1.5 shadow-sm ${listing.is_on_duty ? "bg-success hover:bg-success/90 text-success-foreground" : ""}`}>
+            <Button asChild size="sm" className={`w-full gap-1.5 shadow-sm ${listing.is_on_duty ? "bg-primary hover:bg-primary/90 text-primary-foreground" : ""}`}>
               <Link to={`/${listing.handle}?quote=1`}>
                 <MessageSquare className="h-3.5 w-3.5" /> Request Estimate
               </Link>

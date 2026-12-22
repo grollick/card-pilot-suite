@@ -92,7 +92,7 @@ export default function QuickQuoteForm({ professional, onSuccess }: Props) {
       setSubmitted(true);
       toast({
         title: "Request sent!",
-        description: `We've contacted ${matched} professional${matched > 1 ? "s" : ""} for you.`,
+        description: `We've contacted ${matched} professional${matched !== 1 ? "s" : ""} for you.`,
       });
     } catch (err: any) {
       console.error("QuickQuote error:", err);
@@ -105,7 +105,7 @@ export default function QuickQuoteForm({ professional, onSuccess }: Props) {
   if (submitted) {
     return (
       <div className="text-center py-6">
-        <CheckCircle2 className="h-10 w-10 text-success mx-auto mb-3" />
+        <CheckCircle2 className="h-10 w-10 text-primary mx-auto mb-3" />
         <h4 className="font-bold text-sm">
           {matchCount > 1
             ? `We've contacted ${matchCount} professionals!`

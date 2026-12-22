@@ -64,7 +64,7 @@ const FEATURES: FeatureRow[] = [
 function SupportCell({ value, highlight }: { value: Support; highlight: boolean }) {
   if (value === "full")
     return (
-      <span className={`inline-flex items-center justify-center h-6 w-6 rounded-full ${highlight ? "bg-primary/15 text-primary" : "bg-success/15 text-success"}`}>
+      <span className={`inline-flex items-center justify-center h-6 w-6 rounded-full ${highlight ? "bg-primary/15 text-primary" : "bg-primary/15 text-primary"}`}>
         <Check className="h-3.5 w-3.5" />
       </span>
     );
@@ -221,7 +221,7 @@ export default function ComparisonSection() {
             </table>
           </div>
           <div className="flex items-center justify-center gap-6 mt-4 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><Check className="h-3 w-3 text-success" /> Full support</span>
+            <span className="flex items-center gap-1.5"><Check className="h-3 w-3 text-primary" /> Full support</span>
             <span className="flex items-center gap-1.5"><Minus className="h-3 w-3 text-warning" /> Partial</span>
             <span className="flex items-center gap-1.5"><X className="h-3 w-3 text-muted-foreground/40" /> Not included</span>
           </div>

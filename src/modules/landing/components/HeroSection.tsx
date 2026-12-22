@@ -15,7 +15,7 @@ const fadeUp = {
 const previewCards = [
   { label: "Digital Card", icon: Smartphone, color: "bg-primary/10 text-primary" },
   { label: "CRM", icon: Users, color: "bg-accent/10 text-accent" },
-  { label: "Bookings", icon: Calendar, color: "bg-success/10 text-success" },
+  { label: "Bookings", icon: Calendar, color: "bg-primary/10 text-primary" },
   { label: "Estimates", icon: FileText, color: "bg-warning/10 text-warning" },
 ];
 
@@ -32,7 +32,7 @@ export default function HeroSection() {
         <div className="max-w-4xl mx-auto text-center">
           <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={0}>
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border bg-card text-xs font-semibold text-muted-foreground mb-8">
-              <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
               Trusted by 2,000+ service professionals
             </div>
           </motion.div>
@@ -125,7 +125,7 @@ export default function HeroSection() {
               <div className="flex items-center gap-2 mb-4">
                 <div className="h-2.5 w-2.5 rounded-full bg-destructive/60" />
                 <div className="h-2.5 w-2.5 rounded-full bg-warning/60" />
-                <div className="h-2.5 w-2.5 rounded-full bg-success/60" />
+                <div className="h-2.5 w-2.5 rounded-full bg-primary/60" />
                 <div className="flex-1" />
                 <div className="h-5 w-24 rounded bg-muted" />
               </div>
@@ -138,7 +138,7 @@ export default function HeroSection() {
                   <div key={stat.label} className="rounded-lg border border-border p-3">
                     <p className="text-2xs text-muted-foreground">{stat.label}</p>
                     <p className="text-lg font-bold mt-0.5">{stat.value}</p>
-                    <p className="text-2xs font-medium text-success">{stat.trend}</p>
+                    <p className="text-2xs font-medium text-primary">{stat.trend}</p>
                   </div>
                 ))}
               </div>

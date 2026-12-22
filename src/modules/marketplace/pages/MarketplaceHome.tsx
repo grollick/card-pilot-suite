@@ -38,7 +38,7 @@ function ProviderCard({ biz, onView }: { biz: MarketplaceResult; onView: () => v
         <div className="flex items-center gap-1 mb-2">
           <Star className="h-3.5 w-3.5 fill-warning text-warning" />
           <span className="text-sm font-medium">{Number(biz.avg_rating).toFixed(1)}</span>
-          <span className="text-xs text-muted-foreground">({biz.review_count} reviews)</span>
+          <span className="text-xs text-muted-foreground">({biz.review_count} review{biz.review_count === 1 ? "" : "s"})</span>
         </div>
         {biz.description && (
           <p className="text-xs text-muted-foreground line-clamp-2 mb-4">{biz.description}</p>

@@ -39,15 +39,15 @@ export const PROFESSION_ICON_RULES: ProfessionIconRule[] = [
   { match: /roof/i, icon: Triangle, color: "#EA580C", label: "Roofing" },
   { match: /paint/i, icon: Paintbrush, color: "#9333EA", label: "Painting" },
   { match: /drywall/i, icon: Layers, color: "#A78BFA", label: "Drywall" },
-  { match: /floor/i, icon: Footprints, color: "#0D9488", label: "Flooring" },
+  { match: /floor/i, icon: Footprints, color: "#2563EB", label: "Flooring" },
   { match: /tile/i, icon: Grid3x3, color: "#F59E0B", label: "Tile" },
   { match: /concrete|mason/i, icon: Box, color: "#52525B", label: "Concrete/Masonry" },
-  { match: /deck/i, icon: Hammer, color: "#84CC16", label: "Decks" },
+  { match: /deck/i, icon: Hammer, color: "#3B82F6", label: "Decks" },
   { match: /fence/i, icon: Fence, color: "#A16207", label: "Fencing" },
   { match: /handy/i, icon: Drill, color: "#06B6D4", label: "Handyman" },
   { match: /renovat|remodel/i, icon: Construction, color: "#DC2626", label: "Renovation" },
   { match: /general contractor/i, icon: HardHat, color: "#111827", label: "General Contractor" },
-  { match: /landscap|lawn|garden/i, icon: TreePine, color: "#16A34A", label: "Landscaping" },
+  { match: /landscap|lawn|garden/i, icon: TreePine, color: "#1D4ED8", label: "Landscaping" },
   { match: /actor|perform|music|entertain/i, icon: Drama, color: "#DB2777", label: "Entertainment" },
 ];
 

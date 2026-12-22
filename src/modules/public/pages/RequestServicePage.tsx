@@ -207,14 +207,14 @@ export default function RequestServicePage() {
             <motion.div key="success" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
               <Card className="border-border shadow-lg">
                 <CardContent className="p-8 text-center space-y-5">
-                  <div className="h-20 w-20 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="h-10 w-10 text-emerald-600" />
+                  <div className="h-20 w-20 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="h-10 w-10 text-blue-600" />
                   </div>
                   <div>
                     <h2 className="text-2xl font-bold text-foreground">Request Sent!</h2>
                     <p className="text-muted-foreground mt-2">
                       {success.matchCount > 0
-                        ? `We've matched you with ${success.matchCount} professional${success.matchCount > 1 ? "s" : ""}. Expect responses shortly.`
+                        ? `We've matched you with ${success.matchCount} professional${success.matchCount !== 1 ? "s" : ""}. Expect responses shortly.`
                         : "Your request is saved."
                       }
                     </p>

@@ -154,7 +154,7 @@ export default function BusinessProfile() {
               <div className="flex items-center gap-1 text-sm">
                 <Star className="h-3.5 w-3.5 fill-warning text-warning" />
                 <span className="font-medium">{avgRating.toFixed(1)}</span>
-                <span className="text-muted-foreground">({totalReviews} reviews)</span>
+                <span className="text-muted-foreground">({totalReviews} review{totalReviews === 1 ? "" : "s"})</span>
               </div>
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <MapPin className="h-3 w-3" /> {biz.location_city}, {biz.location_region}

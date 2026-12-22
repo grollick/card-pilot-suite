@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Eye, MapPin, Radio, Search, Users } from "lucide-react";
-import thunderBayMap from "@/assets/thunder-bay-map.jpg";
+import localMap from "@/assets/thunder-bay-map.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 24 },
@@ -52,13 +52,13 @@ const marketplacePins = [
   { top: "35%", left: "55%", name: "Tom B.", role: "Landscaper", active: true },
 ];
 
-function ThunderBayMapPreview() {
+function LocalMapPreview() {
   return (
     <div className="absolute inset-0 rounded-xl overflow-hidden bg-card">
-      {/* Static map image of Thunder Bay */}
+      {/* Static example local map */}
       <img
-        src={thunderBayMap}
-        alt="Map of Thunder Bay, Ontario"
+        src={localMap}
+        alt="Example map of professionals near you"
         className="absolute inset-0 w-full h-full object-cover"
         loading="lazy"
       />
@@ -72,7 +72,7 @@ function ThunderBayMapPreview() {
         >
           <div
             className={`h-3.5 w-3.5 rounded-full border-2 border-card shadow-sm ${
-              pin.active ? "bg-success animate-pulse" : "bg-muted-foreground/40"
+              pin.active ? "bg-primary animate-pulse" : "bg-muted-foreground/40"
             }`}
           />
           <div className="mt-1 rounded-md border border-border bg-card/92 px-2 py-0.5 shadow-sm backdrop-blur-sm">
@@ -91,14 +91,14 @@ function ThunderBayMapPreview() {
       </div>
 
       {/* On Duty badge */}
-      <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full border border-success/20 bg-success/10 px-3 py-1.5 backdrop-blur-sm">
-        <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-        <span className="text-[10px] font-semibold text-success">4 Pros On Duty</span>
+      <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 backdrop-blur-sm">
+        <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+        <span className="text-[10px] font-semibold text-primary">4 Pros On Duty</span>
       </div>
 
       <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1 rounded-full border border-border bg-background/90 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
         <MapPin className="h-3 w-3 text-primary" />
-        Thunder Bay, ON
+        Near you
       </div>
     </div>
   );
@@ -137,7 +137,7 @@ export default function MarketplaceSection() {
             variants={scaleIn}
             className="lg:col-span-2 landing-card rounded-2xl p-1 relative overflow-hidden min-h-[320px]"
           >
-            <ThunderBayMapPreview />
+            <LocalMapPreview />
           </motion.div>
 
           <motion.div

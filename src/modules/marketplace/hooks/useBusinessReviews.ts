@@ -92,7 +92,7 @@ export function useTrustBadges(avgRating: number, reviewCount: number, createdAt
   if (createdAt) {
     const daysOld = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24);
     if (daysOld <= 30) {
-      badges.push({ key: "new", label: "New", color: "border-success/30 text-success bg-success/5" });
+      badges.push({ key: "new", label: "New", color: "border-primary/30 text-primary bg-primary/5" });
     }
   }
 

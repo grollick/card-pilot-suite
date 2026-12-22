@@ -298,7 +298,7 @@ export default function ModernCardLayout({
         {/* CTA buttons — 5-column grid */}
         <motion.div initial="hidden" animate="visible" variants={stagger} className="grid grid-cols-5 gap-2 mx-4 mt-4">
           {[
-            { icon: Phone, label: "Call", color: "hsl(var(--success))", onClick: () => handleCtaClick("call") },
+            { icon: Phone, label: "Call", color: "hsl(var(--primary))", onClick: () => handleCtaClick("call") },
             { icon: MessageSquare, label: "Text", color: "hsl(var(--primary))", onClick: () => handleCtaClick("text") },
             { icon: Calendar, label: "Book", color: palette.primary, onClick: () => {
               if (enabledSections.has("booking")) {
@@ -578,8 +578,8 @@ export default function ModernCardLayout({
             <h2 className="text-lg font-bold text-foreground mb-3">{sectionContent("contact")?.heading || "Get in Touch"}</h2>
             {formSent ? (
               <div className="rounded-xl border border-border bg-card p-6 text-center">
-                <div className="h-12 w-12 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-3">
-                  <CheckCircle2 className="h-6 w-6 text-success" />
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-3">
+                  <CheckCircle2 className="h-6 w-6 text-primary" />
                 </div>
                 <h4 className="font-bold text-foreground mb-1">Message sent!</h4>
                 <p className="text-sm text-muted-foreground">We'll be in touch shortly.</p>

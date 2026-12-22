@@ -58,8 +58,8 @@ export default function OnDutyMapPage() {
         <section>
           <h2 className="text-xl font-bold text-foreground mb-4 flex items-center gap-2">
             <span className="relative flex h-3 w-3">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500" />
             </span>
             Available Now
           </h2>
@@ -157,7 +157,7 @@ export default function OnDutyMapPage() {
                       <div className="flex items-center gap-1 mb-2">
                         <Star className="h-3.5 w-3.5 fill-warning text-warning" />
                         <span className="text-sm font-medium">{Number(biz.avg_rating).toFixed(1)}</span>
-                        <span className="text-xs text-muted-foreground">({biz.review_count} reviews)</span>
+                        <span className="text-xs text-muted-foreground">({biz.review_count} review{biz.review_count === 1 ? "" : "s"})</span>
                       </div>
                       {biz.description && (
                         <p className="text-xs text-muted-foreground line-clamp-2">{biz.description}</p>
@@ -227,7 +227,7 @@ function ProfessionalList({
           key={pro.id}
           className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-sm transition-all hover:shadow-md hover:border-primary/20"
         >
-          <Avatar className="h-12 w-12 shrink-0 ring-2 ring-green-500/30">
+          <Avatar className="h-12 w-12 shrink-0 ring-2 ring-blue-500/30">
             <AvatarImage src={pro.avatar_url ?? undefined} alt={pro.name} />
             <AvatarFallback className="bg-primary/10 text-primary font-semibold">
               {pro.name?.charAt(0) ?? "?"}
@@ -240,7 +240,7 @@ function ProfessionalList({
               {[pro.profession_name, pro.company, pro.city].filter(Boolean).join(" · ")}
             </p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-green-500/15 text-green-700 dark:text-green-400 border-0 font-medium">
+              <Badge variant="secondary" className="text-[10px] px-2 py-0.5 bg-blue-500/15 text-blue-700 dark:text-blue-400 border-0 font-medium">
                 ● On Duty
               </Badge>
               {pro.avg_rating !== null && (

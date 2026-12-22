@@ -291,14 +291,14 @@ export default function MarketplaceQuoteDialog({
               animate={{ opacity: 1, scale: 1 }}
               className="text-center py-6 space-y-4"
             >
-              <div className="h-16 w-16 rounded-full bg-emerald-500/10 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+              <div className="h-16 w-16 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="h-8 w-8 text-blue-600" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold text-foreground">Quote Request Sent!</h3>
                 <p className="text-sm text-muted-foreground mt-1">
                   {matchCount > 0
-                    ? `We've matched you with ${matchCount} professional${matchCount > 1 ? "s" : ""}. Expect a response shortly.`
+                    ? `We've matched you with ${matchCount} professional${matchCount !== 1 ? "s" : ""}. Expect a response shortly.`
                     : "Your request is saved."
                   }
                 </p>

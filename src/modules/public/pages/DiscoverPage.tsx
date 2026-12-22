@@ -352,11 +352,13 @@ export default function DiscoverPage() {
   const allNonFeatured = useMemo(() => filteredListings?.filter((l) => !l.featured && !boostedIds.has(l.id)) ?? [], [filteredListings, boostedIds]);
   const regularListings = useMemo(() => allNonFeatured.slice(3), [allNonFeatured]);
   const onDutyCount = useMemo(() => filteredListings.filter(l => l.is_on_duty).length, [filteredListings]);
+  const reviewedCount = useMemo(() => filteredListings.filter(l => l.review_count > 0).length, [filteredListings]);
 
   const boostedUserIdsArray = useMemo(() => boostedListings.map(l => l.id), [boostedListings]);
   useTrackBoostViews(boostedUserIdsArray);
 
   const hasActiveFilters = !!serviceFilter || !!search || !!intentFilter || !!professionFilter || !!locationFilter || !!ratingFilter;
+  const remainingCount = hasActiveFilters ? allNonFeatured.length : regularListings.length;
   const professionNames = useMemo(() => profData?.professions.map(p => p.name) ?? POPULAR_PROFESSIONS, [profData]);
 
   const clearAll = () => { setSearch(""); setServiceFilter(""); setIntentFilter(""); setProfessionFilter(""); setLocationFilter(""); setRatingFilter(""); };
@@ -499,7 +501,7 @@ export default function DiscoverPage() {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="gap-1.5 text-xs rounded-lg border-success/30 text-success hover:bg-success/10"
+                  className="gap-1.5 text-xs rounded-lg border-primary/30 text-primary hover:bg-primary/10"
                 >
                   <Link to="/app/discover-map">
                     <Navigation className="h-3.5 w-3.5" /> On-Duty Map
@@ -627,18 +629,26 @@ export default function DiscoverPage() {
               {onDutyCount > 0 && (
                 <LiveAvailabilityCounter count={onDutyCount} />
               )}
-              <span className="flex items-center gap-1.5">
-                <Users className="h-4 w-4" /> {filteredListings.length} professionals
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Star className="h-4 w-4" /> {filteredListings.filter(l => l.review_count > 0).length} reviewed
-              </span>
-              <span className="flex items-center gap-1.5 hidden sm:flex">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {filteredListings.filter(l => l.is_on_duty).length} on duty
-              </span>
-              <span className="flex items-center gap-1.5 hidden sm:flex">
-                <MapPin className="h-4 w-4" /> {cities.length} cities
-              </span>
+              {filteredListings.length > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <Users className="h-4 w-4" /> {filteredListings.length} professional{filteredListings.length === 1 ? "" : "s"}
+                </span>
+              )}
+              {reviewedCount > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <Star className="h-4 w-4" /> {reviewedCount} reviewed
+                </span>
+              )}
+              {onDutyCount > 0 && (
+                <span className="flex items-center gap-1.5 hidden sm:flex">
+                  <CheckCircle2 className="h-4 w-4 text-blue-600" /> {onDutyCount} on duty
+                </span>
+              )}
+              {cities.length > 0 && (
+                <span className="flex items-center gap-1.5 hidden sm:flex">
+                  <MapPin className="h-4 w-4" /> {cities.length} {cities.length === 1 ? "city" : "cities"}
+                </span>
+              )}
             </motion.div>
           )}
         </div>
@@ -726,8 +736,8 @@ export default function DiscoverPage() {
             className="mb-10"
           >
             <div className="flex items-center gap-2 mb-1">
-              <div className="h-7 w-7 rounded-lg bg-success/10 flex items-center justify-center">
-                <Sparkles className="h-3.5 w-3.5 text-success" />
+              <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-foreground">Available for Estimates Now</h2>
@@ -781,7 +791,7 @@ export default function DiscoverPage() {
           <div className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">
-              {isLoading ? "Loading…" : `${hasActiveFilters ? allNonFeatured.length : regularListings.length} more businesses`}
+              {isLoading ? "Loading…" : remainingCount > 0 ? `${remainingCount} more ${remainingCount === 1 ? "business" : "businesses"}` : null}
             </span>
           </div>
           {hasActiveFilters && (

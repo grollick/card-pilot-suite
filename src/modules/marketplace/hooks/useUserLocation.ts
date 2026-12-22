@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 
 const STORAGE_KEY = "guzzl_user_location";
-const DEFAULT_CITY = "Thunder Bay";
-const DEFAULT_REGION = "ON";
+const DEFAULT_CITY = "Your town";
+const DEFAULT_REGION = "Your area";
 
 export interface UserLocation {
   city: string;

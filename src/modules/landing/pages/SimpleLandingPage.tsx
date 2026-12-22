@@ -96,7 +96,7 @@ export default function SimpleLandingPage() {
           <div className="flex flex-wrap items-center justify-center gap-6">
             {trust.map((t) => (
               <div key={t.label} className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-success" />
+                <CheckCircle2 className="h-4 w-4 text-primary" />
                 <span>{t.label}</span>
               </div>
             ))}

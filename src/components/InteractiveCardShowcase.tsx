@@ -75,7 +75,7 @@ function DemoCardItem({ card }: { card: DemoCard }) {
             {card.services.slice(0, 3).map((s) => (
               <div key={s.name} className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 text-foreground">
-                  <CheckCircle2 className="h-3 w-3 text-success shrink-0" />
+                  <CheckCircle2 className="h-3 w-3 text-primary shrink-0" />
                   <span className="truncate">{s.name}</span>
                 </div>
                 <span className="text-muted-foreground shrink-0 ml-2 font-medium">{s.price}</span>

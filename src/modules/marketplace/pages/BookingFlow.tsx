@@ -57,8 +57,8 @@ export default function BookingFlow() {
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <Helmet><title>Booking Confirmed | guzzl.pro</title></Helmet>
         <div className="max-w-md w-full text-center">
-          <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-4">
-            <Check className="h-8 w-8 text-success" />
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+            <Check className="h-8 w-8 text-primary" />
           </div>
           <h1 className="text-2xl font-bold text-foreground mb-2">You're booked!</h1>
           <p className="text-muted-foreground mb-6">

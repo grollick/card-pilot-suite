@@ -1074,7 +1074,7 @@ export default function PublicCard() {
                       </span>
                     )}
                     {isFavorite && (
-                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#10b98120", color: "#059669" }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#2563eb20", color: "#2563eb" }}>
                         ❤ Customer Favorite
                       </span>
                     )}
@@ -1645,12 +1645,12 @@ export default function PublicCard() {
               width: 56,
               height: 56,
               borderRadius: "50%",
-              background: "#25D366",
+              background: "#2563EB",
               color: "#fff",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              boxShadow: "0 4px 20px rgba(37,211,102,0.4)",
+              boxShadow: "0 4px 20px rgba(37,99,235,0.4)",
               zIndex: 40,
               cursor: "pointer",
             }}

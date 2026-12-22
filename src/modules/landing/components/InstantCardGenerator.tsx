@@ -370,7 +370,7 @@ export default function InstantCardGenerator() {
                 transition={{ delay: 0.4 }}
                 className="max-w-sm text-center lg:text-left"
               >
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-success/10 text-success text-sm font-medium mb-4">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
                   <Check className="h-4 w-4" /> Your card is ready
                 </div>
                 <h3 className="text-2xl md:text-3xl font-bold text-foreground mb-3">
@@ -394,8 +394,8 @@ export default function InstantCardGenerator() {
 
                 {/* Trust badges */}
                 <div className="flex items-center justify-center lg:justify-start gap-4 mt-6 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1"><Check className="h-3 w-3 text-success" /> Free to start</span>
-                  <span className="flex items-center gap-1"><Check className="h-3 w-3 text-success" /> No credit card</span>
+                  <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary" /> Free to start</span>
+                  <span className="flex items-center gap-1"><Check className="h-3 w-3 text-primary" /> No credit card</span>
                 </div>
               </motion.div>
             </motion.div>

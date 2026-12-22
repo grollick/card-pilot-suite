@@ -20,7 +20,7 @@ const MOCK_BUSINESS = {
   name: "North Shore Landscaping",
   slug: "north-shore-landscaping",
   headline: "Professional Landscaping & Lawn Care",
-  city: "Thunder Bay",
+  city: "Your town",
 };
 
 const INITIAL_CHECKLIST = [

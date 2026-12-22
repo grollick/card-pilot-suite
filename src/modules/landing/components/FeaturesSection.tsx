@@ -23,7 +23,7 @@ const features = [
     icon: Calendar,
     headline: "Book appointments automatically",
     benefit: "Let customers schedule time with you online. No back-and-forth texts. No missed calls.",
-    accent: "bg-success/10 text-success",
+    accent: "bg-primary/10 text-primary",
   },
   {
     icon: FileText,
@@ -47,7 +47,7 @@ const features = [
     icon: Share2,
     headline: "Promote your business everywhere",
     benefit: "Schedule social posts, run email campaigns, and track what drives the most leads.",
-    accent: "bg-success/10 text-success",
+    accent: "bg-primary/10 text-primary",
   },
 ];
 

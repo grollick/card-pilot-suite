@@ -35,7 +35,7 @@ const TEMPLATES: Record<string, { key: string; label: string; gradient: string }
   Realtor: { key: "modern", label: "Modern", gradient: "from-primary to-accent" },
   Barber: { key: "bold", label: "Bold", gradient: "from-rose-600 to-orange-500" },
   Photographer: { key: "portfolio", label: "Portfolio", gradient: "from-violet-600 to-indigo-500" },
-  Landscaper: { key: "service", label: "Service Pro", gradient: "from-emerald-600 to-teal-500" },
+  Landscaper: { key: "service", label: "Service Pro", gradient: "from-blue-600 to-blue-500" },
   Cleaner: { key: "service", label: "Service Pro", gradient: "from-sky-600 to-cyan-500" },
   Consultant: { key: "minimal", label: "Minimal", gradient: "from-slate-700 to-slate-500" },
   "Personal Trainer": { key: "bold", label: "Bold", gradient: "from-rose-600 to-pink-500" },
@@ -43,7 +43,7 @@ const TEMPLATES: Record<string, { key: string; label: string; gradient: string }
 
 const ALL_TEMPLATES = [
   { key: "modern", label: "Modern", gradient: "from-primary to-accent" },
-  { key: "service", label: "Service Pro", gradient: "from-emerald-600 to-teal-500" },
+  { key: "service", label: "Service Pro", gradient: "from-blue-600 to-blue-500" },
   { key: "portfolio", label: "Portfolio", gradient: "from-violet-600 to-indigo-500" },
   { key: "bold", label: "Bold", gradient: "from-rose-600 to-orange-500" },
 ];
@@ -258,7 +258,7 @@ export default function InteractiveCardBuilder() {
             animate={{ opacity: 1, y: 0 }}
             className="text-center mb-10"
           >
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-success/10 text-success text-sm font-medium mb-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
               <Check className="h-4 w-4" /> Your card is ready!
             </div>
             <h2 className="text-3xl md:text-4xl font-extrabold text-foreground mb-3">

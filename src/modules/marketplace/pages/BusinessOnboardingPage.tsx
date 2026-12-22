@@ -111,7 +111,7 @@ export default function BusinessOnboardingPage() {
                     </Label>
                     <Input
                       id="city"
-                      placeholder="Thunder Bay"
+                      placeholder="Your town"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       maxLength={100}
@@ -193,9 +193,9 @@ export default function BusinessOnboardingPage() {
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", delay: 0.1 }}
-                  className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/10"
+                  className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10"
                 >
-                  <CheckCircle2 className="h-8 w-8 text-success" />
+                  <CheckCircle2 className="h-8 w-8 text-primary" />
                 </motion.div>
                 <h1 className="text-2xl font-bold text-foreground">
                   Your guzzl card is live 🎉

@@ -38,8 +38,8 @@ export default function AvailableNearYou({ city }: { city?: string | null }) {
       <div className="flex items-center justify-between mb-4 px-1">
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Zap className="h-5 w-5 text-green-500" />
-            <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+            <Zap className="h-5 w-5 text-blue-500" />
+            <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-blue-500 animate-pulse" />
           </div>
           <h2 className="text-xl font-bold text-foreground">Available Now Near You</h2>
         </div>
@@ -55,24 +55,24 @@ export default function AvailableNearYou({ city }: { city?: string | null }) {
       ) : (
         <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
           {providers.map((p, i) => {
-            const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent((p.name || "?").slice(0, 2))}&background=22c55e&color=fff&size=96`;
+            const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent((p.name || "?").slice(0, 2))}&background=2563eb&color=fff&size=96`;
             return (
               <motion.div
                 key={p.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className="min-w-[180px] max-w-[200px] flex-shrink-0 rounded-xl border border-green-200 dark:border-green-900/40 bg-card p-4 text-center hover:shadow-md transition-shadow cursor-pointer relative"
+                className="min-w-[180px] max-w-[200px] flex-shrink-0 rounded-xl border border-blue-200 dark:border-blue-900/40 bg-card p-4 text-center hover:shadow-md transition-shadow cursor-pointer relative"
                 onClick={() => p.handle && navigate(`/${p.handle}`)}
               >
-                <Badge className="absolute top-2 right-2 bg-green-500 text-white text-[10px] gap-1 px-1.5">
+                <Badge className="absolute top-2 right-2 bg-blue-500 text-white text-[10px] gap-1 px-1.5">
                   <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
                   On Duty
                 </Badge>
                 <img
                   src={p.avatar_url || fallback}
                   alt={p.name || "Provider"}
-                  className="w-14 h-14 rounded-full object-cover mx-auto mb-2 ring-2 ring-green-500/30"
+                  className="w-14 h-14 rounded-full object-cover mx-auto mb-2 ring-2 ring-blue-500/30"
                 />
                 <p className="text-sm font-semibold truncate">{p.name || "Pro"}</p>
                 {p.company && (

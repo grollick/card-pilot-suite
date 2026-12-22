@@ -93,7 +93,7 @@ const solutions = [
 
 const features = [
   { icon: Smartphone, title: "Digital Business Card", desc: "A professional, mobile-first card with your services, portfolio, reviews, and booking — all in one link.", tag: "Core", gradient: "from-blue-500/10 to-indigo-500/10" },
-  { icon: FileText, title: "Estimates & Invoices", desc: "Create, send, and track professional estimates and invoices. Get paid faster with online payments.", tag: "Revenue", gradient: "from-emerald-500/10 to-teal-500/10" },
+  { icon: FileText, title: "Estimates & Invoices", desc: "Create, send, and track professional estimates and invoices. Get paid faster with online payments.", tag: "Revenue", gradient: "from-blue-500/10 to-blue-500/10" },
   { icon: Users, title: "Keep every customer in one place", desc: "Every call, quote and job sits under the customer's name. No more digging through texts and scraps of paper.", tag: "Customers", gradient: "from-violet-500/10 to-purple-500/10" },
   { icon: Bot, title: "Follow up without thinking about it", desc: "Follow-up emails go out for you, so old quotes turn into jobs and past customers call you back.", tag: "Follow-up", gradient: "from-blue-500/10 to-indigo-500/10" },
   { icon: Megaphone, title: "Get the word out locally", desc: "Write a post about a finished job in a minute and share it, so people nearby think of you first.", tag: "Local", gradient: "from-orange-500/10 to-amber-500/10" },

@@ -411,8 +411,8 @@ export default function PublicBooking() {
               {/* Step 4: Confirmation */}
               {step === 4 && bookingResult && (
                 <motion.div key="s4" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center py-6 space-y-4">
-                  <div className="h-16 w-16 rounded-full bg-[hsl(var(--success))]/10 flex items-center justify-center mx-auto">
-                    <Check className="h-8 w-8 text-[hsl(var(--success))]" />
+                  <div className="h-16 w-16 rounded-full bg-[hsl(var(--primary))]/10 flex items-center justify-center mx-auto">
+                    <Check className="h-8 w-8 text-[hsl(var(--primary))]" />
                   </div>
                   <div>
                     <h2 className="text-lg font-bold">Booking Requested!</h2>

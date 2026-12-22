@@ -62,7 +62,7 @@ export default function InstantConnectPanel({ professional, onClose }: Props) {
 
         {/* Header */}
         <div className="px-4 pt-2 pb-3 flex items-start gap-3">
-          <Avatar className="h-14 w-14 ring-2 ring-offset-2 ring-offset-background ring-success/50 shrink-0">
+          <Avatar className="h-14 w-14 ring-2 ring-offset-2 ring-offset-background ring-primary/50 shrink-0">
             <AvatarImage src={pro.avatar_url ?? undefined} />
             <AvatarFallback className="text-sm font-bold bg-muted">{initials}</AvatarFallback>
           </Avatar>
@@ -70,7 +70,7 @@ export default function InstantConnectPanel({ professional, onClose }: Props) {
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-base truncate">{pro.name}</h3>
               {pro.status === "available" && (
-                <span className="h-2.5 w-2.5 rounded-full bg-success animate-pulse shrink-0" />
+                <span className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse shrink-0" />
               )}
               {pro.status === "recent" && (
                 <span className="h-2.5 w-2.5 rounded-full bg-warning shrink-0" />
@@ -94,7 +94,7 @@ export default function InstantConnectPanel({ professional, onClose }: Props) {
         {/* Trust badges */}
         <div className="px-4 pb-3 flex flex-wrap gap-1.5">
           {pro.status === "available" && (
-            <Badge className="bg-success/10 text-success border-success/20 gap-1 text-xs">
+            <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 text-xs">
               <Radio className="h-3 w-3" /> Available Now
             </Badge>
           )}
@@ -179,7 +179,7 @@ export default function InstantConnectPanel({ professional, onClose }: Props) {
                 asChild
               >
                 <Link to={`/${pro.handle}?action=call`}>
-                  <Phone className="h-4.5 w-4.5 text-success" />
+                  <Phone className="h-4.5 w-4.5 text-primary" />
                   <div className="text-left">
                     <span className="block font-semibold">Call Now</span>
                     <span className="block text-[10px] text-muted-foreground">Connect directly by phone</span>
