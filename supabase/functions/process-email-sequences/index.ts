@@ -1,3 +1,4 @@
+import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { tierAtLeast } from "../_shared/planTiers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -160,6 +161,7 @@ serve(async (req) => {
       const { error: sendErr } = await supabase.functions.invoke("send-email", {
         body: {
           to: profile.email,
+          reply_to: BUSINESS_CONTACT_EMAIL,
           subject: resolvedSubject,
           html,
           email_type: "sequence",

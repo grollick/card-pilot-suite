@@ -6,6 +6,7 @@ import BlogLayout from "@/modules/blog/components/BlogLayout";
 import FounderBlock from "@/modules/landing/components/FounderBlock";
 import SectorPhotoGallery from "@/modules/landing/components/SectorPhotoGallery";
 import { FOUNDER } from "@/modules/landing/data/founder";
+import { BUSINESS_CONTACT_EMAIL, BUSINESS_CONTACT_MAILTO } from "@/lib/contact";
 import { SITE_ORIGIN, organizationSchema, schemaText } from "@/lib/siteSchema";
 
 export default function AboutPage() {
@@ -42,8 +43,8 @@ export default function AboutPage() {
             Questions, problems or ideas? Email us and a real person will answer.
             {FOUNDER.company ? ` guzzl.pro is run by ${FOUNDER.company}, the name you will see on a PayPal receipt.` : ""}
           </p>
-          <a href="mailto:hello@guzzl.pro" className="inline-flex items-center gap-2 min-h-11 text-sm font-medium text-primary hover:underline">
-            <Mail className="h-4 w-4" /> hello@guzzl.pro
+          <a href={BUSINESS_CONTACT_MAILTO} className="inline-flex items-center gap-2 min-h-11 text-sm font-medium text-primary hover:underline">
+            <Mail className="h-4 w-4" /> {BUSINESS_CONTACT_EMAIL}
           </a>
         </section>
 

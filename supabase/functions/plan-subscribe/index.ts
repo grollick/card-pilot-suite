@@ -5,6 +5,7 @@ import { getUserId } from "../_shared/auth.ts";
 import { getPaypalProduct, paypalConfirms, recordRefusal, RECORD_ERRORS, type PaypalProductConfig } from "../_shared/paypalPlans.ts";
 import { tierName } from "../_shared/planTiers.ts";
 import { trackSubscriptionStarted } from "../_shared/heycatchAnalytics.ts";
+import { ADMIN_ALERT_FALLBACK_TO_ACCOUNT_EMAIL, adminAlertRecipients } from "../_shared/adminAlerts.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const json = (status: number, body: unknown) =>
@@ -48,10 +49,12 @@ async function notifyAdmins(db: SupabaseClient, row: Record<string, any>, cfg: P
   const { data: roles } = await db.from("user_roles").select("user_id").in("role", ["admin", "founder"]);
   const ids = [...new Set((roles ?? []).map((r) => r.user_id))];
   const who = await userEmail(db, row.user_id);
-  for (const id of ids) {
-    const admin = await userEmail(db, id);
-    if (!admin.email) continue;
-    await sendEmail(db, "plan-subscription-admin", admin.email, `plan-sub-admin-${row.id}-${id}`, {
+  const accounts: { id: string; email: string | null }[] = [];
+  if (ADMIN_ALERT_FALLBACK_TO_ACCOUNT_EMAIL) {
+    for (const id of ids) accounts.push({ id, email: (await userEmail(db, id)).email });
+  }
+  for (const to of adminAlertRecipients(accounts)) {
+    await sendEmail(db, "plan-subscription-admin", to.email, `plan-sub-admin-${row.id}-${to.keyPart}`, {
       accountName: who.name, accountEmail: who.email, planName: tierName(cfg.planKey),
       price: `$${cfg.priceUsd}`, subscriptionId: row.paypal_subscription_id, status: row.status,
     });

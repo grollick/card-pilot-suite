@@ -1,3 +1,4 @@
+import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { tierAtLeast } from "../_shared/planTiers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -364,6 +365,7 @@ serve(async (req) => {
           await supabase.functions.invoke("send-email", {
             body: {
               to: match.email,
+              reply_to: BUSINESS_CONTACT_EMAIL,
               subject: `⚡ New lead matched: ${firstName} needs ${safeService || "your help"}`,
               html: `
                 <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:600px;margin:0 auto;color:#1a1a1a">

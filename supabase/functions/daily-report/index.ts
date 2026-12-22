@@ -1,3 +1,4 @@
+import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { isServiceCall, unauthorized } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -171,6 +172,7 @@ serve(async (req) => {
         await supabase.functions.invoke("send-email", {
           body: {
             to: user.email,
+            reply_to: BUSINESS_CONTACT_EMAIL,
             subject: `☀️ Good morning, ${firstName}! ${tLeads > 0 ? `${tLeads} lead${tLeads > 1 ? "s" : ""} waiting` : (todayBookings ?? 0) > 0 ? `${todayBookings} booking${(todayBookings ?? 0) > 1 ? "s" : ""} today` : "Your daily update"}`,
             html: `
               <div style="font-family:'DM Sans',sans-serif;max-width:520px;margin:0 auto;padding:32px 24px;background:#ffffff;">

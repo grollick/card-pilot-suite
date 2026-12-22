@@ -1,3 +1,4 @@
+import { BUSINESS_CONTACT_EMAIL } from "@/lib/contact";
 import { FOUNDER } from "@/modules/landing/data/founder";
 
 export const SITE_ORIGIN = "https://guzzl.pro";
@@ -17,7 +18,7 @@ export function organizationSchema() {
     name: "guzzl.pro",
     url: `${SITE_ORIGIN}/`,
     description: SITE_DESCRIPTION,
-    email: "hello@guzzl.pro",
+    email: BUSINESS_CONTACT_EMAIL,
     ...(FOUNDER.name
       ? {
           founder: {

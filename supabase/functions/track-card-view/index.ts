@@ -1,3 +1,4 @@
+import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicIp } from "./ip.ts";
@@ -244,6 +245,7 @@ async function sendViewNotification(
     body: JSON.stringify({
       from: "guzzl.pro <onboarding@resend.dev>",
       to: [profile.email],
+      reply_to: BUSINESS_CONTACT_EMAIL,
       subject,
       html: `
         <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#ffffff;">

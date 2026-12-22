@@ -1,3 +1,4 @@
+import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -85,6 +86,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               from: "guzzl.pro <noreply@guzzl-pro.app>",
               to: [recipientEmail],
+              reply_to: BUSINESS_CONTACT_EMAIL,
               subject: `${firstName}, your card is ready — now let's get your first lead! 🚀`,
               html: `
                 <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">

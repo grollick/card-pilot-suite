@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import { Button } from "@/components/ui/button";
 import BlogNavLink from "@/modules/blog/components/BlogNavLink";
+import { BUSINESS_CONTACT_EMAIL, BUSINESS_CONTACT_MAILTO } from "@/lib/contact";
 import PageSocialLinks from "@/modules/landing/components/PageSocialLinks";
 
 type FooterLink = { label: string; to?: string; href?: string };
@@ -14,7 +15,7 @@ const PRODUCT: FooterLink[] = [
 const CUSTOMERS: FooterLink[] = [{ label: "Find a Pro", to: "/discover" }];
 const COMPANY: FooterLink[] = [
   { label: "About", to: "/about" },
-  { label: "Contact", href: "mailto:hello@guzzl.pro" },
+  { label: "Contact", href: BUSINESS_CONTACT_MAILTO },
   { label: "Privacy", to: "/privacy" },
   { label: "Terms", to: "/terms" },
 ];
@@ -55,8 +56,8 @@ export default function FooterSection() {
               Saves you time. Makes you money. Or we're not doing our job.
             </p>
             <div className="mt-1 md:mt-2 flex flex-wrap items-center gap-x-5 md:flex-col md:items-start">
-              <a href="mailto:hello@guzzl.pro" className="inline-flex items-center min-h-11 text-sm font-medium text-primary hover:underline">
-                hello@guzzl.pro
+              <a href={BUSINESS_CONTACT_MAILTO} className="inline-flex items-center min-h-11 text-sm font-medium text-primary hover:underline">
+                {BUSINESS_CONTACT_EMAIL}
               </a>
               <PageSocialLinks />
             </div>

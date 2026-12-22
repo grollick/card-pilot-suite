@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
 import FooterSection from "@/modules/landing/components/FooterSection";
+import { BUSINESS_CONTACT_EMAIL } from "@/lib/contact";
 
 const PRIVACY_POLICY = `
 ## 1. Introduction
@@ -89,7 +90,7 @@ Depending on your jurisdiction, you may have the right to:
 - Data portability (receive your data in a structured format)
 - Withdraw consent at any time
 
-To exercise these rights, contact us at privacy@guzzl.pro.
+To exercise these rights, contact us at ${BUSINESS_CONTACT_EMAIL}.
 
 ## 9. Children's Privacy
 
@@ -107,7 +108,7 @@ We may update this Privacy Policy from time to time. We will notify you of any m
 
 If you have questions about this Privacy Policy, please contact us at:
 
-**Email:** privacy@guzzl.pro
+**Email:** ${BUSINESS_CONTACT_EMAIL}
 **Platform:** guzzl.pro
 `;
 
@@ -213,7 +214,7 @@ If any provision of these Terms is found to be unenforceable, the remaining prov
 
 For questions about these Terms, contact us at:
 
-**Email:** support@guzzl.pro
+**Email:** ${BUSINESS_CONTACT_EMAIL}
 **Platform:** guzzl.pro
 `;
 

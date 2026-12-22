@@ -1,5 +1,21 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { sendTemplateEmail } from './send-email.ts'
+import { BUSINESS_CONTACT_EMAIL } from '../contact.ts'
+
+/**
+ * Emails guzzl.pro itself writes (account, plan and activity notices). Replies go to the
+ * business mailbox. Emails a pro sends to their own customer are not listed and keep their own reply rules.
+ */
+export const SYSTEM_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
+  'welcome',
+  'platform-invite',
+  'plan-activated',
+  'plan-subscription-admin',
+  'new-lead',
+  'lead-reminder',
+  'estimate-response',
+  'invoice-payment-reported',
+])
 
 export type ManagedEmailOutcome =
   | { status: 'sent' | 'suppressed' }
@@ -38,6 +54,7 @@ export async function sendManagedTemplateEmail(
     const result = await sendTemplateEmail(templateName, recipientEmail, {
       idempotencyKey,
       templateData,
+      replyTo: SYSTEM_REPLY_TEMPLATES.has(templateName) ? BUSINESS_CONTACT_EMAIL : undefined,
     })
     if (result.sent) {
       await recordOutcome(client, {
