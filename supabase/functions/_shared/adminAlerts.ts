@@ -2,10 +2,10 @@ import { BUSINESS_CONTACT_EMAIL } from "./contact.ts";
 
 /**
  * Owner and admin alerts always go to the business mailbox.
- * While this is true, each admin account's own email also gets a copy.
- * Set it to false to stop the copies once the business mailbox is confirmed.
+ * The business mailbox is confirmed, so admin accounts no longer get a copy.
+ * Set this back to true to send each admin account's own email a copy again.
  */
-export const ADMIN_ALERT_FALLBACK_TO_ACCOUNT_EMAIL = true;
+export const ADMIN_ALERT_FALLBACK_TO_ACCOUNT_EMAIL = false;
 
 export interface AdminAlertRecipient {
   email: string;
