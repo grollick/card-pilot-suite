@@ -176,6 +176,13 @@
       "when": 1797879468390,
       "tag": "0024_role_checks_always_answer_yes_or_no",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797897850799,
+      "tag": "0025_business_reviews_need_owner_approval",
+      "breakpoints": true
     }
   ]
 }

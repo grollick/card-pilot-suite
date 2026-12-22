@@ -33,14 +33,13 @@ export function ReviewForm({ businessId, bookingId, onSubmitted }: ReviewFormPro
         reviewer_name: reviewerName.trim(),
         rating,
         review_text: reviewText.trim() || null,
-        is_approved: true,
         source: "marketplace",
       });
 
       if (error) throw error;
 
       setSubmitted(true);
-      toast.success("Review submitted! Thank you.");
+      toast.success("Review sent. Thank you.");
       onSubmitted?.();
     } catch (err) {
       toast.error("Failed to submit review. Please try again.");
@@ -54,7 +53,7 @@ export function ReviewForm({ businessId, bookingId, onSubmitted }: ReviewFormPro
       <div className="rounded-xl border border-border bg-card p-6 text-center">
         <ThumbsUp className="h-8 w-8 text-primary mx-auto mb-2" />
         <p className="text-foreground font-medium mb-1">Thank you for your review!</p>
-        <p className="text-sm text-muted-foreground">Your feedback helps other customers find great service.</p>
+        <p className="text-sm text-muted-foreground">It will show on the page once the business has approved it.</p>
       </div>
     );
   }
