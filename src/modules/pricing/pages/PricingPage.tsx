@@ -15,9 +15,9 @@ import { Button } from "@/components/ui/button";
 import { PLAN_DISPLAY, PLAN_COMPARISON } from "@/modules/billing/config/planDisplay";
 import { Badge } from "@/components/ui/badge";
 import { useFoundersSpotsLeft } from "@/modules/billing/hooks";
-import { FOUNDERS_SPOTS, PAYPAL_PRODUCTS } from "@/lib/paypalPlans";
 import { GUARANTEE_LINE, GUARANTEE_ELIGIBILITY } from "@/lib/leadGuarantee";
 import { SITE_ORIGIN, faqSchema, plansProductSchema, schemaText } from "@/lib/siteSchema";
+import PricingPlanCards from "@/modules/pricing/components/PricingPlanCards";
 import {
   Accordion,
   AccordionContent,
@@ -100,13 +100,16 @@ export default function PricingPage() {
         </nav>
 
         {/* ── HEADER ── */}
-        <section className="pt-20 pb-12 text-center px-6">
+        <section className="pt-16 sm:pt-20 pb-12 text-center px-4 sm:px-6">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">
+            Pricing
+          </p>
           <motion.h1
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground max-w-3xl mx-auto"
+            className="text-display text-3xl sm:text-4xl md:text-5xl text-foreground max-w-3xl mx-auto text-balance"
           >
-            Free to start. Upgrade when you need more room.
+            Our deal with you: more jobs, less paperwork.
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 16 }}
@@ -114,7 +117,7 @@ export default function PricingPage() {
             transition={{ delay: 0.1 }}
             className="mt-4 text-lg text-muted-foreground max-w-xl mx-auto"
           >
-            Create your card today. Pick a paid plan only when you need it.
+            Free to start. Upgrade when you need more room.
           </motion.p>
 
           {/* Trust badges */}
@@ -144,78 +147,18 @@ export default function PricingPage() {
         </section>
 
         {/* ── PRICING CARDS ── */}
-        <section className="px-6 pb-20">
-          <div className="mx-auto max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-start">
-            {PLAN_DISPLAY.map((plan, i) => {
-              const price = plan.price;
-              const isPro = plan.highlighted;
-              return (
-                <motion.div
-                  key={plan.key}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.15 + i * 0.08 }}
-                  className={`relative rounded-2xl border p-6 flex flex-col ${
-                    isPro
-                      ? "border-primary shadow-lg ring-1 ring-primary/20 lg:-my-2 lg:py-8"
-                      : "border-border"
-                  }`}
-                >
-                  {isPro && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                        Most popular
-                      </span>
-                    </div>
-                  )}
-
-                  <h3 className="text-lg font-semibold text-foreground">{plan.name}</h3>
-                  {plan.key === "growth" && spotsLeft > 0 && <Badge variant="secondary" className="mt-2 w-fit">Founders price</Badge>}
-                  <p className="text-sm text-muted-foreground mt-1">{plan.tagline}</p>
-
-                  <div className="mt-5 flex items-baseline gap-1">
-                    <span className={`font-bold tracking-tight text-foreground ${isPro ? 'text-5xl' : 'text-4xl'}`}>
-                      ${plan.key === "growth" && spotsLeft > 0 ? PAYPAL_PRODUCTS.founders.priceUsd : price}
-                    </span>
-                    {plan.key === "growth" && spotsLeft > 0 && <span className="text-lg text-muted-foreground line-through">${price}</span>}
-                    {price > 0 && <span className="text-sm text-muted-foreground">/mo</span>}
-                  </div>
-                  {plan.key === "growth" && spotsLeft > 0 && (
-                    <p className="text-sm text-muted-foreground mt-1">{spotsLeft} of {FOUNDERS_SPOTS} spots left. It stays $29 for as long as you stay subscribed.</p>
-                  )}
-                  {price === 0 && <p className="text-sm text-muted-foreground mt-1">Free forever</p>}
-                  {plan.anchor && <p className="text-sm font-medium text-foreground mt-2">{plan.anchor}</p>}
-                  <Button
-                    className={`mt-6 w-full ${isPro ? "shadow-glow" : ""}`}
-                    variant={isPro ? "default" : "outline"}
-                    size={isPro ? "lg" : "default"}
-                    onClick={() => choosePlan(plan.key)}
-                  >
-                    {plan.key === "free" ? "Start Free" : `Choose ${plan.name}`}
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                  <ul className="mt-6 space-y-3 flex-1">
-                    {plan.features.filter(f => f.value !== false).map((f) => (
-                      <li key={f.key} className="flex items-start gap-2 text-sm">
-                        <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                        <span className="text-foreground">{f.bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </motion.div>
-              );
-            })}
-          </div>
+        <section className="px-4 sm:px-6 pb-14">
+          <PricingPlanCards spotsLeft={spotsLeft} onSelectPlan={choosePlan} mode="pricing" />
         </section>
 
         {/* ── OUR DEAL ── */}
-        <section className="px-6 pb-20">
-          <div className="mx-auto max-w-3xl rounded-2xl border border-primary/15 bg-primary/5 px-6 py-10 sm:px-10 text-center">
-            <h2 className="text-2xl font-bold text-foreground mb-3">
-              Our deal with you: more jobs, less paperwork.
+        <section className="px-4 sm:px-6 pb-20">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-primary/15 bg-primary/5 px-6 py-9 sm:px-10 text-center">
+            <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-2.5 text-balance">
+              If guzzl.pro doesn't save you time or make you money, we haven't done our job.
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              If guzzl.pro isn't saving you time or making you money, it isn't earning its place in your day. So we listen, we build the tools you actually need, and we keep improving them.
+              We listen, we build the tools local pros actually need, and we keep improving them.
             </p>
           </div>
         </section>

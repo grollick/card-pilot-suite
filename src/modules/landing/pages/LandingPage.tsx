@@ -1,10 +1,8 @@
 import { useState, useRef, useMemo } from "react";
 import { Helmet } from "react-helmet-async";
 import { useFoundersSpotsLeft } from "@/modules/billing/hooks";
-import { FOUNDERS_SPOTS, PAYPAL_PRODUCTS } from "@/lib/paypalPlans";
 import { GUARANTEE_LINE, GUARANTEE_ELIGIBILITY } from "@/lib/leadGuarantee";
 import { SITE_ORIGIN, SITE_TITLE, organizationSchema, schemaText } from "@/lib/siteSchema";
-import { PLAN_DISPLAY } from "@/modules/billing/config/planDisplay";
 import { Badge } from "@/components/ui/badge";
 import { Link, useSearchParams } from "react-router-dom";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
@@ -54,6 +52,8 @@ import { DEMO_CARDS } from "@/lib/demoCards";
 import InteractiveCardShowcase from "@/components/InteractiveCardShowcase";
 import DemoCardsSection from "@/modules/landing/components/DemoCardsSection";
 import SectorPhotoGallery from "@/modules/landing/components/SectorPhotoGallery";
+import HowItWorksSteps from "@/modules/landing/components/HowItWorksSteps";
+import PricingPlanCards from "@/modules/pricing/components/PricingPlanCards";
 
 /* ── animations ── */
 const fade = {
@@ -98,15 +98,6 @@ const features = [
   { icon: Bot, title: "Follow up without thinking about it", desc: "Follow-up emails go out for you, so old quotes turn into jobs and past customers call you back.", tag: "Follow-up", gradient: "from-blue-500/10 to-indigo-500/10" },
   { icon: Megaphone, title: "Get the word out locally", desc: "Write a post about a finished job in a minute and share it, so people nearby think of you first.", tag: "Local", gradient: "from-orange-500/10 to-amber-500/10" },
 ];
-
-const steps = [
-  { num: "1", icon: Smartphone, title: "Create Your Card", desc: "Build a professional digital card with your services, portfolio, and booking link in under 2 minutes." },
-  { num: "2", icon: Globe, title: "Get Discovered Locally", desc: "Share your card via QR code, NFC, text, or social media — customers find you everywhere." },
-  { num: "3", icon: TrendingUp, title: "Turn Visitors Into Customers", desc: "Capture leads, book jobs, send estimates, and grow your revenue — automatically." },
-];
-
-
-
 
 const TRUST_ITEMS = [
   "Contractors", "Plumbers", "Electricians", "Landscapers", "Painters", "Roofers",
@@ -313,6 +304,11 @@ export default function LandingPage() {
 
       <div className="glow-line" />
 
+      {/* ─── 1.5 HOW IT WORKS ─── */}
+      <HowItWorksSteps />
+
+      <div className="glow-line" />
+
       {/* ─── 2. PROBLEM / SOLUTION ─── */}
       <section className="py-20 md:py-28 relative">
         <div className="absolute inset-0 -z-10 gradient-mesh" />
@@ -396,37 +392,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── 4. HOW IT WORKS ─── */}
-      <section id="how-it-works" className="py-20 md:py-28 relative">
-        <div className="absolute inset-0 -z-10 gradient-mesh" />
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={0} className="text-center mb-16">
-            <p className="text-sm font-semibold text-primary mb-3 uppercase tracking-wider">How it works</p>
-            <h2 className="text-display text-3xl md:text-4xl lg:text-5xl">Three steps to more customers</h2>
-          </motion.div>
-          <div className="relative">
-            {/* Connecting line */}
-            <div className="hidden lg:block absolute top-[52px] left-[16%] right-[16%] h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-            <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-              {steps.map((s) => (
-                <motion.div key={s.title} variants={scaleIn} className="text-center">
-                  <div className="relative inline-block mb-5">
-                    <div className="h-[68px] w-[68px] rounded-2xl bg-card border border-border shadow-card flex items-center justify-center group-hover:shadow-elevated transition-all">
-                      <s.icon className="h-7 w-7 text-primary" />
-                    </div>
-                    <div className="absolute -top-3 -left-3 h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shadow-glow z-10">
-                      {s.num}
-                    </div>
-                  </div>
-                  <h3 className="font-bold text-foreground mb-2">{s.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-[220px] mx-auto">{s.desc}</p>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
       <div className="glow-line" />
 
       {/* ─── 5. DEMO CARDS ─── */}
@@ -463,9 +428,9 @@ export default function LandingPage() {
 
       {/* ─── 7. PRICING ─── */}
       <section id="pricing" className="py-20 md:py-28">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={0} className="text-center mb-16">
-            <p className="text-sm font-semibold text-primary mb-3 uppercase tracking-wider">Pricing</p>
+            <p className="text-xs font-semibold text-primary mb-3 uppercase tracking-widest">Pricing</p>
             <h2 className="text-display text-3xl md:text-4xl lg:text-5xl mb-4">Simple, transparent pricing</h2>
             <p className="text-muted-foreground max-w-md mx-auto text-lg">Free to start. Upgrade when you need more room.</p>
             <div className="mt-6 max-w-xl mx-auto">
@@ -475,49 +440,7 @@ export default function LandingPage() {
               <p className="text-xs text-muted-foreground mt-2">{GUARANTEE_ELIGIBILITY}</p>
             </div>
           </motion.div>
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={stagger} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
-            {PLAN_DISPLAY.map((p) => (
-              <motion.div
-                key={p.name}
-                variants={scaleIn}
-                className={`rounded-2xl border p-5 flex flex-col transition-all duration-300 ${
-                  p.highlighted
-                    ? "border-primary/40 bg-card shadow-glow-lg relative"
-                    : "border-border bg-card landing-card"
-                }`}
-              >
-                {p.highlighted && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-5 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-glow">
-                    Most popular
-                  </div>
-                )}
-                <div className="mb-6">
-                  <h3 className="text-lg font-bold text-foreground mb-1">{p.name}</h3>
-                  <p className="text-sm text-muted-foreground mb-4">{p.tagline}</p>
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-extrabold text-foreground tracking-tight">${p.key === "growth" && spotsLeft > 0 ? PAYPAL_PRODUCTS.founders.priceUsd : p.price}</span>
-                    {p.key === "growth" && spotsLeft > 0 && <span className="text-lg text-muted-foreground line-through">${p.price}</span>}
-                    <span className="text-sm text-muted-foreground">{p.price === 0 ? "" : "/month"}</span>
-                  </div>
-                  {p.key === "growth" && spotsLeft > 0 && (
-                    <p className="text-xs text-muted-foreground mt-1.5">Founders price. {spotsLeft} of {FOUNDERS_SPOTS} spots left. It stays ${PAYPAL_PRODUCTS.founders.priceUsd} for as long as you stay subscribed.</p>
-                  )}
-                  {p.anchor && <p className="text-xs font-medium text-foreground mt-2">{p.anchor}</p>}
-                </div>
-                <ul className="space-y-3 mb-8 flex-1">
-                  {p.features.filter(f => f.value !== false).map((f) => (
-                    <li key={f.key} className="flex items-start gap-2.5 text-sm text-foreground">
-                      <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                      <span>{f.bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild className={`w-full rounded-xl group ${p.highlighted ? "shadow-glow" : ""}`} variant={p.highlighted ? "default" : "outline"} size="lg">
-                  <Link to={p.key === "free" ? "/onboarding" : "/pricing"}>{p.key === "free" ? "Start Free" : `See ${p.name}`} <ArrowRight className="h-4 w-4 ml-1 group-hover:translate-x-0.5 transition-transform" /></Link>
-                </Button>
-              </motion.div>
-            ))}
-          </motion.div>
+          <PricingPlanCards spotsLeft={spotsLeft} mode="landing" />
           <motion.p initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fade} custom={3} className="text-center text-xs text-muted-foreground mt-8">
             Free plan forever • No credit card required to start
           </motion.p>
