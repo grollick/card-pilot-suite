@@ -1,3 +1,4 @@
+import { boundHtml, extractImgTags, extractOgImages } from "../_shared/htmlImages.ts";
 import { checkAiAccess, aiDeniedResponse } from "../_shared/aiAccess.ts";
 import { fetchPublic, publicHttpUrl } from "../_shared/safeUrl.ts";
 import { cleanPromptText } from "../_shared/auth.ts";
@@ -80,28 +81,22 @@ serve(async (req) => {
       }
 
       const scrapeData = await scrapeResponse.json();
-      const html = scrapeData.data?.html || scrapeData.html || "";
+      const html = boundHtml(scrapeData.data?.html || scrapeData.html || "");
       const pageTitle = scrapeData.data?.metadata?.title || scrapeData.metadata?.title || "";
 
-      const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*(?:alt=["']([^"']*)["'])?[^>]*>/gi;
-      const ogRegex = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/gi;
-      
       const images: { url: string; alt: string; width?: number }[] = [];
       const seen = new Set<string>();
 
-      let ogMatch;
-      while ((ogMatch = ogRegex.exec(html)) !== null) {
-        const imgUrl = ogMatch[1];
+      for (const imgUrl of extractOgImages(html)) {
         if (!seen.has(imgUrl)) {
           seen.add(imgUrl);
           images.push({ url: imgUrl, alt: "Featured image" });
         }
       }
 
-      let match;
-      while ((match = imgRegex.exec(html)) !== null) {
-        const imgUrl = match[1];
-        const alt = match[2] || "";
+      for (const imgTag of extractImgTags(html)) {
+        const imgUrl = imgTag.url;
+        const alt = imgTag.alt;
 
         if (
           seen.has(imgUrl) ||
@@ -118,15 +113,14 @@ serve(async (req) => {
           continue;
         }
 
-        const widthMatch = match[0].match(/width=["']?(\d+)/);
-        const width = widthMatch ? parseInt(widthMatch[1]) : undefined;
+        const width = imgTag.width;
         if (width && width < 100) continue;
 
         seen.add(imgUrl);
         images.push({ url: imgUrl, alt, width });
       }
 
-      const bgRegex = /background(?:-image)?:\s*url\(["']?([^"')]+)["']?\)/gi;
+      const bgRegex = /background(?:-image)?:\s{0,20}url\(["']?([^"')]{1,2000})["']?\)/gi;
       let bgMatch;
       while ((bgMatch = bgRegex.exec(html)) !== null) {
         const imgUrl = bgMatch[1];

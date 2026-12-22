@@ -13,7 +13,7 @@ const json = (status: number, body: unknown, cache = "no-store") =>
 
 const Input = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
-  z.object({ action: z.literal("get"), slug: z.string().trim().min(1).max(200) }),
+  z.object({ action: z.literal("get"), slug: z.string().trim().min(1).max(200).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/, "Unknown article") }),
 ]);
 
 Deno.serve(async (req) => {

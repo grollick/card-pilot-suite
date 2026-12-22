@@ -278,7 +278,7 @@ export function useSendCampaign() {
           }).eq("id", recipient.id);
           sent++;
         } catch (err) {
-          console.error(`Failed to send to ${lead.email}:`, err);
+          console.error("Failed to send a campaign email:", err instanceof Error ? err.message : "unknown error");
           await supabase.from("campaign_emails").update({ status: "failed" }).eq("id", recipient.id);
           failed++;
         }

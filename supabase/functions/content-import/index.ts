@@ -1,3 +1,4 @@
+import { boundHtml, extractImgTags, extractOgImages } from "../_shared/htmlImages.ts";
 import { checkAiAccess, aiDeniedResponse } from "../_shared/aiAccess.ts";
 import { publicHttpUrl } from "../_shared/safeUrl.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -111,28 +112,24 @@ serve(async (req) => {
     }
 
     const scrapeData = await scrapeResponse.json();
-    const html = scrapeData.data?.html || scrapeData.html || "";
+    const html = boundHtml(scrapeData.data?.html || scrapeData.html || "");
     const markdown = scrapeData.data?.markdown || scrapeData.markdown || "";
     const metadata = scrapeData.data?.metadata || scrapeData.metadata || {};
 
     // ── Extract images from HTML ──
-    const imgRegex = /<img[^>]+src=["']([^"']+)["'][^>]*(?:alt=["']([^"']*)["'])?[^>]*>/gi;
-    const ogImgRegex = /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/gi;
     const images: { url: string; alt: string }[] = [];
     const seen = new Set<string>();
 
     // OG images first (higher quality)
-    let ogMatch;
-    while ((ogMatch = ogImgRegex.exec(html)) !== null) {
-      if (!seen.has(ogMatch[1])) {
-        seen.add(ogMatch[1]);
-        images.push({ url: ogMatch[1], alt: "Featured" });
+    for (const ogUrl of extractOgImages(html)) {
+      if (!seen.has(ogUrl)) {
+        seen.add(ogUrl);
+        images.push({ url: ogUrl, alt: "Featured" });
       }
     }
 
-    let imgMatch;
-    while ((imgMatch = imgRegex.exec(html)) !== null) {
-      const imgUrl = imgMatch[1];
+    for (const imgTag of extractImgTags(html)) {
+      const imgUrl = imgTag.url;
       if (
         seen.has(imgUrl) ||
         imgUrl.includes("data:image/svg") ||
@@ -144,12 +141,11 @@ serve(async (req) => {
         imgUrl.endsWith(".ico")
       ) continue;
 
-      const widthMatch = imgMatch[0].match(/width=["']?(\d+)/);
-      const width = widthMatch ? parseInt(widthMatch[1]) : undefined;
+      const width = imgTag.width;
       if (width && width < 80) continue;
 
       seen.add(imgUrl);
-      images.push({ url: imgUrl, alt: imgMatch[2] || "" });
+      images.push({ url: imgUrl, alt: imgTag.alt });
     }
 
     // Resolve relative URLs

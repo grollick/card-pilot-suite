@@ -113,7 +113,6 @@ export default function ScanBusinessCard() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       const extracted = data?.contact;
-      console.log("[Scanner] OCR complete, raw extracted:", extracted);
       if (!extracted || typeof extracted !== "object" || !extracted.name) {
         throw new Error("Could not read this card. Try a clearer photo.");
       }
@@ -164,7 +163,7 @@ export default function ScanBusinessCard() {
   // Save Contact
   const handleSaveContact = useCallback(async () => {
     if (!contact?.name?.trim() || saving) return;
-    console.log("[Scanner] save action triggered for:", contact.name);
+    console.log("[Scanner] save action triggered");
     setSaving(true);
     setSaveError(null);
     setStep("saving");

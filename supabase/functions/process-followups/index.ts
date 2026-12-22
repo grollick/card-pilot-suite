@@ -123,6 +123,9 @@ serve(async (req) => {
           "{{step_number}}": String(followup.step_number || 1),
         };
 
+        // The template is plain text written by the pro: escape it so no markup reaches the customer's inbox.
+        body = escapeHtml(body);
+
         for (const [key, value] of Object.entries(variables)) {
           subject = subject.replaceAll(key, String(value).replace(/[\r\n]/g, " "));
           // Values come from customers and public forms: always escaped before they enter the HTML body.

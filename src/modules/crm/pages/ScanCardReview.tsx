@@ -65,7 +65,6 @@ export default function ScanCardReview() {
         navigate("/app/scan-card", { replace: true });
         return;
       }
-      console.log("[scan-review] draft restored", draft.contact);
       setContact(draft.contact);
       setContactType(draft.contactType ?? "lead");
       setImagePreview(draft.imagePreview ?? null);
@@ -156,8 +155,6 @@ export default function ScanCardReview() {
           ocr_source: "scan-business-card",
         },
       };
-
-      console.log("[scan-review] save payload", payload);
 
       const { data: newLead, error } = await supabase
         .from("leads")

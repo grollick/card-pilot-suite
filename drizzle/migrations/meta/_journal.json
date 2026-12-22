@@ -204,6 +204,13 @@
       "when": 1797957853330,
       "tag": "0028_customer_waitlist_tighten_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797983852980,
+      "tag": "0029_booking_client_guard_org_owner_guard_demo_fn_grants",
+      "breakpoints": true
     }
   ]
 }
