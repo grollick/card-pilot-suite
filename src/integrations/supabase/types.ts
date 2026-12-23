@@ -5339,6 +5339,7 @@ export type Database = {
           created_at: string
           custom_fields_json: NonNullable<Json>
           email: string | null
+          from_customer: boolean | null
           id: string
           last_activity_at: string | null
           lead_score: number
@@ -5367,6 +5368,7 @@ export type Database = {
           created_at?: string
           custom_fields_json?: NonNullable<Json>
           email?: string | null
+          from_customer?: boolean | null
           id?: string
           last_activity_at?: string | null
           lead_score?: number
@@ -5394,6 +5396,7 @@ export type Database = {
           created_at?: string
           custom_fields_json?: NonNullable<Json>
           email?: string | null
+          from_customer?: boolean | null
           id?: string
           last_activity_at?: string | null
           lead_score?: number
@@ -8737,6 +8740,10 @@ export type Database = {
           p_workspace_id: string
         }
         Returns: Json
+      }
+      customer_lead_count: {
+        Args: { p_bookings_only?: boolean; p_user_id: string }
+        Returns: number
       }
       expire_beta_access: { Args: Record<PropertyKey, never>; Returns: number }
       find_user_for_org_invite: {

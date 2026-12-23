@@ -218,6 +218,13 @@
       "when": 1797993694460,
       "tag": "0030_email_confirmation_marker_and_listing_rule",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798053260610,
+      "tag": "0031_server_derived_scores_badges_and_campaign_limits",
+      "breakpoints": true
     }
   ]
 }

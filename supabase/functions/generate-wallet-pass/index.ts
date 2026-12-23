@@ -14,7 +14,7 @@ serve(async (req) => {
   try {
     const { handle, platform } = await req.json();
 
-    if (!handle) {
+    if (typeof handle !== "string" || !handle || handle.length > 100) {
       return new Response(JSON.stringify({ error: "Handle is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -28,11 +28,23 @@ serve(async (req) => {
     // Get profile data
     const { data: profile, error: profileErr } = await supabase
       .from("profiles")
-      .select("name, email, phone, company, handle, avatar_url")
+      .select("id, name, company, handle")
       .eq("handle", handle)
       .single();
 
-    if (profileErr || !profile) {
+    // Only a published card has a pass; the owner can still try it on a draft.
+    let allowed = false;
+    if (profile) {
+      const { data: live } = await supabase.from("cards").select("id").eq("user_id", profile.id).eq("status", "published").limit(1);
+      allowed = Boolean(live?.length);
+      if (!allowed) {
+        const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        const { data: caller } = jwt ? await supabase.auth.getUser(jwt) : { data: { user: null } };
+        allowed = caller?.user?.id === profile.id;
+      }
+    }
+
+    if (profileErr || !profile || !allowed) {
       return new Response(JSON.stringify({ error: "Profile not found" }), {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

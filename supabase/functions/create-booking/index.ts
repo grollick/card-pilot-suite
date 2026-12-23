@@ -17,6 +17,18 @@ const StatusSchema = z.object({
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+/** True when the bearer token belongs to a signed-in user rather than the public key. */
+function isUserToken(jwt: string): boolean {
+  try {
+    const part = jwt.split(".")[1];
+    if (!part) return false;
+    const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    return claims?.role === "authenticated" && typeof claims?.sub === "string";
+  } catch {
+    return false;
+  }
+}
+
 // Run email work after the response is sent; a failed email never fails the booking or lead.
 function runInBackground(tasks: Array<() => Promise<unknown>>) {
   const work = Promise.allSettled(tasks.map((t) => t())).then((results) => {
@@ -107,12 +119,23 @@ serve(async (req) => {
       });
       // Example cards never take a lead.
       if (owner.is_demo) return json({ error: EXAMPLE_CARD_MESSAGE, code: EXAMPLE_CARD_CODE }, 403);
+      // Who is asking: only a signed-in user's token is checked, never the public key.
+      const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      const { data: caller } = isUserToken(jwt) ? await client.auth.getUser(jwt) : { data: { user: null } };
+      const callerIsOwner = caller?.user?.id === owner.id;
+      // Only a published card takes messages from the public; the owner can still add their own contacts.
+      if (!callerIsOwner) {
+        const { data: live } = await client.from("cards").select("id").eq("user_id", owner.id).eq("status", "published").limit(1);
+        if (!live?.length) return json({ error: "Card not found" }, 404);
+      }
+      // A pro filling in their own form is saved, but never counts as a customer contact.
+      const metaJson = callerIsOwner && !isByHandSource(input.source)
+        ? { ...input.metaJson, self_submitted: true }
+        : Object.fromEntries(Object.entries(input.metaJson).filter(([k]) => k !== "self_submitted"));
       // Free cap: only a contact the signed-in owner adds by hand (card scan) is limited.
       // A lead from a customer is always saved, whatever the plan or the count.
       if (isByHandSource(input.source)) {
-        const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-        const { data: caller } = jwt ? await client.auth.getUser(jwt) : { data: { user: null } };
-        if (caller?.user?.id === owner.id) {
+        if (callerIsOwner) {
           const [{ data: plan }, { count }, byEmail, byPhone] = await Promise.all([
             client.rpc("get_effective_plan", { p_user_id: owner.id }),
             client.from("leads").select("id", { count: "exact", head: true }).eq("user_id", owner.id),
@@ -128,7 +151,7 @@ serve(async (req) => {
       const { data: result, error } = await client.rpc("capture_lead", {
         p_owner_id: owner.id, p_name: input.name, p_email: input.email || null, p_phone: input.phone || null,
         p_source: input.source, p_activity_type: input.activityType, p_activity_title: input.activityTitle,
-        p_activity_description: input.activityDescription || null, p_meta_json: input.metaJson, p_handle: owner.handle,
+        p_activity_description: input.activityDescription || null, p_meta_json: metaJson, p_handle: owner.handle,
       });
       if (error || !result?.lead_id) return new Response(JSON.stringify({ error: "We couldn't save your message. Please try again." }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
