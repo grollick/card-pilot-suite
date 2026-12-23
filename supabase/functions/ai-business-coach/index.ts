@@ -52,7 +52,7 @@ serve(async (req) => {
       supabase.from("bookings").select("*", { count: "exact", head: true }).eq("user_id", user.id).gte("created_at", thirtyDaysAgo),
       supabase.from("analytics_events").select("event_type, meta_json, created_at").eq("user_id", user.id).gte("created_at", sevenDaysAgo).limit(200),
       supabase.from("leads").select("id, name, last_activity_at").eq("user_id", user.id).eq("status", "open").lt("last_activity_at", sevenDaysAgo).limit(10),
-      supabase.from("profiles").select("name, company, profession, created_at").eq("id", user.id).single(),
+      supabase.from("profiles").select("name, company, professions(name), created_at").eq("id", user.id).single(),
       supabase.from("estimates").select("id, status, total, created_at").eq("user_id", user.id).gte("created_at", thirtyDaysAgo).limit(20),
       supabase.from("tasks").select("id, title, due_date, status").eq("user_id", user.id).eq("status", "open").limit(10),
       supabase.from("reviews").select("id, rating, created_at").eq("user_id", user.id).gte("created_at", thirtyDaysAgo).limit(20),
@@ -89,7 +89,7 @@ serve(async (req) => {
     const contextStr = `
 Day: ${dayOfWeek}
 Business: ${profile?.company || profile?.name || "Unknown"}
-Profession: ${profile?.profession || "Not specified"}
+Profession: ${profile?.professions?.name || "Not specified"}
 Days on platform: ${daysSinceSignup}
 Card published: ${hasPublishedCard}
 

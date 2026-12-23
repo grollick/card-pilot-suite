@@ -66,11 +66,11 @@ Deno.serve(async (req) => {
     // ── Stage 3: Signups (profiles created in period)
     let signupsQuery = sc
       .from("profiles")
-      .select("id, name, email, profession, city, created_at, onboarding_completed, handle")
+      .select(`id, name, email, professions${profession ? "!inner" : ""}(name), city, created_at, onboarding_completed, handle`)
       .gte("created_at", since);
     
     if (profession) {
-      signupsQuery = signupsQuery.eq("profession", profession);
+      signupsQuery = signupsQuery.eq("professions.name", profession);
     }
     if (location) {
       signupsQuery = signupsQuery.ilike("city", `%${location}%`);
@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
         label: "Signups",
         count: signupList.length,
         users: signupList.slice(0, 20).map((p: any) => ({
-          id: p.id, name: p.name || p.email, email: p.email, profession: p.profession, created_at: p.created_at,
+          id: p.id, name: p.name || p.email, email: p.email, profession: p.professions?.name ?? null, created_at: p.created_at,
         })),
       },
       {
@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
         label: "Activated",
         count: activated.length,
         users: activated.slice(0, 20).map((p: any) => ({
-          id: p.id, name: p.name || p.email, email: p.email, profession: p.profession, created_at: p.created_at,
+          id: p.id, name: p.name || p.email, email: p.email, profession: p.professions?.name ?? null, created_at: p.created_at,
         })),
       },
       {

@@ -43,7 +43,7 @@ serve(async (req) => {
     // Fetch lead + profile + activities
     const [{ data: lead }, { data: profile }, { data: activities }] = await Promise.all([
       supabase.from("leads").select("*").eq("id", lead_id).eq("user_id", user.id).single(),
-      supabase.from("profiles").select("name, company, profession, phone, email, city").eq("id", user.id).single(),
+      supabase.from("profiles").select("name, company, professions(name), phone, email, city").eq("id", user.id).single(),
       supabase.from("contact_activities").select("activity_type, title, description, occurred_at")
         .eq("lead_id", lead_id).order("occurred_at", { ascending: false }).limit(10),
     ]);
@@ -62,7 +62,7 @@ serve(async (req) => {
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const context = `My business: ${profile?.company || profile?.name || "Unknown"} (${profile?.profession || "service professional"})
+    const context = `My business: ${profile?.company || profile?.name || "Unknown"} (${profile?.professions?.name || "service professional"})
 My city: ${profile?.city || "local area"}
 
 Lead info:

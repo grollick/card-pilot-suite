@@ -1,4 +1,5 @@
 import { tierOf } from "../_shared/planTiers.ts";
+import { resolveGrowthCoachProfile } from "./logic.ts";
 import { sanitizeChatMessages } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -44,13 +45,21 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    const { data: profileData } = await supabase
+    const { data: profileData, error: profileError } = await supabase
       .from("profiles")
-      .select("name, company, bio, city, phone, email, plan, handle, profession")
+      .select("name, company, bio, city, phone, email, plan, handle, professions(name)")
       .eq("id", user.id)
       .single();
 
-    const planKey = profileData?.plan || "starter";
+    const profileAccess = resolveGrowthCoachProfile(profileData, profileError);
+    if (!profileAccess) {
+      console.error("growth-coach profile lookup failed:", profileError?.message ?? "Profile not found");
+      return new Response(JSON.stringify({ error: "Unable to verify your plan. Please try again." }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { planKey, profession } = profileAccess;
     const aiLimits = { free: 5, pro: 50, ultra: 500, agency: -1 };
     const limit = aiLimits[tierOf(planKey)];
 
@@ -171,7 +180,7 @@ serve(async (req) => {
     const contextParts: string[] = [
       `Business: ${profileData?.company || profileData?.name || "Unknown"}`,
       `City: ${profileData?.city || "Not set"}`,
-      `Profession: ${profileData?.profession || "Not set"}`,
+      `Profession: ${profession}`,
       `Plan: ${planKey}`,
       "",
       "── PERFORMANCE (Last 7 days) ──",

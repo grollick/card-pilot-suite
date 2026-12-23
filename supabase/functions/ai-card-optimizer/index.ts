@@ -28,7 +28,7 @@ serve(async (req) => {
     // Fetch card + profile + analytics
     const [{ data: card }, { data: profile }, { count: views }, { count: leads }] = await Promise.all([
       supabase.from("cards").select("sections_json, theme_json, status").eq("user_id", user.id).limit(1).single(),
-      supabase.from("profiles").select("name, company, profession, avatar_url, bio").eq("id", user.id).single(),
+      supabase.from("profiles").select("name, company, professions(name), avatar_url, bio").eq("id", user.id).single(),
       supabase.from("analytics_events").select("*", { count: "exact", head: true })
         .eq("user_id", user.id).eq("event_type", "card_view"),
       supabase.from("leads").select("*", { count: "exact", head: true })
@@ -60,7 +60,7 @@ serve(async (req) => {
     }
 
     const context = `Business: ${profile?.company || profile?.name || "Unknown"}
-Profession: ${profile?.profession || "unknown"}
+Profession: ${profile?.professions?.name || "unknown"}
 Has avatar: ${!!profile?.avatar_url}
 Has bio: ${!!profile?.bio}
 Bio length: ${(profile?.bio || "").length} chars
