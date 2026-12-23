@@ -1,3 +1,4 @@
+import { useEmailConfirmation } from "@/hooks/useEmailConfirmation";
 import { motion } from "framer-motion";
 import { Store, TrendingUp, Users, ArrowRight, Sparkles, MapPin, Eye, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function MarketplaceAwarenessWidget() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { unconfirmed: emailUnconfirmed } = useEmailConfirmation();
 
   const { data: profile } = useQuery({
     queryKey: ["marketplace-awareness-profile", user?.id],
@@ -39,7 +41,7 @@ export default function MarketplaceAwarenessWidget() {
     },
   });
 
-  const isListed = profile?.marketplace_enabled === true;
+  const isListed = profile?.marketplace_enabled === true && !emailUnconfirmed;
   const isOnDuty = duty?.is_on_duty === true;
   const leadsReceived = duty?.leads_received || 0;
   const hasCity = !!(profile as any)?.city;

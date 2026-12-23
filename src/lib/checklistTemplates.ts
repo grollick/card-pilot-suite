@@ -111,7 +111,7 @@ const STEP = {
 // ── Shared milestones ──
 
 const COMMON_MILESTONES: ChecklistMilestone[] = [
-  { key: "card", title: "🎉 Your card is live!", description: "Customers can now find and contact you." },
+  { key: "card", title: "🎉 Your card is live!", description: "Share your link so customers can contact you." },
   { key: "services", title: "✅ Services added!", description: "Customers can see what you offer." },
   { key: "lead", title: "🎉 First lead captured!", description: "Your marketing is working. Keep sharing!" },
   { key: "booking", title: "🎊 First booking!", description: "Your first customer booked through guzzl.pro." },

@@ -137,6 +137,7 @@ serve(async (req) => {
       .not("handle", "is", null)
       .not("name", "is", null)
       .eq("is_demo", false) // demo accounts never receive jobs
+      .not("email_confirmed_at", "is", null) // unconfirmed accounts are not in the marketplace yet
       .eq("marketplace_enabled", true);
 
     // High-quality leads: prefer premium users & fast responders

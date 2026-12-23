@@ -120,6 +120,7 @@ serve(async (req) => {
         .eq("marketplace_enabled", true)
         .eq("available_for_work", true)
         .eq("is_demo", false) // demo accounts never receive jobs
+        .not("email_confirmed_at", "is", null) // unconfirmed accounts are not in the marketplace yet
         .limit(20);
 
       const { data: fallbackProfiles } = await fallbackQuery;
@@ -166,6 +167,7 @@ serve(async (req) => {
       .from("profiles")
       .select("id, name, handle, email, city, service_area, plan, avg_response_minutes, professions(name)")
       .eq("is_demo", false) // demo accounts never receive jobs
+      .not("email_confirmed_at", "is", null) // unconfirmed accounts are not in the marketplace yet
       .in("id", dutyUserIds);
 
     // 5. Get duty services for service matching

@@ -25,6 +25,7 @@ import StepContactDetails from "../components/StepContactDetails";
 import StepSocialLinks from "../components/StepSocialLinks";
 import StepBookingSetup from "../components/StepBookingSetup";
 import StepYoureLive from "../components/StepYoureLive";
+import { useEmailConfirmation } from "@/hooks/useEmailConfirmation";
 import StepActionPrompt from "../components/StepActionPrompt";
 import StepSharing from "../components/StepSharing";
 import StepUpgradePrompt from "../components/StepUpgradePrompt";
@@ -92,6 +93,7 @@ export default function Onboarding() {
   const [searchParams] = useSearchParams();
   const rerun = searchParams.get("rerun") === "true";
   const { user } = useAuth();
+  const { unconfirmed: emailUnconfirmed } = useEmailConfirmation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -629,6 +631,7 @@ export default function Onboarding() {
               <StepYoureLive
                 company={company}
                 cardUrl={cardUrl}
+                emailConfirmed={!emailUnconfirmed}
                 onDashboard={() => navigate("/app")}
                 onNext={() => navigate("/app/duty")}
               />

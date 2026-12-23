@@ -4,6 +4,7 @@ import { analytics } from "@heycatch/sdk";
 import { supabase } from "@/integrations/supabase/client";
 import { tierOf } from "@/lib/planTiers";
 import { useNavigate } from "react-router-dom";
+import { requestConfirmationEmail } from "@/lib/emailConfirmation";
 import {
   assessSignupRisk,
   recordSignupAttempt,
@@ -139,7 +140,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!error && data.user) {
-      if (data.session) completeSignup(data.user);
+      if (data.session) {
+        completeSignup(data.user);
+        // The card comes first; the confirmation email goes to the sign-up address in the background.
+        void requestConfirmationEmail().catch(() => undefined);
+      }
       else storageSet(PENDING_SIGNUP_KEY, data.user.id);
     }
 

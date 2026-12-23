@@ -10,6 +10,7 @@ import UpgradeTriggers from "@/components/UpgradeTriggers";
 import BetaStatusBanner from "@/components/BetaStatusBanner";
 import BetaFeedbackWidget from "@/components/BetaFeedbackWidget";
 import PullToRefresh from "@/components/PullToRefresh";
+import ConfirmEmailBanner from "@/components/ConfirmEmailBanner";
 
 interface DashboardLayoutProps {
   children?: ReactNode;
@@ -24,6 +25,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <TopBar />
           <PullToRefresh>
             <div className="p-4 pb-20 md:p-6 lg:p-8">
+              <ConfirmEmailBanner />
               <BetaStatusBanner />
               {children ?? <Outlet />}
             </div>

@@ -1,3 +1,5 @@
+import { CONFIRM_EMAIL_FINISH_NOTE, CONFIRM_EMAIL_FINISH_TITLE } from "@/lib/emailConfirmation";
+import { useEmailConfirmation } from "@/hooks/useEmailConfirmation";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -25,6 +27,7 @@ interface ChecklistItem {
 export default function FirstLeadAssistant() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { unconfirmed: emailUnconfirmed } = useEmailConfirmation();
   const { data: profile } = useProfile();
   const prevCompletedRef = useRef<Set<string>>(new Set());
   const [celebratingKey, setCelebratingKey] = useState<string | null>(null);
@@ -114,7 +117,9 @@ export default function FirstLeadAssistant() {
 
   // ── Milestone notifications ──
   const milestoneMessages: Record<string, { title: string; description: string }> = {
-    card: { title: "🎉 Your card is live!", description: "Customers can now find and contact you." },
+    card: emailUnconfirmed
+      ? { title: CONFIRM_EMAIL_FINISH_TITLE, description: `${CONFIRM_EMAIL_FINISH_NOTE}.` }
+      : { title: "🎉 Your card is live!", description: "Customers can now find and contact you." },
     services: { title: "✅ Services added!", description: "Customers can see what you offer." },
     lead: { title: "🎉 Congratulations!", description: "Your first lead has arrived." },
     booking: { title: "🎊 First booking!", description: "Your first customer booked through guzzl.pro." },

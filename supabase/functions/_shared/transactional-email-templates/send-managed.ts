@@ -9,6 +9,7 @@ import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from '../contact.ts'
  */
 export const SYSTEM_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
   'welcome',
+  'confirm-email',
   'platform-invite',
   'plan-activated',
   'plan-subscription-admin',
@@ -27,6 +28,8 @@ export const CUSTOMER_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
 
 export interface ManagedEmailOptions {
   customerEmail?: string | null
+  /** Sent without the unsubscribe footer: the recipient needs it to finish something they started. */
+  essential?: boolean
 }
 
 export type ManagedEmailOutcome =
@@ -67,6 +70,7 @@ export async function sendManagedTemplateEmail(
     const result = await sendTemplateEmail(templateName, recipientEmail, {
       idempotencyKey,
       templateData,
+      ...(options.essential ? { essential: true } : {}),
       replyTo: CUSTOMER_REPLY_TEMPLATES.has(templateName)
         ? customerReplyTo(options.customerEmail)
         : SYSTEM_REPLY_TEMPLATES.has(templateName) ? BUSINESS_CONTACT_EMAIL : undefined,

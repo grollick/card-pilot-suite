@@ -61,6 +61,7 @@ import PricingPage from "@/modules/pricing/pages/PricingPage";
 import AuthPage from "@/modules/auth/pages/AuthPage";
 import ForgotPassword from "@/modules/auth/pages/ForgotPassword";
 import ResetPassword from "@/modules/auth/pages/ResetPassword";
+import ConfirmEmailPage from "@/modules/auth/pages/ConfirmEmailPage";
 import NotFound from "@/modules/shared/pages/NotFound";
 
 // ── Onboarding ──
@@ -259,6 +260,7 @@ const App = () => (
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/confirm-email" element={<ConfirmEmailPage />} />
             <Route path="/onboarding" element={
               <ProtectedRoute><LazyRoute><Onboarding /></LazyRoute></ProtectedRoute>
             } />

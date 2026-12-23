@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import ConfirmEmailBanner from "@/components/ConfirmEmailBanner";
+import { useEmailConfirmation } from "@/hooks/useEmailConfirmation";
 
 export interface SendContact { name?: string | null; email?: string | null; phone?: string | null }
 export interface SendResult { url: string; emailQueued: boolean; customerEmail: string | null }
@@ -32,6 +34,7 @@ export default function SendToCustomerDialog({
   const [manualLink, setManualLink] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | "email" | "link" | "sms" | "manual">(null);
   useEffect(() => { if (!open) setManualLink(null); }, [open]);
+  const { unconfirmed } = useEmailConfirmation();
 
   const { data: fetched } = useQuery({
     queryKey: ["send-dialog-contact", leadId],
@@ -122,7 +125,9 @@ export default function SendToCustomerDialog({
           <DialogTitle>Send to customer</DialogTitle>
           {leadId && <DialogDescription>{lead?.name || "Customer"}</DialogDescription>}
         </DialogHeader>
-        {blocked ? (
+        {unconfirmed ? (
+          <ConfirmEmailBanner className="mb-0" note={`You can send this ${noun} once your email is confirmed.`} />
+        ) : blocked ? (
           <p className="text-sm text-muted-foreground">Pick a contact for this {noun} first.</p>
         ) : (
           <div className="space-y-2">

@@ -211,6 +211,13 @@
       "when": 1797983852980,
       "tag": "0029_booking_client_guard_org_owner_guard_demo_fn_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797993694460,
+      "tag": "0030_email_confirmation_marker_and_listing_rule",
+      "breakpoints": true
     }
   ]
 }

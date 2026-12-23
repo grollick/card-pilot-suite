@@ -1,15 +1,18 @@
 import { motion } from "framer-motion";
 import { CheckCircle2, ArrowRight, Radio, Eye, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CONFIRM_EMAIL_FINISH_NOTE, CONFIRM_EMAIL_FINISH_TITLE } from "@/lib/emailConfirmation";
 
 interface Props {
   company: string;
   onNext: () => void;
   onDashboard: () => void;
   cardUrl: string;
+  /** False while the pro still has to confirm their email: the card is shareable but not listed yet. */
+  emailConfirmed?: boolean;
 }
 
-export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }: Props) {
+export default function StepYoureLive({ company, onNext, onDashboard, cardUrl, emailConfirmed = true }: Props) {
   return (
     <motion.div
       key="youre-live"
@@ -69,7 +72,7 @@ export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }:
           transition={{ delay: 0.5 }}
           className="text-2xl font-bold text-foreground"
         >
-          Your card is live! 🎉
+          {emailConfirmed ? "Your card is live! 🎉" : CONFIRM_EMAIL_FINISH_TITLE}
         </motion.h2>
         <motion.p
           initial={{ opacity: 0 }}
@@ -77,9 +80,11 @@ export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }:
           transition={{ delay: 0.7 }}
           className="text-sm text-muted-foreground max-w-xs mx-auto"
         >
-          {company
-            ? `${company} is now visible to customers — you can start receiving leads.`
-            : "You are now visible to customers in your area."}
+          {!emailConfirmed
+            ? CONFIRM_EMAIL_FINISH_NOTE
+            : company
+              ? `${company} is now visible to customers — you can start receiving leads.`
+              : "You are now visible to customers in your area."}
         </motion.p>
       </div>
 
@@ -91,6 +96,7 @@ export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }:
       >
         {/* Quick stats */}
         <div className="flex justify-center gap-4">
+          {emailConfirmed && (
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -100,6 +106,7 @@ export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }:
             <Eye className="h-3.5 w-3.5 text-primary" />
             <span className="text-xs font-medium text-foreground">Discoverable</span>
           </motion.div>
+          )}
           <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -107,7 +114,7 @@ export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }:
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/5 border border-primary/10"
           >
             <Radio className="h-3.5 w-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground">Ready for leads</span>
+            <span className="text-xs font-medium text-foreground">{emailConfirmed ? "Ready for leads" : "Shareable by link"}</span>
           </motion.div>
         </div>
 
@@ -118,7 +125,7 @@ export default function StepYoureLive({ company, onNext, onDashboard, cardUrl }:
               <span className="text-primary mt-0.5">✓</span> Your card is published and shareable
             </li>
             <li className="flex items-start gap-2">
-              <span className="text-primary mt-0.5">✓</span> You can receive estimate requests
+              <span className="text-primary mt-0.5">✓</span> {emailConfirmed ? "You can receive estimate requests" : "Customers with your link can contact and book you"}
             </li>
             <li className="flex items-start gap-2">
               <span className="text-primary mt-0.5">✓</span> You can edit everything anytime

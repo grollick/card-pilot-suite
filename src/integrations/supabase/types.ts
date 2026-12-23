@@ -3084,6 +3084,52 @@ export type Database = {
         }
         Relationships: []
       }
+      email_confirmation_tokens: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          token_hash: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          token_hash: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          token_hash?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_confirmation_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "client_safe_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "email_confirmation_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_send_log: {
         Row: {
           created_at: string
@@ -6161,6 +6207,7 @@ export type Database = {
           current_org_id: string | null
           daily_report_enabled: boolean
           email: string | null
+          email_confirmed_at: string | null
           featured: boolean
           featured_until: string | null
           followup_body: string | null
@@ -6210,6 +6257,7 @@ export type Database = {
           current_org_id?: string | null
           daily_report_enabled?: boolean
           email?: string | null
+          email_confirmed_at?: string | null
           featured?: boolean
           featured_until?: string | null
           followup_body?: string | null
@@ -6258,6 +6306,7 @@ export type Database = {
           current_org_id?: string | null
           daily_report_enabled?: boolean
           email?: string | null
+          email_confirmed_at?: string | null
           featured?: boolean
           featured_until?: string | null
           followup_body?: string | null
@@ -8915,6 +8964,10 @@ export type Database = {
       is_demo_account: { Args: { p_user_id: string }; Returns: boolean }
       is_demo_business: { Args: { p_business_id: string }; Returns: boolean }
       is_demo_handle: { Args: { p_handle: string }; Returns: boolean }
+      is_email_unconfirmed_account: {
+        Args: { p_user_id: string }
+        Returns: boolean
+      }
       is_handle_available: { Args: { p_handle: string }; Returns: boolean }
       is_org_admin: {
         Args: { _org_id: string; _user_id: string }

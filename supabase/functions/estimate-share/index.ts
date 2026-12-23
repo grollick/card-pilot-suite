@@ -6,6 +6,7 @@ import {
   statusAfterSend, statusAfterView, type EstimateStatus,
 } from "./logic.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
+import { EMAIL_UNCONFIRMED_CODE, EMAIL_UNCONFIRMED_MESSAGE, isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -65,6 +66,8 @@ Deno.serve(async (req) => {
       const { data: authData } = token ? await client.auth.getUser(token) : { data: { user: null } };
       const user = authData?.user;
       if (!user) return json({ error: "Please sign in again." }, 401);
+
+      if (await isEmailUnconfirmed(client, user.id)) return json({ error: EMAIL_UNCONFIRMED_MESSAGE, code: EMAIL_UNCONFIRMED_CODE }, 403);
 
       const { estimateId, channel } = parsed.data;
       const { data: est } = await client.from("estimates").select(EST_FIELDS).eq("id", estimateId).maybeSingle();
