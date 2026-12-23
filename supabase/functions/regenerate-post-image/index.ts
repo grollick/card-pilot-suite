@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,7 +79,8 @@ serve(async (req) => {
 
     const profile = profileResult.data as any;
     const business = businessResult.data as any;
-    const avatarUrl = profile?.avatar_url || null;
+    // Only a photo held in this app's own storage is passed on as a reference.
+    const avatarUrl = isOwnImageUrl(profile?.avatar_url) ? profile.avatar_url : null;
 
     const professionName = profile?.professions?.name ?? "service professional";
     const businessName = business?.business_name?.trim() || profile?.company?.trim() || profile?.name?.trim() || professionName;

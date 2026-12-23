@@ -1,0 +1,1 @@
+ALTER POLICY "Users view own portal tokens" ON public.client_portal_tokens USING ((SELECT auth.uid()) = user_id);

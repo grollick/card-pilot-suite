@@ -2,10 +2,11 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { z } from "npm:zod@3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
-  buildCustomerPayload, firstName, formatMoney, respondError, shareUrl,
+  buildCustomerPayload, firstName, isExpiredForCustomer, formatMoney, respondError, shareUrl,
   statusAfterSend, statusAfterView, type EstimateStatus,
 } from "./logic.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
+import { ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE, isAccountSuspended } from "../_shared/accountStatus.ts";
 import { EMAIL_UNCONFIRMED_CODE, EMAIL_UNCONFIRMED_MESSAGE, isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
 
 const json = (data: unknown, status = 200) =>
@@ -67,6 +68,7 @@ Deno.serve(async (req) => {
       const user = authData?.user;
       if (!user) return json({ error: "Please sign in again." }, 401);
 
+      if (await isAccountSuspended(client, user.id)) return json({ error: ACCOUNT_SUSPENDED_MESSAGE, code: ACCOUNT_SUSPENDED_CODE }, 403);
       if (await isEmailUnconfirmed(client, user.id)) return json({ error: EMAIL_UNCONFIRMED_MESSAGE, code: EMAIL_UNCONFIRMED_CODE }, 403);
 
       const { estimateId, channel } = parsed.data;
@@ -129,9 +131,11 @@ Deno.serve(async (req) => {
         await client.from("estimates").update({ status: next, viewed_at: new Date().toISOString() }).eq("id", est.id).eq("status", "sent");
         est.status = next;
       }
+      // An expired estimate only says who it was from and when it ran out; its contents are not loaded.
+      const live = !isExpiredForCustomer(est as any);
       const [{ data: sections }, { data: items }, { data: business }, { data: lead }] = await Promise.all([
-        client.from("estimate_sections").select("id,name,sort_order").eq("estimate_id", est.id),
-        client.from("estimate_line_items").select("section_id,title,description,quantity,unit,line_total,tax_percent,is_optional,sort_order").eq("estimate_id", est.id),
+        live ? client.from("estimate_sections").select("id,name,sort_order").eq("estimate_id", est.id) : Promise.resolve({ data: [] }),
+        live ? client.from("estimate_line_items").select("section_id,title,description,quantity,unit,line_total,tax_percent,is_optional,sort_order").eq("estimate_id", est.id) : Promise.resolve({ data: [] }),
         client.from("profiles").select("company,name,handle,phone,avatar_url").eq("id", est.user_id).single(),
         est.lead_id ? client.from("leads").select("name").eq("id", est.lead_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
@@ -145,6 +149,7 @@ Deno.serve(async (req) => {
       const { token, decision, name, note } = parsed.data;
       const { data: est } = await client.from("estimates").select(EST_FIELDS).eq("share_token", token).maybeSingle();
       if (!est) return json({ error: "This estimate link isn't valid." }, 404);
+      if (await isAccountSuspended(client, est.user_id)) return json({ error: "This estimate is no longer available." }, 409);
       const problem = respondError(est as any, decision, name);
       if (problem) return json({ error: problem }, 409);
 

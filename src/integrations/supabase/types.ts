@@ -6210,6 +6210,7 @@ export type Database = {
           current_org_id: string | null
           daily_report_enabled: boolean
           email: string | null
+          email_changed_at: string | null
           email_confirmed_at: string | null
           featured: boolean
           featured_until: string | null
@@ -6260,6 +6261,7 @@ export type Database = {
           current_org_id?: string | null
           daily_report_enabled?: boolean
           email?: string | null
+          email_changed_at?: string | null
           email_confirmed_at?: string | null
           featured?: boolean
           featured_until?: string | null
@@ -6309,6 +6311,7 @@ export type Database = {
           current_org_id?: string | null
           daily_report_enabled?: boolean
           email?: string | null
+          email_changed_at?: string | null
           email_confirmed_at?: string | null
           featured?: boolean
           featured_until?: string | null
@@ -8721,6 +8724,10 @@ export type Database = {
         Returns: Json
       }
       check_referral_activation: { Args: { p_user_id: string }; Returns: Json }
+      client_confirmed_email: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       create_notification: {
         Args: {
           p_body: string
@@ -8968,6 +8975,7 @@ export type Database = {
         Returns: undefined
       }
       increment_boost_views: { Args: { p_user_id: string }; Returns: undefined }
+      is_account_suspended: { Args: { p_user_id: string }; Returns: boolean }
       is_demo_account: { Args: { p_user_id: string }; Returns: boolean }
       is_demo_business: { Args: { p_business_id: string }; Returns: boolean }
       is_demo_handle: { Args: { p_handle: string }; Returns: boolean }

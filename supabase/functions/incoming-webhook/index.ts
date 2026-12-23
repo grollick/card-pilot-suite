@@ -117,6 +117,16 @@ serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
+        if (service_id) {
+          const { data: ownedService } = await supabase
+            .from("booking_services").select("id").eq("id", service_id).eq("user_id", user_id).maybeSingle();
+          if (!ownedService) {
+            return new Response(JSON.stringify({ error: "Service not found" }), {
+              status: 404,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
         const { data: booking, error } = await supabase
           .from("bookings")
           .insert({

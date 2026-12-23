@@ -118,6 +118,7 @@ export default function PublicEstimatePage() {
           </section>
         )}
 
+        {status !== "expired" && (<>
         <section className="p-5 sm:p-6 border-b border-border space-y-5">
           {est.sections.filter((s) => s.items.length > 0).map((s, si) => (
             <div key={si}>
@@ -148,6 +149,8 @@ export default function PublicEstimatePage() {
           <div className="flex justify-between pt-2 text-lg font-bold text-foreground"><span>Total</span><span className="tabular-nums">{money(est.grand_total)}</span></div>
           {est.deposit && <Row label="Deposit due" value={money(est.deposit)} />}
         </section>
+
+        </>)}
 
         {(est.notes || est.terms_conditions) && (
           <section className="p-5 sm:p-6 border-b border-border space-y-3 text-sm">

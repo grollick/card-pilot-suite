@@ -1,6 +1,7 @@
 import { aiDeniedResponse, checkAiAccess } from "../_shared/aiAccess.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -214,7 +215,9 @@ serve(async (req) => {
     const professionName = profile?.professions?.name ?? "service professional";
     const professionCategory = profile?.professions?.category ?? "general";
     const userName = profile?.name?.trim() ?? "";
-    const avatarUrl = profile?.avatar_url?.trim() ?? "";
+    // Only a photo held in this app's own storage is passed on as a reference.
+    const storedAvatar = profile?.avatar_url?.trim() ?? "";
+    const avatarUrl = isOwnImageUrl(storedAvatar) ? storedAvatar : "";
     const businessName = business?.business_name?.trim() || profile?.company?.trim() || userName || professionName;
     const locationCity = business?.location_city?.trim() || profile?.city?.trim() || "";
     const locationRegion = business?.location_region?.trim() || "";

@@ -54,3 +54,29 @@ describe("line amounts", () => {
     expect(lineAmountBeforeTax(500, 0)).toBe(500);
   });
 });
+
+describe("expired estimate link", () => {
+  const expired = { ...est, status: "viewed", expiry_date: "2026-01-01", job_address: "12 Elm St", scope_of_work: "Paint two rooms", notes: "Call first", terms_conditions: "Net 30" };
+  const out = buildCustomerPayload(expired, [{ id: "s1", name: "Walls" }], items, { company: "Bob Painting", phone: "555-0100" }, "Sarah Lee");
+
+  it("says it expired and who to call", () => {
+    expect(out.status).toBe("expired");
+    expect(out.estimate_number).toBe("EST-1");
+    expect(out.expiry_date).toBe("2026-01-01");
+    expect(out.business.name).toBe("Bob Painting");
+    expect(out.business.phone).toBe("555-0100");
+  });
+  it("leaves out prices, lines, address, scope, notes and terms", () => {
+    expect(out.sections).toEqual([]);
+    expect(out.grand_total).toBe(0);
+    expect(out.subtotal).toBe(0);
+    const text = JSON.stringify(out);
+    for (const k of ["Paint two rooms", "\"title\"", "Walls", "12 Elm St", "Call first", "Net 30", "1130", "1000"]) expect(text).not.toContain(k);
+  });
+  it("an approved estimate past its date still shows in full", () => {
+    const approved = buildCustomerPayload({ ...expired, status: "approved" }, [{ id: "s1", name: "Walls" }], items, { company: "Bob Painting" }, "Sarah Lee");
+    expect(approved.status).toBe("approved");
+    expect(approved.grand_total).toBe(1130);
+    expect(approved.sections[0].items).toHaveLength(1);
+  });
+});

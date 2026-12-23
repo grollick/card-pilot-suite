@@ -44,6 +44,16 @@ serve(async (req) => {
     }
     const user_id = profile.id;
 
+    // Only a published card is tracked and can notify its owner.
+    const { data: publishedCard } = await supabaseLookup
+      .from("cards").select("id").eq("user_id", user_id).eq("status", "published").limit(1).maybeSingle();
+    if (!publishedCard) {
+      return new Response(
+        JSON.stringify({ success: true, tracked: false }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Parse device info from user agent
     const ua = (meta?.user_agent || "").toLowerCase();
     let device_type = "Desktop";

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientRedirectBase } from "./redirect.ts";
+import { inboxProven } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -138,6 +139,17 @@ Deno.serve(async (req) => {
 
       if (profileError) {
         console.error("Profile upsert error:", profileError);
+      }
+
+      // A customer who came in through an emailed link has proven the address; record it once.
+      // An address changed after that sign-in is not proven by it.
+      const { data: account } = await serviceClient
+        .from("profiles").select("email_confirmed_at,email_changed_at").eq("id", userId).maybeSingle();
+      if (account && !account.email_confirmed_at && inboxProven(claimsData.claims.amr, account.email_changed_at)) {
+        const { data: current } = await serviceClient.auth.admin.getUserById(userId as string);
+        if ((current?.user?.email ?? "").toLowerCase() === (userEmail ?? "").toLowerCase()) {
+          await serviceClient.from("profiles").update({ email_confirmed_at: new Date().toISOString() }).eq("id", userId);
+        }
       }
 
       // Ensure client role

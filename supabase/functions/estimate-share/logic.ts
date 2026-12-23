@@ -21,6 +21,11 @@ export function isExpired(expiryDate: string | null | undefined, now = new Date(
   return !isNaN(end.getTime()) && now.getTime() > end.getTime();
 }
 
+/** True when the customer link should show this estimate as expired: it ran out before any answer. */
+export function isExpiredForCustomer(est: { status: EstimateStatus; expiry_date?: string | null }, now = new Date()): boolean {
+  return est.status === "expired" || ((est.status === "sent" || est.status === "viewed") && isExpired(est.expiry_date, now));
+}
+
 /** Status after the pro sends: only a draft moves to sent; never move backwards. */
 export function statusAfterSend(status: EstimateStatus): EstimateStatus {
   return status === "draft" ? "sent" : status;
@@ -77,7 +82,29 @@ export function buildCustomerPayload(
   const loose = sorted.filter((li) => !li.section_id || !sections.some((s) => s.id === li.section_id));
   if (loose.length) outSections.push({ title: "", items: loose.map(mapItem) });
 
-  const status: EstimateStatus = (est.status === "sent" || est.status === "viewed") && isExpired(est.expiry_date) ? "expired" : est.status;
+  const businessOut = {
+    name: business.company || business.name || "",
+    handle: business.handle ?? null,
+    phone: business.phone ?? null,
+    avatar_url: business.avatar_url ?? null,
+  };
+  // An expired estimate keeps its number, dates and who to call. Prices, lines, address and notes are left out.
+  if (isExpiredForCustomer(est as any)) {
+    return {
+      estimate_number: String(est.estimate_number ?? ""),
+      status: "expired" as EstimateStatus,
+      issue_date: est.issue_date ?? null,
+      expiry_date: est.expiry_date ?? null,
+      responded_at: null,
+      approved_by_customer: false,
+      job_address: null, job_type: null, scope_of_work: null, notes: null, terms_conditions: null,
+      subtotal: 0, discount: 0, tax_total: 0, grand_total: 0, deposit: null,
+      sections: [] as Array<{ title: string; items: ReturnType<typeof mapItem>[] }>,
+      customer_first_name: firstName(customerName),
+      business: businessOut,
+    };
+  }
+  const status: EstimateStatus = est.status;
   return {
     estimate_number: String(est.estimate_number ?? ""),
     status,
@@ -95,12 +122,7 @@ export function buildCustomerPayload(
     deposit: deposit > 0 ? deposit : null,
     sections: outSections,
     customer_first_name: firstName(customerName),
-    business: {
-      name: business.company || business.name || "",
-      handle: business.handle ?? null,
-      phone: business.phone ?? null,
-      avatar_url: business.avatar_url ?? null,
-    },
+    business: businessOut,
   };
 }
 
