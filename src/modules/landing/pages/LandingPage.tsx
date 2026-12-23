@@ -207,8 +207,8 @@ export default function LandingPage() {
 
         <motion.div style={{ opacity: heroOpacity, scale: heroScale }}>
           <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 pb-12 md:pt-28 md:pb-24 hero-wide">
-            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20 xl:gap-12">
-              <div className="flex-1 text-center lg:text-left max-w-2xl">
+            <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-20 xl:gap-6 2xl:gap-10">
+              <div className="flex-1 min-w-0 text-center lg:text-left max-w-2xl xl:max-w-[540px] 2xl:max-w-xl">
                 <motion.div initial="hidden" animate="visible" variants={fade} custom={0} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/8 border border-primary/15 text-primary text-xs font-semibold mb-6">
                   <Zap className="h-3 w-3" /> Guzzl leads like a pro.
                 </motion.div>
@@ -234,18 +234,18 @@ export default function LandingPage() {
                 </motion.p>
                 <motion.div initial="hidden" animate="visible" variants={fade} custom={3} className="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap items-center justify-center lg:justify-start lg:items-start gap-3 xl:gap-2">
                   <Link to="/onboarding">
-                    <Button size="lg" className="text-base h-12 px-10 rounded-xl shadow-glow-lg group">
+                    <Button size="lg" className="text-base xl:text-[15px] 2xl:text-base h-12 px-10 xl:px-6 2xl:px-8 rounded-xl shadow-glow-lg group whitespace-nowrap">
                       {heroCta}
                       <ArrowRight className="h-4 w-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
                     </Button>
                   </Link>
                   <Link to="/demo">
-                    <Button variant="ghost" size="lg" className="text-base h-12 px-4 rounded-xl whitespace-nowrap text-primary hover:text-primary">
+                    <Button variant="ghost" size="lg" className="text-base xl:text-[15px] 2xl:text-base h-12 px-4 xl:px-3 2xl:px-4 rounded-xl whitespace-nowrap text-primary hover:text-primary">
                       Try the demo
                     </Button>
                   </Link>
                   <a href="#how-it-works">
-                    <Button variant="outline" size="lg" className="text-base h-12 px-6 rounded-xl">
+                    <Button variant="outline" size="lg" className="text-base xl:text-[15px] 2xl:text-base h-12 px-6 xl:px-4 2xl:px-5 rounded-xl whitespace-nowrap">
                       <ExternalLink className="h-4 w-4 mr-1.5" /> See How It Works
                     </Button>
                   </a>

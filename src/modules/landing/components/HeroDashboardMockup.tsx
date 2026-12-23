@@ -675,7 +675,7 @@ export default function HeroDashboardMockup({ moment }: { moment: HeroMoment | n
       data-screen={screen}
       data-accent={accent}
       style={{ "--biz": accent } as React.CSSProperties}
-      className="w-[470px] min-[1440px]:w-[520px]"
+      className="w-[450px] min-[1440px]:w-[490px] 2xl:w-[520px]"
     >
       <div className="flex justify-center mb-2">
         <Badge variant="outline" className="text-2xs uppercase tracking-wider">Example dashboard</Badge>
