@@ -32,6 +32,12 @@ const OnDutyMapPage = lazy(() => import("@/modules/public/pages/OnDutyMapPage"))
 const RequestServicePage = lazy(() => import("@/modules/public/pages/RequestServicePage"));
 const PublicSite = lazy(() => import("@/modules/public/pages/PublicSite"));
 const DemoCardPreview = lazy(() => import("@/modules/public/pages/DemoCardPreview"));
+const DemoLayout = lazy(() => import("@/modules/demo/components/DemoLayout"));
+const DemoDashboard = lazy(() => import("@/modules/demo/pages/DemoDashboard"));
+const DemoCard = lazy(() => import("@/modules/demo/pages/DemoCard"));
+const DemoBookings = lazy(() => import("@/modules/demo/pages/DemoBookings"));
+const DemoLeads = lazy(() => import("@/modules/demo/pages/DemoLeads"));
+const DemoDocument = lazy(() => import("@/modules/demo/pages/DemoDocument"));
 const SecurityPage = lazy(() => import("@/modules/public/pages/SecurityPage"));
 const AboutPage = lazy(() => import("@/modules/landing/pages/AboutPage"));
 const BlogListPage = lazy(() => import("@/modules/blog/pages/BlogListPage"));
@@ -263,6 +269,15 @@ const App = () => (
             <Route path="/new-hero" element={<LandingRedirect />} />
 
             {/* Demo cards — no auth */}
+            {/* Public "Try the demo": real-looking pro screens on sample data, no sign-in, nothing saved */}
+            <Route path="/demo" element={<LazyRoute><DemoLayout /></LazyRoute>}>
+              <Route index element={<LazyRoute><DemoDashboard /></LazyRoute>} />
+              <Route path="card" element={<LazyRoute><DemoCard /></LazyRoute>} />
+              <Route path="bookings" element={<LazyRoute><DemoBookings /></LazyRoute>} />
+              <Route path="leads" element={<LazyRoute><DemoLeads /></LazyRoute>} />
+              <Route path="estimates/:number" element={<LazyRoute><DemoDocument kind="estimate" /></LazyRoute>} />
+              <Route path="invoices/:number" element={<LazyRoute><DemoDocument kind="invoice" /></LazyRoute>} />
+            </Route>
             <Route path="/demo/:slug" element={<LazyRoute><DemoCardPreview /></LazyRoute>} />
 
             {/* Public routes — no auth required */}

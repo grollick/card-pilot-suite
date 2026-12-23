@@ -232,11 +232,16 @@ export default function LandingPage() {
                 <motion.p initial="hidden" animate="visible" variants={fade} custom={2} className="text-lg sm:text-xl text-muted-foreground leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8">
                   {heroSubheadline}
                 </motion.p>
-                <motion.div initial="hidden" animate="visible" variants={fade} custom={3} className="flex flex-col sm:flex-row items-center lg:items-start gap-3">
+                <motion.div initial="hidden" animate="visible" variants={fade} custom={3} className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center lg:justify-start lg:items-start gap-3">
                   <Link to="/onboarding">
                     <Button size="lg" className="text-base h-12 px-10 rounded-xl shadow-glow-lg group">
                       {heroCta}
                       <ArrowRight className="h-4 w-4 ml-1.5 group-hover:translate-x-0.5 transition-transform" />
+                    </Button>
+                  </Link>
+                  <Link to="/demo">
+                    <Button variant="outline" size="lg" className="text-base h-12 px-6 rounded-xl">
+                      Try the demo
                     </Button>
                   </Link>
                   <a href="#how-it-works">

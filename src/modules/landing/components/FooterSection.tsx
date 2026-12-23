@@ -11,6 +11,7 @@ const PRODUCT: FooterLink[] = [
   { label: "Features", href: "/#features" },
   { label: "Pricing", to: "/pricing" },
   { label: "Examples", href: "/#examples" },
+  { label: "Try the demo", to: "/demo" },
 ];
 const CUSTOMERS: FooterLink[] = [{ label: "Find a Pro", to: "/discover" }];
 const COMPANY: FooterLink[] = [
