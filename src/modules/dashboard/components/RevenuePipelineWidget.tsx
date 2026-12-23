@@ -55,8 +55,8 @@ export default function RevenuePipelineWidget() {
       count: stats.approvedEstimates,
       value: stats.approvedValue,
       icon: TrendingUp,
-      color: "text-emerald-600",
-      bg: "bg-emerald-500/10",
+      color: "text-primary",
+      bg: "bg-primary/10",
       onClick: () => navigate("/app/estimates"),
     },
     {
@@ -86,7 +86,7 @@ export default function RevenuePipelineWidget() {
           <Receipt className="h-4 w-4 text-primary" /> Revenue Pipeline
         </h3>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span>Collected: <strong className="text-emerald-600">{fmt(stats.paidValue)}</strong></span>
+          <span>Collected: <strong className="text-primary">{fmt(stats.paidValue)}</strong></span>
           <span>Conv: <strong className="text-foreground">{stats.conversionRate}%</strong></span>
         </div>
       </div>

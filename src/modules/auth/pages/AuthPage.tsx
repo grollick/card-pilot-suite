@@ -169,8 +169,8 @@ export default function Auth() {
               animate={{ opacity: 1, scale: 1 }}
               className="w-full max-w-[400px] text-center"
             >
-              <div className="h-16 w-16 mx-auto rounded-full bg-success/10 flex items-center justify-center mb-5">
-                <CheckCircle2 className="h-8 w-8 text-success" />
+              <div className="h-16 w-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-5">
+                <CheckCircle2 className="h-8 w-8 text-primary" />
               </div>
               <h2 className="text-2xl font-bold mb-2">Check your email</h2>
               <p className="text-muted-foreground text-sm mb-6">
@@ -192,7 +192,7 @@ export default function Auth() {
                   {resending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Mail className="h-4 w-4 mr-2" />}
                   {resendWait > 0 ? `Resend email (${resendWait}s)` : "Resend email"}
                 </Button>
-                {resendSent && <p className="text-xs text-success" role="status">Sent</p>}
+                {resendSent && <p className="text-xs text-primary" role="status">Sent</p>}
                 <button
                   type="button"
                   className="text-sm text-primary hover:underline"

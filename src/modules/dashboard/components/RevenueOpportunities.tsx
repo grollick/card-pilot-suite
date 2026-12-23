@@ -15,7 +15,7 @@ import { useState } from "react";
 
 const typeConfig: Record<string, { icon: typeof DollarSign; label: string; color: string }> = {
   follow_up: { icon: UserPlus, label: "Follow Up", color: "text-primary bg-primary/10" },
-  rebook: { icon: CalendarCheck, label: "Rebook", color: "text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950" },
+  rebook: { icon: CalendarCheck, label: "Rebook", color: "text-primary bg-primary/10 dark:bg-primary/20" },
   inactive: { icon: Ghost, label: "Win Back", color: "text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950" },
   review: { icon: Star, label: "Review", color: "text-yellow-600 bg-yellow-50 dark:text-yellow-400 dark:bg-yellow-950" },
 };

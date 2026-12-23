@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="flex-1 overflow-auto flex flex-col min-w-0">
           <TopBar />
           <PullToRefresh>
-            <div className="p-4 md:p-6 lg:p-8">
+            <div className="p-4 pb-20 md:p-6 lg:p-8">
               <BetaStatusBanner />
               {children ?? <Outlet />}
             </div>

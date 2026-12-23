@@ -55,7 +55,7 @@ export default function EstimateMetrics() {
           <div className="text-[11px] text-muted-foreground">Sent</div>
         </div>
         <div className="text-center">
-          <div className="text-lg font-bold tabular-nums text-emerald-600">{stats.approvalRate}%</div>
+          <div className="text-lg font-bold tabular-nums text-primary">{stats.approvalRate}%</div>
           <div className="text-[11px] text-muted-foreground">Approval Rate</div>
         </div>
         <div className="text-center">
@@ -63,7 +63,7 @@ export default function EstimateMetrics() {
           <div className="text-[11px] text-muted-foreground">Avg Value</div>
         </div>
         <div className="text-center">
-          <div className="text-lg font-bold tabular-nums text-emerald-600">${stats.totalApproved.toLocaleString("en-US", { maximumFractionDigits: 0 })}</div>
+          <div className="text-lg font-bold tabular-nums text-primary">${stats.totalApproved.toLocaleString("en-US", { maximumFractionDigits: 0 })}</div>
           <div className="text-[11px] text-muted-foreground">Won Value</div>
         </div>
       </div>

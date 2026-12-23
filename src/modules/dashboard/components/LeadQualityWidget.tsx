@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 function QualityTierBadge({ score }: { score: number }) {
   if (score >= 80) {
     return (
-      <Badge className="bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400 gap-1 text-[10px]">
+      <Badge className="bg-primary/10 text-primary border-primary/20 gap-1 text-[10px]">
         <Flame className="h-2.5 w-2.5" /> High Quality
       </Badge>
     );
@@ -66,8 +66,8 @@ export default function LeadQualityWidget() {
 
           {/* Tier breakdown */}
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-emerald-500/5 border border-emerald-500/10 p-2">
-              <div className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{highCount}</div>
+            <div className="rounded-lg bg-primary/5 border border-primary/10 p-2">
+              <div className="text-lg font-bold text-primary">{highCount}</div>
               <div className="text-[10px] text-muted-foreground">High (80+)</div>
             </div>
             <div className="rounded-lg bg-amber-500/5 border border-amber-500/10 p-2">

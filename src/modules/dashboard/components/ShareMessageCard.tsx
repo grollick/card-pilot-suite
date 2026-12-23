@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { markCardShared } from "@/lib/cardShared";
 import { useProfileCache } from "@/hooks/useProfileCache";
 
 const CHANNELS = [
@@ -36,6 +37,7 @@ export default function ShareMessageCard() {
 
   const handleCopy = () => {
     navigator.clipboard.writeText(messages[channel]);
+    markCardShared(user?.id);
     setCopied(true);
     toast.success("Message copied! Paste it and send.");
     setTimeout(() => setCopied(false), 2500);

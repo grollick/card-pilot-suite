@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 function VelocityGauge({ score }: { score: number }) {
   const clamped = Math.max(0, Math.min(200, score));
   const percentage = (clamped / 200) * 100;
-  const color = clamped >= 130 ? "text-emerald-600 dark:text-emerald-400" :
+  const color = clamped >= 130 ? "text-primary" :
     clamped >= 100 ? "text-primary" :
     clamped >= 70 ? "text-amber-600 dark:text-amber-400" :
     "text-destructive";
@@ -41,7 +41,7 @@ export default function LeadVelocityWidget() {
 
   const activeMultipliers = multipliers.filter((m) => m.active);
   const TrendIcon = weekOverWeekTrend > 0 ? TrendingUp : weekOverWeekTrend < 0 ? TrendingDown : Minus;
-  const trendColor = weekOverWeekTrend > 0 ? "text-emerald-600 dark:text-emerald-400" :
+  const trendColor = weekOverWeekTrend > 0 ? "text-primary" :
     weekOverWeekTrend < 0 ? "text-destructive" : "text-muted-foreground";
 
   return (
@@ -87,7 +87,7 @@ export default function LeadVelocityWidget() {
             </div>
             <Progress value={weeklyGoal.progress} className="h-2" />
             {weeklyGoal.progress >= 100 && (
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">🎉 Goal achieved! Keep the momentum going.</p>
+              <p className="text-[10px] text-primary font-medium mt-1">🎉 Goal achieved! Keep the momentum going.</p>
             )}
           </div>
 

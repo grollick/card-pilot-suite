@@ -16,6 +16,10 @@ import { getProfessionCardDefaults } from "@/lib/professionCardDefaults";
 import StepWelcome from "../components/StepWelcome";
 import StepProfession from "../components/StepProfession";
 import StepAutoBuild from "../components/StepAutoBuild";
+import StepPhoto from "../components/StepPhoto";
+import { STEP_PHOTO, progressFor } from "../lib/progress";
+import { squareImage } from "@/lib/squareImage";
+import { factualAbout, factualTagline, keepFactual } from "@/lib/factualCopy";
 import StepCardPreview from "../components/StepCardPreview";
 import StepContactDetails from "../components/StepContactDetails";
 import StepSocialLinks from "../components/StepSocialLinks";
@@ -72,6 +76,7 @@ const categoryKeyMap: Record<string, string> = {
 // 0 = Welcome
 // 1 = Profession
 // 2 = Business Name (Auto-Build)
+// STEP_PHOTO = Photo or logo (optional)
 // 3 = Card Preview (generating / preview)
 // 4 = Contact + Details (phone, email, services, location)
 // 5 = Social Links (guided)
@@ -81,8 +86,6 @@ const categoryKeyMap: Record<string, string> = {
 // 9 = Sharing
 // 10 = Upgrade Prompt
 // 11 = Activation Checklist (dashboard)
-
-const TOTAL_STEPS = 12;
 
 export default function Onboarding() {
   const navigate = useNavigate();
@@ -124,6 +127,34 @@ export default function Onboarding() {
     if (existingProfile?.onboarding_completed && !launched && !rerun) navigate("/app", { replace: true });
   }, [existingProfile?.onboarding_completed, launched, rerun, navigate]);
   const [socialLinks, setSocialLinks] = useState<{ platform: string; url: string }[]>([]);
+
+  // Optional photo or logo, saved to the same avatar the card editor uses.
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const handlePickPhoto = async (file: File) => {
+    if (!user) return;
+    setAvatarUploading(true);
+    try {
+      const square = await squareImage(file);
+      const path = `${user.id}/avatar.png`;
+      const { error } = await supabase.storage.from("card-assets").upload(path, square, { upsert: true });
+      if (error) throw error;
+      const { data } = supabase.storage.from("card-assets").getPublicUrl(path);
+      const url = `${data.publicUrl}?t=${Date.now()}`;
+      const { error: saveErr } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
+      if (saveErr) throw saveErr;
+      setAvatarUrl(url);
+    } catch {
+      toast({ title: "Couldn't add that picture", description: "Try another one, or skip this for now.", variant: "destructive" });
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  // Card text the pro can check and change before the card is saved.
+  const [tagline, setTagline] = useState("");
+  const [about, setAbout] = useState("");
+  const [aiWritten, setAiWritten] = useState(false);
 
   // AI state
   const [aiSetup, setAiSetup] = useState<AISetup | null>(null);
@@ -200,6 +231,9 @@ export default function Onboarding() {
           setup = { ...(data.setup as AISetup), services: capServices((data.setup as AISetup).services) };
           setAiSetup(setup);
           setServices(setup.services.map(s => s.name));
+          setTagline(setup.tagline || "");
+          setAbout(setup.about || "");
+          setAiWritten(true);
         }
       } catch {
         // Fallback to defaults
@@ -207,7 +241,14 @@ export default function Onboarding() {
 
       if (!setup) {
         const defaultServices = (selectedProfession.default_booking_services as any[]) || [];
-        setServices(capServices(defaultServices).map((s: any) => s.name));
+        const defaultNames = capServices(defaultServices).map((s: any) => s.name);
+        setServices(defaultNames);
+        // Stock text may only state the trade and services, never promises the pro didn't make.
+        const stock = getProfessionCardDefaults(selectedProfession.name);
+        const facts = { profession: selectedProfession.name, company, services: defaultNames };
+        setTagline(keepFactual(stock.tagline, factualTagline(facts)));
+        setAbout(keepFactual(stock.about, factualAbout(facts)));
+        setAiWritten(false);
       }
 
       // Also try instant-card if URL provided
@@ -262,11 +303,15 @@ export default function Onboarding() {
         email: email.trim() || null,
         city: city || null,
         marketplace_categories: aiSetup?.suggested_categories || [],
+        ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
       } as any).eq("id", user.id);
       if (profileErr) throw profileErr;
 
       // Card — build rich default content
       const profDefaults = getProfessionCardDefaults(selectedProfession.name);
+      const facts = { profession: selectedProfession.name, company, city, services };
+      const cardTagline = tagline.trim() || keepFactual(aiSetup?.tagline || profDefaults.tagline, factualTagline(facts));
+      const cardAbout = about.trim() || keepFactual(aiSetup?.about || profDefaults.about, factualAbout(facts));
       const bestTemplate = aiSetup?.suggested_template
         ? (CARD_TEMPLATES.find(t => t.id === aiSetup!.suggested_template) ? aiSetup.suggested_template : getBestTemplateForProfession(selectedProfession.name))
         : getBestTemplateForProfession(selectedProfession.name);
@@ -280,9 +325,9 @@ export default function Onboarding() {
       const enrichedSections = rawSections.map((sec: any) => {
         switch (sec.id) {
           case "hero":
-            return { ...sec, content: { tagline: aiSetup?.tagline || profDefaults.tagline } };
+            return { ...sec, content: { tagline: cardTagline } };
           case "about":
-            return { ...sec, content: { text: aiSetup?.about || profDefaults.about } };
+            return { ...sec, content: { text: cardAbout } };
           case "services": {
             const aiServices = capServices(aiSetup?.services).map((s: any) => ({ name: s.name, description: s.description || "", price: "" }));
             return { ...sec, content: { items: aiServices.length > 0 ? aiServices : capServices(profDefaults.services) } };
@@ -321,8 +366,8 @@ export default function Onboarding() {
         theme_json: {
           style_pack: packKey,
           primary_cta: aiSetup?.cta_text || profDefaults.ctaPriority[0] || "call",
-          tagline: aiSetup?.tagline || profDefaults.tagline,
-          about: aiSetup?.about || profDefaults.about,
+          tagline: cardTagline,
+          about: cardAbout,
           booking_enabled: bookingEnabled,
           cardLayout: "modern",
           ...(profDefaults.palette ? { palette: profDefaults.palette } : {}),
@@ -416,9 +461,8 @@ export default function Onboarding() {
     route: s.route,
   }));
 
-  // Progress bar: show for middle steps only
-  const showProgress = step >= 1 && step <= 10;
-  const progressSteps = TOTAL_STEPS;
+  // Progress bar: one segment per step this pro actually sees.
+  const progress = progressFor(step);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -429,11 +473,18 @@ export default function Onboarding() {
         </div>
 
         {/* Progress */}
-        {showProgress && (
-          <div className="flex gap-1.5 mb-6">
-            {[...Array(progressSteps)].map((_, i) => (
-              <div key={i} className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
-                i < step ? "bg-primary" : i === step ? "bg-primary/50" : "bg-muted"
+        {progress.show && (
+          <div
+            className="flex gap-1.5 mb-6"
+            role="progressbar"
+            aria-label={`Step ${progress.index + 1} of ${progress.total}`}
+            aria-valuemin={1}
+            aria-valuemax={progress.total}
+            aria-valuenow={progress.index + 1}
+          >
+            {[...Array(progress.total)].map((_, i) => (
+              <div key={i} data-progress-segment className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
+                i < progress.index ? "bg-primary" : i === progress.index ? "bg-primary/50" : "bg-muted"
               }`} />
             ))}
           </div>
@@ -494,8 +545,21 @@ export default function Onboarding() {
                 externalUrl={externalUrl}
                 onBusinessNameChange={setCompany}
                 onExternalUrlChange={setExternalUrl}
-                onGenerate={handleGeneratePreview}
+                onGenerate={() => setStep(STEP_PHOTO)}
                 onBack={() => setStep(1)}
+              />
+            )}
+
+            {/* Photo or logo (optional) */}
+            {step === STEP_PHOTO && (
+              <StepPhoto
+                photoUrl={avatarUrl}
+                initial={(ownerName.trim() || company.trim()).charAt(0).toUpperCase()}
+                uploading={avatarUploading}
+                onPick={handlePickPhoto}
+                onNext={handleGeneratePreview}
+                onSkip={handleGeneratePreview}
+                onBack={() => setStep(2)}
               />
             )}
 
@@ -506,11 +570,16 @@ export default function Onboarding() {
                 company={company}
                 phone={phone}
                 city={city}
-                tagline={aiSetup?.tagline}
+                tagline={tagline}
+                about={about}
+                aiWritten={aiWritten}
+                avatarUrl={avatarUrl}
+                onTaglineChange={setTagline}
+                onAboutChange={setAbout}
                 services={services}
                 aiLoading={aiLoading}
                 onNext={() => setStep(4)}
-                onBack={() => setStep(2)}
+                onBack={() => setStep(STEP_PHOTO)}
               />
             )}
 

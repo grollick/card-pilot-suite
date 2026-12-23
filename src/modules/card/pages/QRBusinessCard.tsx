@@ -1,7 +1,8 @@
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useProfile } from "@/hooks/useCard";
 import { useAuth } from "@/contexts/AuthContext";
+import { markCardShared } from "@/lib/cardShared";
 import { useQRCampaigns, useQRCampaignStats } from "@/hooks/useQRCampaigns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,6 +40,8 @@ const PRINT_TEMPLATES = [
 
 export default function QRBusinessCard() {
   const { user } = useAuth();
+  // Opening the QR code counts as sharing the card.
+  useEffect(() => { markCardShared(user?.id); }, [user?.id]);
   const { data: profile } = useProfile();
   const { data: campaigns } = useQRCampaigns();
 

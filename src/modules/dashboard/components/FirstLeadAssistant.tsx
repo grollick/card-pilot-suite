@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { CARD_SHARED_EVENT, hasSharedCard } from "@/lib/cardShared";
 
 interface ChecklistItem {
   key: string;
@@ -29,7 +30,20 @@ export default function FirstLeadAssistant() {
   const [celebratingKey, setCelebratingKey] = useState<string | null>(null);
   const [expandedTip, setExpandedTip] = useState<string | null>(null);
 
-  const { data: checklist = [] } = useQuery({
+  // The share step ticks itself off once the pro copies the link, opens the QR code or shares.
+  const [shared, setShared] = useState(() => hasSharedCard(user?.id));
+  useEffect(() => {
+    const sync = () => setShared(hasSharedCard(user?.id));
+    sync();
+    window.addEventListener(CARD_SHARED_EVENT, sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.removeEventListener(CARD_SHARED_EVENT, sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, [user?.id]);
+
+  const { data: baseChecklist = [] } = useQuery({
     queryKey: ["first-lead-checklist", user?.id],
     enabled: !!user && !!profile,
     staleTime: 30_000,
@@ -69,7 +83,7 @@ export default function FirstLeadAssistant() {
         {
           key: "share",
           label: "Share your card",
-          tip: "Send your card link to friends or post it on social media.",
+          tip: "Copy your link, open your QR code or tap a share button. This ticks itself off when you do.",
           route: hasHandle ? `/app/card/qr` : "/app/settings",
           done: hasLead, // proxy: if they have a lead they likely shared
           icon: Share2,
@@ -93,6 +107,10 @@ export default function FirstLeadAssistant() {
       ];
     },
   });
+
+  const checklist = baseChecklist.map((item) =>
+    item.key === "share" ? { ...item, done: item.done || shared } : item,
+  );
 
   // ── Milestone notifications ──
   const milestoneMessages: Record<string, { title: string; description: string }> = {
@@ -121,7 +139,7 @@ export default function FirstLeadAssistant() {
     }
 
     prevCompletedRef.current = currentDone;
-  }, [checklist]);
+  }, [baseChecklist, shared]);
 
   const completedCount = checklist.filter((c) => c.done).length;
   const allDone = completedCount === checklist.length && checklist.length > 0;
@@ -255,7 +273,7 @@ export default function FirstLeadAssistant() {
                         <Lightbulb className="h-3.5 w-3.5 text-warning shrink-0 mt-0.5" />
                         <p className="text-xs text-muted-foreground leading-relaxed">{item.tip}</p>
                       </div>
-                      <Button
+                      {item.key !== "share" && <Button
                         size="sm"
                         variant="outline"
                         className="mt-2 text-xs h-7 gap-1"
@@ -265,7 +283,7 @@ export default function FirstLeadAssistant() {
                         }}
                       >
                         {item.label} <ArrowRight className="h-3 w-3" />
-                      </Button>
+                      </Button>}
                     </div>
                   </motion.div>
                 )}

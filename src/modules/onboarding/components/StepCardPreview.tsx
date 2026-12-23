@@ -1,6 +1,8 @@
 import { capServices } from "@/modules/onboarding/lib/serviceCap";
 import { useState, useEffect } from "react";
-import { ArrowLeft, ArrowRight, Eye, Sparkles, Check, User, Palette, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, Sparkles, Check, User, Palette, Zap, Pencil } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import OnboardingStepWrapper from "./OnboardingStepWrapper";
@@ -11,6 +13,11 @@ interface Props {
   phone: string;
   city: string;
   tagline?: string;
+  about?: string;
+  aiWritten?: boolean;
+  avatarUrl?: string | null;
+  onTaglineChange?: (value: string) => void;
+  onAboutChange?: (value: string) => void;
   services: string[];
   aiLoading: boolean;
   onNext: () => void;
@@ -23,8 +30,9 @@ const PROGRESS_STEPS = [
   { label: "Getting you ready for leads", icon: Zap },
 ];
 
-export default function StepCardPreview({ name, company, phone, city, tagline, services, aiLoading, onNext, onBack }: Props) {
+export default function StepCardPreview({ name, company, phone, city, tagline, about, aiWritten = true, avatarUrl, onTaglineChange, onAboutChange, services, aiLoading, onNext, onBack }: Props) {
   const [activeStep, setActiveStep] = useState(0);
+  const [editingText, setEditingText] = useState(false);
 
   useEffect(() => {
     if (!aiLoading) return;
@@ -146,16 +154,47 @@ export default function StepCardPreview({ name, company, phone, city, tagline, s
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ delay: 0.4, type: "spring", stiffness: 200, damping: 15 }}
-              className="absolute -bottom-7 left-4 h-14 w-14 rounded-full bg-card border-3 border-card flex items-center justify-center text-primary font-bold text-xl shadow-md"
+              className="absolute -bottom-7 left-4 h-14 w-14 rounded-full overflow-hidden bg-card border-3 border-card flex items-center justify-center text-primary font-bold text-xl shadow-md"
             >
-              {name ? name[0].toUpperCase() : "?"}
+              {avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full object-cover" /> : name ? name[0].toUpperCase() : "?"}
             </motion.div>
           </div>
           <div className="pt-10 px-4 pb-4 space-y-2">
             <div>
               <p className="font-bold text-base text-foreground">{name || "Your Name"}</p>
-              {tagline && <p className="text-xs text-primary font-medium mt-0.5">{tagline}</p>}
               {company && company.trim().toLowerCase() !== name.trim().toLowerCase() && <p className="text-sm text-muted-foreground">{company}</p>}
+            </div>
+
+            {/* The pro checks the written text before it goes on their card */}
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 space-y-2">
+              <div className="flex items-start gap-2">
+                <p className="flex-1 text-xs text-foreground leading-snug">
+                  {aiWritten ? "AI wrote this from your trade." : "We wrote this from your trade."} Make sure it's true for you.
+                </p>
+                {!editingText && (
+                  <Button type="button" variant="outline" size="sm" className="h-11 shrink-0 gap-1.5" onClick={() => setEditingText(true)}>
+                    <Pencil className="h-3.5 w-3.5" /> Edit text
+                  </Button>
+                )}
+              </div>
+              {editingText ? (
+                <div className="space-y-2">
+                  <div>
+                    <label htmlFor="onboarding-tagline" className="text-[11px] font-medium text-muted-foreground block mb-1">Tagline</label>
+                    <Input id="onboarding-tagline" value={tagline ?? ""} maxLength={60} className="h-11 text-base" onChange={(e) => onTaglineChange?.(e.target.value)} />
+                  </div>
+                  <div>
+                    <label htmlFor="onboarding-about" className="text-[11px] font-medium text-muted-foreground block mb-1">About</label>
+                    <Textarea id="onboarding-about" value={about ?? ""} maxLength={300} rows={4} className="text-base" onChange={(e) => onAboutChange?.(e.target.value)} />
+                  </div>
+                  <Button type="button" size="sm" className="h-11 w-full" onClick={() => setEditingText(false)}>Done</Button>
+                </div>
+              ) : (
+                <>
+                  {tagline && <p className="text-xs text-primary font-medium">{tagline}</p>}
+                  {about && <p className="text-xs text-muted-foreground leading-relaxed">{about}</p>}
+                </>
+              )}
             </div>
             <div className="flex flex-wrap gap-1">
               {city && <span className="text-[11px] text-muted-foreground flex items-center gap-0.5">📍 {city}</span>}

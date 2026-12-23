@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfileCache } from "@/hooks/useProfileCache";
+import { markCardShared } from "@/lib/cardShared";
 import NetworkingModeDialog from "@/modules/card/components/NetworkingModeDialog";
 const socials = [
   { name: "Facebook", color: "bg-[hsl(220,46%,48%)]", share: (url: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
@@ -27,6 +28,7 @@ export default function ShareCardWidget() {
   const copyLink = () => {
     if (!cardUrl) return;
     navigator.clipboard.writeText(cardUrl);
+    markCardShared(user?.id);
     setCopied(true);
     toast.success("Card link copied!");
     setTimeout(() => setCopied(false), 2000);
@@ -71,7 +73,7 @@ export default function ShareCardWidget() {
             variant="default"
             size="sm"
             className="gap-1.5 text-xs shadow-glow"
-            onClick={() => setNetworkingOpen(true)}
+            onClick={() => { markCardShared(user?.id); setNetworkingOpen(true); }}
           >
             <Wifi className="h-3.5 w-3.5" />
             Network
@@ -80,7 +82,7 @@ export default function ShareCardWidget() {
             variant="outline"
             size="sm"
             className="gap-1.5 text-xs"
-            onClick={() => navigate("/app/card/qr")}
+            onClick={() => { markCardShared(user?.id); navigate("/app/card/qr"); }}
           >
             <QrCode className="h-3.5 w-3.5" />
             QR Code
@@ -103,7 +105,7 @@ export default function ShareCardWidget() {
             {socials.map(s => (
               <button
                 key={s.name}
-                onClick={() => window.open(s.share(cardUrl, shareText), "_blank")}
+                onClick={() => { markCardShared(user?.id); window.open(s.share(cardUrl, shareText), "_blank"); }}
                 className={`h-7 px-2.5 rounded-md text-[11px] font-medium text-white transition-opacity hover:opacity-80 ${s.color}`}
               >
                 {s.name}
