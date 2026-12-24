@@ -3,7 +3,7 @@ export interface TaxPreset { name: string; value: number }
 
 const PROVINCE_TAX: Record<string, TaxPreset> = {
   ON: { name: "HST 13%", value: 13 },
-  NS: { name: "HST 15%", value: 15 },
+  NS: { name: "HST 14%", value: 14 },
   NB: { name: "HST 15%", value: 15 },
   NL: { name: "HST 15%", value: 15 },
   PE: { name: "HST 15%", value: 15 },

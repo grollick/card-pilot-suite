@@ -5,7 +5,7 @@ import { defaultPresetsFor } from "@/hooks/useEstimatePresets";
 describe("default tax preset by province", () => {
   it.each([
     ["Toronto, ON", "HST 13%", 13],
-    ["Halifax, NS", "HST 15%", 15],
+    ["Halifax, NS", "HST 14%", 14],
     ["Moncton, NB", "HST 15%", 15],
     ["St. John's, NL", "HST 15%", 15],
     ["Charlottetown, PE", "HST 15%", 15],
