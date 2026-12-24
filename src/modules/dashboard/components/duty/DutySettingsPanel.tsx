@@ -96,7 +96,7 @@ export default function DutySettingsPanel({ isOnDuty, isProPlus, isPending, onSa
         {isProPlus && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-[10px] text-muted-foreground">Service radius (km)</Label>
+              <Label className="text-[10px] text-muted-foreground">Service radius (km; 10 km is about 6 mi)</Label>
               <Input
                 type="number"
                 value={radiusKm}

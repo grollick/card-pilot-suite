@@ -1,3 +1,4 @@
+import { kmAndMiles } from "@/lib/distance";
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -275,7 +276,7 @@ export default function EstimateDutyPanel() {
                   {status?.service_radius_km && (
                     <Badge variant="outline" className="text-[10px] gap-1 font-normal">
                       <MapPin className="h-2.5 w-2.5" />
-                      {status.service_radius_km} km radius
+                      {kmAndMiles(status.service_radius_km)} radius
                     </Badge>
                   )}
                   {(status?.service_types?.length ?? 0) > 0 && (

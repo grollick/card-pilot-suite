@@ -8,7 +8,8 @@ import { useNavigate } from "react-router-dom";
 import { resolveProfessionIcon, iconToSvgString } from "./professionIcons";
 import MapLegend from "./MapLegend";
 
-const CANADA_CENTER: [number, number] = [-96.8, 56.1304];
+// Starting view when we do not know where the visitor is: Canada and the USA together.
+const NORTH_AMERICA_CENTER: [number, number] = [-98.5, 46];
 const STORAGE_KEY = "guzzl_map_last_location";
 const NOMINATIM_HEADERS = { "Accept-Language": "en" };
 
@@ -131,8 +132,8 @@ export default function MapPanel({
     let timeoutId: ReturnType<typeof setTimeout>;
 
     const saved = loadSavedLocation();
-    const initialCenter: [number, number] = saved ? [saved.lng, saved.lat] : CANADA_CENTER;
-    const initialZoom = saved ? 11 : 3.5;
+    const initialCenter: [number, number] = saved ? [saved.lng, saved.lat] : NORTH_AMERICA_CENTER;
+    const initialZoom = saved ? 11 : 3;
 
     try {
       const map = new maplibregl.Map({

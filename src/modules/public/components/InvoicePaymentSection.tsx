@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export const PAYMENT_METHOD_OPTIONS = [
   { value: "e_transfer", label: "E-transfer", phrase: "e-transfer" },
   { value: "cash", label: "Cash", phrase: "cash" },
-  { value: "check", label: "Cheque", phrase: "cheque" },
+  { value: "check", label: "Check", phrase: "check" },
   { value: "bank_transfer", label: "Bank transfer", phrase: "bank transfer" },
   { value: "paypal", label: "PayPal", phrase: "PayPal" },
   { value: "card", label: "Card", phrase: "card" },

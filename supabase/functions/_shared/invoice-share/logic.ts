@@ -5,7 +5,7 @@ export const REPORT_METHODS = ["e_transfer", "cash", "check", "bank_transfer", "
 export type ReportMethod = typeof REPORT_METHODS[number];
 
 export const METHOD_LABELS: Record<ReportMethod, string> = {
-  e_transfer: "e-transfer", cash: "cash", check: "cheque", bank_transfer: "bank transfer", paypal: "PayPal", card: "card", other: "another way",
+  e_transfer: "e-transfer", cash: "cash", check: "check", bank_transfer: "bank transfer", paypal: "PayPal", card: "card", other: "another way",
 };
 export const methodLabel = (m?: string | null) => METHOD_LABELS[m as ReportMethod] ?? "another way";
 

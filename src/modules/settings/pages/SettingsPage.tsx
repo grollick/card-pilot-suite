@@ -179,7 +179,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="settings-city">City</Label>
-                    <Input id="settings-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Toronto, ON" />
+                    <Input id="settings-city" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Austin, TX or Toronto, ON" />
                   </div>
                   <div className="space-y-2 sm:col-span-2">
                     <Label htmlFor="settings-bio">Bio</Label>

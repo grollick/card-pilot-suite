@@ -1,3 +1,4 @@
+import { kmAndMiles } from "@/lib/distance";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Star, BadgeCheck, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export function SearchResultCard({ biz }: { biz: MarketplaceResult }) {
           <MapPin className="h-3 w-3" />
           {biz.location_city}{biz.location_region ? `, ${biz.location_region}` : ""}
           {biz.distance_km != null && (
-            <span className="ml-1 text-muted-foreground">· {biz.distance_km} km away</span>
+            <span className="ml-1 text-muted-foreground">· {kmAndMiles(biz.distance_km)} away</span>
           )}
         </div>
         {biz.description && (

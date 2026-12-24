@@ -58,7 +58,7 @@ const posts = [
 <p>guzzl.pro includes estimate and invoice tools, with access depending on your plan. You can prepare the work details and share a customer-facing link instead of relying on a photo of a handwritten page.</p>
 <h2 id="describe-the-scope">Describe the work before the price</h2>
 <p>Write the scope in everyday language. Break a larger job into understandable parts rather than using one vague line. Include what is covered and explain anything that needs a separate decision.</p>
-<ul><li>Describe the service or work item.</li><li>State the quantity where it matters.</li><li>Make labour and material assumptions clear.</li><li>Explain important exclusions before the customer agrees.</li></ul>
+<ul><li>Describe the service or work item.</li><li>State the quantity where it matters.</li><li>Make labor and material assumptions clear.</li><li>Explain important exclusions before the customer agrees.</li></ul>
 <p>A nail service, a training session and a repair job need different descriptions. Use the words your customers use, not internal shorthand they have to guess.</p>
 <h2 id="check-the-price-details">Check the price details before sending</h2>
 <p>Review each item, the subtotal, any discount and any tax. In guzzl.pro, discounts are applied before tax in estimate and invoice totals. Make sure the tax settings suit your business and local requirements; the app does not decide your tax obligations for you.</p>

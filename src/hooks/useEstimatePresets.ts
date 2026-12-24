@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { defaultTaxPresets } from "@/lib/taxDefaults";
 
 export type PresetType = "labor_rate" | "markup" | "tax" | "fee";
 
@@ -67,7 +68,7 @@ export function useDeletePreset() {
   });
 }
 
-/** Default presets for first-time users */
+/** Default presets for first-time users. Tax is not here: it depends on where the pro works (see defaultPresetsFor). */
 export const DEFAULT_PRESETS: Omit<EstimatePreset, "id" | "user_id">[] = [
   { preset_type: "labor_rate", name: "Standard Labor", value: 55, sort_order: 0 },
   { preset_type: "labor_rate", name: "Premium Labor", value: 85, sort_order: 1 },
@@ -77,11 +78,16 @@ export const DEFAULT_PRESETS: Omit<EstimatePreset, "id" | "user_id">[] = [
   { preset_type: "markup", name: "15%", value: 15, sort_order: 1 },
   { preset_type: "markup", name: "20%", value: 20, sort_order: 2 },
   { preset_type: "markup", name: "30%", value: 30, sort_order: 3 },
-  { preset_type: "tax", name: "HST 13%", value: 13, sort_order: 0 },
-  { preset_type: "tax", name: "GST 5%", value: 5, sort_order: 1 },
-  { preset_type: "tax", name: "Sales Tax 8.875%", value: 8.875, sort_order: 2 },
   { preset_type: "fee", name: "Travel Fee", value: 50, sort_order: 0 },
   { preset_type: "fee", name: "Service Call", value: 75, sort_order: 1 },
   { preset_type: "fee", name: "Disposal Fee", value: 100, sort_order: 2 },
   { preset_type: "fee", name: "Dump Fee", value: 150, sort_order: 3 },
 ];
+
+/** Starting presets for a pro who has saved none: the shared ones plus the tax for their province, if we know it. */
+export function defaultPresetsFor(location?: string | null): Omit<EstimatePreset, "id" | "user_id">[] {
+  return [
+    ...DEFAULT_PRESETS,
+    ...defaultTaxPresets(location).map((t, i) => ({ preset_type: "tax" as const, name: t.name, value: t.value, sort_order: i })),
+  ];
+}

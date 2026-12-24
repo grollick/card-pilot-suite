@@ -239,6 +239,13 @@
       "when": 1798054231129,
       "tag": "0033_portal_token_view_policy_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798120463236,
+      "tag": "0034_waitlist_area_message_us_and_canada",
+      "breakpoints": true
     }
   ]
 }

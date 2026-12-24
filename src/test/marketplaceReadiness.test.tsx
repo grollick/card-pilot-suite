@@ -117,7 +117,13 @@ describe("customer waitlist", () => {
       .toEqual({ ok: true, value: { email: "pat@example.com", trade: "Plumber", area: "Thunder Bay" } });
     expect(checkWaitlistInput({ email: "pat", trade: "Plumber", area: "P7B" })).toEqual({ ok: false, error: "Enter a valid email address" });
     expect(checkWaitlistInput({ email: "pat@example.com", trade: " ", area: "P7B" })).toEqual({ ok: false, error: "Tell us the trade you need" });
-    expect(checkWaitlistInput({ email: "pat@example.com", trade: "Plumber", area: "" })).toEqual({ ok: false, error: "Tell us your town or postal code" });
+    expect(checkWaitlistInput({ email: "pat@example.com", trade: "Plumber", area: "" })).toEqual({ ok: false, error: "Tell us your city, ZIP or postal code" });
+  });
+
+  it("takes a US ZIP, a Canadian postal code or a town name", () => {
+    for (const area of ["78701", "78701-1234", "P7B 1A1", "Austin"]) {
+      expect(checkWaitlistInput({ email: "pat@example.com", trade: "Plumber", area })).toEqual({ ok: true, value: { email: "pat@example.com", trade: "Plumber", area } });
+    }
   });
 
   it("shows the owner's wording and saves email, trade and area", async () => {

@@ -35,7 +35,7 @@ const sectors: Sector[] = [
     name: "Landscaping",
     image: landscaping,
     alt: "Example: a landscaper laying patio stones while a marketplace job arrives on guzzl.pro",
-    chip: { title: "Marketplace job near you", detail: "Patio cleanup · 2.1 km away", position: { right: "3%", bottom: "42%" } },
+    chip: { title: "Marketplace job near you", detail: "Patio cleanup · nearby", position: { right: "3%", bottom: "42%" } },
   },
   {
     name: "Barbers",

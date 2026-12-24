@@ -33,7 +33,8 @@ import {
 import { TRADES_TEMPLATES } from "@/lib/estimateTemplates";
 import { exportEstimatePDF } from "@/lib/estimatePdf";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
-import { useEstimatePresets, DEFAULT_PRESETS, type PresetType } from "@/hooks/useEstimatePresets";
+import { useEstimatePresets, defaultPresetsFor, type PresetType } from "@/hooks/useEstimatePresets";
+import { NO_TAX_PRESET_HINT } from "@/lib/taxDefaults";
 import { EMPTY_LINE_ITEM, simpleLineItem, sharedTaxPercent, needsFullEditor } from "@/modules/estimates/lib/simpleEstimate";
 import { CALC_MODES, calcQuantityFromMode, dimensionFieldsForMode, unitForMode, type CalcMode } from "@/lib/estimateCalculators";
 
@@ -61,7 +62,8 @@ export default function EstimateBuilderDialog({ open, onOpenChange, editId, defa
   const createTemplate = useCreateEstimateTemplate();
   const deleteTemplate = useDeleteEstimateTemplate();
 
-  const allPresets = presets.length > 0 ? presets : DEFAULT_PRESETS as any[];
+  const allPresets = presets.length > 0 ? presets : defaultPresetsFor((profile as any)?.city) as any[];
+  const hasTaxPreset = allPresets.some((p: any) => p.preset_type === "tax");
 
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   const [newTemplateName, setNewTemplateName] = useState("");
@@ -313,7 +315,7 @@ export default function EstimateBuilderDialog({ open, onOpenChange, editId, defa
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div><Label className="text-sm">Tax %</Label><Input className="h-11" type="number" inputMode="decimal" min={0} value={simpleTax} onChange={e => setSimpleTax(+e.target.value)} /></div>
+                <div><Label className="text-sm">Tax %</Label><Input className="h-11" type="number" inputMode="decimal" min={0} value={simpleTax} onChange={e => setSimpleTax(+e.target.value)} />{!hasTaxPreset && <p className="mt-1 text-xs text-muted-foreground">{NO_TAX_PRESET_HINT}</p>}</div>
                 <div><Label className="text-sm">Discount % <span className="text-muted-foreground font-normal">(optional)</span></Label><Input className="h-11" type="number" inputMode="decimal" min={0} max={100} value={discountPercent} onChange={e => setDiscountPercent(+e.target.value)} /></div>
               </div>
               <div><Label className="text-sm">Notes for the customer</Label><Textarea className="min-h-[88px]" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="e.g. Price includes paint and cleanup." /></div>
@@ -570,11 +572,12 @@ function LineItemRow({ item, onUpdate, onRemove, canRemove, presets, estimateId 
 
 function PresetButton({ presets, type, onSelect }: { presets: any[]; type: PresetType; onSelect: (v: number) => void }) {
   const filtered = presets.filter((p: any) => p.preset_type === type);
-  if (filtered.length === 0) return null;
+  if (filtered.length === 0 && type !== "tax") return null;
   return (
     <Popover>
       <PopoverTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-6 shrink-0"><Bookmark className="h-3 w-3 text-muted-foreground" /></Button></PopoverTrigger>
       <PopoverContent className="w-40 p-1" align="end">
+        {filtered.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">{NO_TAX_PRESET_HINT}</p>}
         {filtered.map((p: any) => (
           <button key={p.id ?? p.name} className="w-full text-left text-xs px-2 py-1.5 rounded hover:bg-muted flex justify-between" onClick={() => onSelect(p.value)}>
             <span>{p.name}</span>

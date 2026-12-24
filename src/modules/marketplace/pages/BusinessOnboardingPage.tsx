@@ -119,11 +119,11 @@ export default function BusinessOnboardingPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="region" className="text-sm font-medium">
-                      Province / State
+                      State / province
                     </Label>
                     <Input
                       id="region"
-                      placeholder="Ontario"
+                      placeholder="e.g. Texas or Ontario"
                       value={region}
                       onChange={(e) => setRegion(e.target.value)}
                       maxLength={100}

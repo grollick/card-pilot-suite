@@ -45,7 +45,7 @@ const FAQ = [
   },
   {
     q: "How are pros listed?",
-    a: "Each pro makes a free guzzl.pro card and confirms their email address before they show up here. Some pros carry a Verified badge. That badge means they confirmed their email, filled in their name and trade, and have had at least one customer contact them through guzzl.pro. We don't check licences or insurance, so ask the pro about those before work starts.",
+    a: "Each pro makes a free guzzl.pro card and confirms their email address before they show up here. Some pros carry a Verified badge. That badge means they confirmed their email, filled in their name and trade, and have had at least one customer contact them through guzzl.pro. We don't check licenses or insurance, so ask the pro about those before work starts.",
   },
   {
     q: "What if no pro answers?",
@@ -143,7 +143,7 @@ function HeroSearch({ where, setWhere }: { where: string; setWhere: (v: string) 
           <label htmlFor="find-where" className="sr-only">Where?</label>
           <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
-            id="find-where" type="text" autoComplete="address-level2" maxLength={80} placeholder="Where? Town or postal code"
+            id="find-where" type="text" autoComplete="address-level2" maxLength={80} placeholder="City, ZIP or postal code"
             value={where} onChange={(e) => setWhere(e.target.value)}
             className="h-12 w-full rounded-xl bg-transparent pl-10 pr-12 text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           />

@@ -144,7 +144,7 @@ export default function ProjectsPage() {
               </div>
               <div className="space-y-2">
                 <Label>Location</Label>
-                <Input value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="Toronto, ON" />
+                <Input value={form.location} onChange={e => setForm(f => ({ ...f, location: e.target.value }))} placeholder="e.g. Austin, TX or Toronto, ON" />
               </div>
               <div className="flex items-center justify-between">
                 <Label>Public</Label>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { kmAndMiles } from "@/lib/distance";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import { useProfile } from "@/hooks/useCard";
 import { useBoosts, useActiveBoosts, useCreateBoost, useCancelBoost, type NeighborhoodBoost } from "@/hooks/useBoosts";
@@ -126,9 +127,9 @@ export default function BoostPage() {
               </div>
               {/* Postal code */}
               <div className="space-y-2">
-                <Label className="text-sm">Postal Code (optional)</Label>
+                <Label className="text-sm">ZIP / postal code (optional)</Label>
                 <Input
-                  placeholder="e.g. 78701"
+                  placeholder="e.g. 78701 or M5V 2T6"
                   value={postalCode}
                   onChange={(e) => setPostalCode(e.target.value)}
                 />
@@ -137,7 +138,7 @@ export default function BoostPage() {
 
             {/* Radius */}
             <div className="space-y-3">
-              <Label className="text-sm">Boost Radius: {radius} km</Label>
+              <Label className="text-sm">Boost Radius: {kmAndMiles(radius)}</Label>
               <div className="flex gap-2">
                 {RADIUS_OPTIONS.map((r) => (
                   <Button
@@ -147,7 +148,7 @@ export default function BoostPage() {
                     onClick={() => setRadius(r)}
                     className="flex-1"
                   >
-                    {r} km
+                    {kmAndMiles(r)}
                   </Button>
                 ))}
               </div>
@@ -185,7 +186,7 @@ export default function BoostPage() {
                   Boost in <span className="text-primary">{city || "—"}</span> for {selectedDuration.label}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {radius} km radius • Your card will appear as "Boosted" on Discover
+                  {kmAndMiles(radius)} radius • Your card will appear as "Boosted" on Discover
                 </p>
               </div>
               <div className="flex gap-2">
@@ -286,7 +287,7 @@ function BoostCard({ boost, onCancel, past }: { boost: NeighborhoodBoost; onCanc
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                {boost.radius_km} km radius • {boost.duration_days} days
+                {kmAndMiles(boost.radius_km)} radius • {boost.duration_days} days
                 {isActive && ` • ${daysLeft} days remaining`}
               </p>
             </div>

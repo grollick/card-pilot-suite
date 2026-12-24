@@ -63,7 +63,7 @@ export default function CustomerWaitlist({ trade, area, email, heading, hideInvi
               value={form.trade} onChange={(e) => setForm({ ...form, trade: e.target.value })} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="waitlist-area">Town or postal code</Label>
+            <Label htmlFor="waitlist-area">City, ZIP or postal code</Label>
             <Input id="waitlist-area" className="h-11" maxLength={80} autoComplete="postal-code"
               value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
           </div>

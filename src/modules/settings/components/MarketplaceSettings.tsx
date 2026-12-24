@@ -98,7 +98,7 @@ export default function MarketplaceSettings({ profile }: MarketplaceSettingsProp
             id="service-area"
             value={serviceArea}
             onChange={(e) => setServiceArea(e.target.value)}
-            placeholder="e.g. Toronto, GTA, Southern Ontario"
+            placeholder="e.g. Denver metro, or Toronto and the GTA"
           />
           <p className="text-xs text-muted-foreground">
             Describe the area you serve. This helps nearby customers find you.
