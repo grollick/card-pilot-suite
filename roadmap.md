@@ -56,3 +56,8 @@
 - [x] Onboarding wording and one welcome pop-up per visit.
 - [ ] Monthly limits (bookings, invoices, estimates per month) left as they are; waits on the owner's decision.
 
+
+# Customer page visual upgrades
+- [x] Blue example hero and quick trade links.
+- [x] Reuse homepage replay animations for customer steps, including reduced motion.
+- [x] Check phone, tablet, desktop and tests.

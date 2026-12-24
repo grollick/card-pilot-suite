@@ -20,9 +20,9 @@ function useIsDesktop() {
 }
 
 // All sequence effects animate only transform and opacity; replay remounts the mockup.
-const Sequence = createContext({ active: false, reduced: false, delay: 0 });
+export const Sequence = createContext({ active: false, reduced: false, delay: 0 });
 const easeOut = [0.22, 1, 0.36, 1] as const;
-function useCue(at: number, from: Record<string, number>, to: Record<string, number | number[]> = {}, duration = 0.35): MotionProps {
+export function useCue(at: number, from: Record<string, number>, to: Record<string, number | number[]> = {}, duration = 0.35): MotionProps {
   const { active, reduced, delay } = useContext(Sequence);
   const final = Object.fromEntries(Object.keys(from).map(key => [key, key === "opacity" || key === "scale" ? 1 : 0]));
   return reduced ? { initial: false, animate: { ...final, ...Object.fromEntries(Object.entries(to).map(([key, value]) => [key, Array.isArray(value) ? value[value.length - 1] : value])) } } : {
@@ -33,7 +33,7 @@ function useCue(at: number, from: Record<string, number>, to: Record<string, num
 }
 
 /** Rolling digits keep the final width and accessible value throughout the sequence. */
-function RollingNumber({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
+export function RollingNumber({ value, prefix = "", suffix = "" }: { value: number; prefix?: string; suffix?: string }) {
   const { active, reduced, delay } = useContext(Sequence);
   return <span aria-label={`${prefix}${value}${suffix}`} className="inline-flex tabular-nums">
     <span aria-hidden="true">{prefix}</span>
@@ -236,7 +236,7 @@ const STEPS = [
   },
 ] as const;
 
-function InteractiveStep({ step, reduced }: { step: typeof STEPS[number]; reduced: boolean }) {
+export function InteractiveStep({ step, reduced, example = false }: { step: { num: number; title: string; desc: string; mockup: () => JSX.Element }; reduced: boolean; example?: boolean }) {
   const { num, title, desc, mockup: Mockup } = step;
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.4 });
@@ -268,6 +268,7 @@ function InteractiveStep({ step, reduced }: { step: typeof STEPS[number]; reduce
     <motion.div className="relative aspect-[410/292] w-full rounded-[16px] md:rounded-[24px] border border-primary/15 p-4 sm:p-5 flex items-center justify-center mb-5"
       style={{ background: "var(--panel-blue-gradient)", rotateX: reduced ? 0 : rotateX, rotateY: reduced ? 0 : rotateY }}>
       <motion.div aria-hidden="true" className="absolute inset-0 rounded-[inherit] pointer-events-none shadow-[var(--shadow-craft)]" animate={{ opacity: hovered && !reduced ? 1 : 0 }} />
+      {example && <span className="absolute top-3 left-3 z-10 rounded-full bg-background/90 border border-border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Example</span>}
       <Sequence.Provider value={{ active: inView || replay > 0, reduced, delay: replay > 0 ? 0 : (num - 1) * 0.15 }}>
         <motion.div key={replay} className="w-full h-full flex items-center justify-center" style={{ x: reduced ? 0 : parallaxX, y: reduced ? 0 : parallaxY }}><Mockup /></motion.div>
       </Sequence.Provider>

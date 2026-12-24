@@ -13,6 +13,7 @@ import { useMarketplaceProfessions } from "@/hooks/useMarketplace";
 import { POPULAR_TRADES, searchPath } from "@/lib/findAPro";
 import { SITE_ORIGIN } from "@/lib/siteSchema";
 import FindAProHeader from "../components/findapro/FindAProHeader";
+import CustomerHeroVisual from "../components/findapro/CustomerHeroVisual";
 import CustomerHowItWorks from "../components/findapro/CustomerHowItWorks";
 import ProsNearYou from "../components/findapro/ProsNearYou";
 import InviteAPro from "../components/findapro/InviteAPro";
@@ -109,8 +110,8 @@ function HeroSearch({ where, setWhere }: { where: string; setWhere: (v: string) 
   };
 
   return (
-    <form onSubmit={submit} role="search" className="mx-auto max-w-3xl">
-      <div className="rounded-2xl border border-border bg-card p-2 shadow-[var(--shadow-craft)] flex flex-col md:flex-row gap-2 text-left">
+    <form onSubmit={submit} role="search" className="max-w-3xl">
+      <div className="rounded-2xl border border-border bg-card p-2 shadow-[var(--shadow-craft)] flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2 text-left">
         <div className="relative flex-1 min-w-0">
           <label htmlFor="find-what" className="sr-only">What do you need?</label>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -137,8 +138,8 @@ function HeroSearch({ where, setWhere }: { where: string; setWhere: (v: string) 
             </ul>
           )}
         </div>
-        <div className="hidden md:block w-px self-stretch bg-border" aria-hidden="true" />
-        <div className="relative flex-1 min-w-0 border-t border-border md:border-0">
+        <div className="hidden sm:block lg:hidden xl:block w-px self-stretch bg-border" aria-hidden="true" />
+        <div className="relative flex-1 min-w-0 border-t border-border sm:border-0 lg:border-t xl:border-0">
           <label htmlFor="find-where" className="sr-only">Where?</label>
           <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -154,6 +155,12 @@ function HeroSearch({ where, setWhere }: { where: string; setWhere: (v: string) 
           </button>
         </div>
         <Button type="submit" size="lg" className="h-12 px-7 rounded-xl text-base">Search</Button>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2" aria-label="Quick trades">
+        {[
+          ["Plumber", "plumber"], ["Electrician", "electrician"], ["Landscaper", "landscaper"],
+          ["Snow removal", "snow-removal"], ["Handyman", "handyman"], ["Cleaning", "cleaner"],
+        ].map(([label, slug]) => <Link key={slug} to={`/discover/${slug}`} className="rounded-full border border-primary/20 bg-background/80 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{label}</Link>)}
       </div>
       {locateError && <p role="status" className="mt-2 text-sm text-muted-foreground">{locateError}</p>}
     </form>
@@ -182,10 +189,11 @@ export default function FindAProPage() {
 
       {/* 1. Hero */}
       <section className="relative border-b border-border/40">
-        <div className="absolute inset-0" style={{ background: "var(--panel-blue-gradient)", opacity: 0.6 }} aria-hidden="true" />
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-14 pb-14 md:pt-24 md:pb-20 text-center">
-          <h1 className="text-display text-4xl sm:text-5xl lg:text-6xl mb-5">Find a local pro. Get a quote. Book it.</h1>
-          <p className="text-base sm:text-lg text-foreground/75 max-w-2xl mx-auto mb-8">
+        <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 85% 25%, hsl(var(--primary) / 0.16), transparent 65%), radial-gradient(ellipse at 10% 90%, hsl(var(--primary) / 0.08), transparent 60%)" }} aria-hidden="true" />
+        <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 py-12 md:py-16 lg:py-20 grid lg:grid-cols-[1.15fr_1fr] items-center gap-10 lg:gap-12">
+          <div className="min-w-0">
+          <h1 className="text-display text-4xl sm:text-5xl xl:text-6xl mb-5">Find a local pro. Get a quote. Book it.</h1>
+          <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mb-8">
             Free for customers. See prices up front, book online and pay your invoice in one place.
           </p>
           <HeroSearch where={where} setWhere={setWhere} />
@@ -196,6 +204,8 @@ export default function FindAProPage() {
               </Link>
             </Button>
           </div>
+          </div>
+          <div className="w-full max-w-[360px] sm:max-w-[440px] lg:max-w-none mx-auto"><CustomerHeroVisual /></div>
         </div>
       </section>
 
