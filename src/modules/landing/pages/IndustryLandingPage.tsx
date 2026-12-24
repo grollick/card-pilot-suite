@@ -52,6 +52,7 @@ export default function IndustryLandingPage() {
           <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
             <Link to="/" className="text-lg font-bold"><GuzzlLogo to={null} size="sm" /></Link>
             <div className="flex items-center gap-3">
+              <Link to="/marketplace" className="text-sm text-muted-foreground hover:text-foreground transition-colors hidden sm:inline whitespace-nowrap">Find a pro</Link>
               <Link to="/pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors hidden sm:inline">Pricing</Link>
               <Button asChild size="sm">
                 <Link to={authLink(page.slug)}>{page.ctaText}</Link>

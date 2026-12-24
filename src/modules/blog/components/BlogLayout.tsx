@@ -16,6 +16,7 @@ export default function BlogLayout({ children }: { children: React.ReactNode }) 
           <div className="flex items-center gap-1 sm:gap-6">
             <Link to="/pricing" className={`${linkClass} hidden sm:inline`}>Pricing</Link>
             <BlogNavLink className={linkClass} />
+            <Link to="/marketplace" className={`${linkClass} hidden md:inline whitespace-nowrap`}>Find a pro</Link>
             <Link to="/auth" className="hidden sm:inline"><Button variant="ghost" size="sm">Log in</Button></Link>
             <Link to="/onboarding">
               <Button size="sm">Get Started <ArrowRight className="h-3.5 w-3.5 ml-1" /></Button>

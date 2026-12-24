@@ -138,7 +138,9 @@ const JobRequestsPage = lazy(() => import("@/modules/marketplace/pages/JobReques
 const RequestStatusPage = lazy(() => import("@/modules/public/pages/RequestStatusPage"));
 
 // Public Marketplace
-const MarketplaceHomePage = lazy(() => import("@/modules/marketplace/pages/MarketplaceHome"));
+// The earlier marketplace home is kept in MarketplaceHome.tsx; /marketplace now shows the customer Find a pro page.
+const FindAProPage = lazy(() => import("@/modules/marketplace/pages/FindAProPage"));
+const AllServicesPage = lazy(() => import("@/modules/marketplace/pages/AllServicesPage"));
 const CategoryResultsPage = lazy(() => import("@/modules/marketplace/pages/CategoryResults"));
 const BusinessProfilePage = lazy(() => import("@/modules/marketplace/pages/BusinessProfile"));
 const BookingFlowPage = lazy(() => import("@/modules/marketplace/pages/BookingFlow"));
@@ -308,7 +310,8 @@ const App = () => (
 
             {/* Public Marketplace */}
             <Route path="/marketplace" element={<LazyRoute><MarketplaceRouteLayout /></LazyRoute>}>
-              <Route index element={<LazyRoute><MarketplaceHomePage /></LazyRoute>} />
+              <Route index element={<LazyRoute><FindAProPage /></LazyRoute>} />
+              <Route path="services" element={<LazyRoute><AllServicesPage /></LazyRoute>} />
               <Route path="category/:category" element={<LazyRoute><CategoryResultsPage /></LazyRoute>} />
               <Route path="search" element={<LazyRoute><CategoryResultsPage /></LazyRoute>} />
               <Route path=":slug" element={<LazyRoute><BusinessProfilePage /></LazyRoute>} />

@@ -12,11 +12,15 @@ interface CustomerWaitlistProps {
   trade?: string | null;
   area?: string | null;
   email?: string | null;
+  /** Used where some real pros are already showing, so "no pros here yet" would be untrue. */
+  heading?: string;
+  /** Hide the invite link where the page has its own invite section. */
+  hideInviteLink?: boolean;
   className?: string;
 }
 
 /** Shown when no real pro matches a customer's trade and area. Saves the sign-up; sends no email. */
-export default function CustomerWaitlist({ trade, area, email, className }: CustomerWaitlistProps) {
+export default function CustomerWaitlist({ trade, area, email, heading, hideInviteLink, className }: CustomerWaitlistProps) {
   const [form, setForm] = useState({ email: email ?? "", trade: trade ?? "", area: area ?? "" });
   const [website, setWebsite] = useState(""); // honeypot: people never see or fill this
   const [busy, setBusy] = useState(false);
@@ -42,7 +46,7 @@ export default function CustomerWaitlist({ trade, area, email, className }: Cust
   return (
     <section data-testid="customer-waitlist" className={cn("mx-auto w-full max-w-md rounded-xl border border-border bg-card p-5 text-left", className)}>
       <h3 className="text-base font-semibold text-foreground">
-        No guzzl.pro pros here yet. Leave your email and we'll let you know when one joins.
+        {heading ?? "No guzzl.pro pros here yet. Leave your email and we'll let you know when one joins."}
       </h3>
       {done ? (
         <p role="status" className="mt-4 text-sm text-foreground">Thanks. You're on the list.</p>
@@ -69,11 +73,11 @@ export default function CustomerWaitlist({ trade, area, email, className }: Cust
           <Button type="submit" className="h-11 w-full" disabled={busy}>{busy ? "Saving…" : "Let me know"}</Button>
         </form>
       )}
-      <p className="mt-3 text-center text-sm">
+      {!hideInviteLink && <p className="mt-3 text-center text-sm">
         <Link to={SIGNUP_PATH} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">
           Know a good pro? Invite them to guzzl.pro
         </Link>
-      </p>
+      </p>}
     </section>
   );
 }

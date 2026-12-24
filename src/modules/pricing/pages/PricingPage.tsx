@@ -1,5 +1,5 @@
 import { Helmet } from "react-helmet-async";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import BlogNavLink from "@/modules/blog/components/BlogNavLink";
 import FooterSection from "@/modules/landing/components/FooterSection";
@@ -92,6 +92,7 @@ export default function PricingPage() {
           <div className="mx-auto max-w-6xl flex items-center justify-between px-6 h-14">
             <GuzzlLogo to="/" />
             <div className="flex items-center gap-3">
+              <Link to="/marketplace" className="hidden md:inline text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2 whitespace-nowrap">Find a pro</Link>
               <BlogNavLink className="hidden sm:inline text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2" />
               <Button variant="ghost" size="sm" onClick={() => handleAuthNav()}>{user ? "Dashboard" : "Sign in"}</Button>
               {!user && <Button size="sm" onClick={() => handleAuthNav("signup")}>Get Started Free</Button>}

@@ -81,10 +81,10 @@ export default function RequestServicePage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
-      <PublicTopBar backTo="/discover" backLabel="Discover" title="Request a Service" />
+      <PublicTopBar backTo="/marketplace" backLabel="Find a pro" title="Request a Service" />
       <Helmet>
         <title>Request a Service | guzzl.pro</title>
-        <meta name="description" content="Get free quotes from verified local professionals. Describe your project and receive responses fast." />
+        <meta name="description" content="Tell us the job and where. It is free, with no obligation, and we will find you a local pro." />
       </Helmet>
 
       {/* Hero */}
@@ -98,7 +98,7 @@ export default function RequestServicePage() {
             Get Quotes from Local Pros
           </h1>
           <p className="mt-3 text-muted-foreground text-lg max-w-xl mx-auto">
-            Describe what you need, and we'll match you with verified professionals who can help.
+            Describe what you need and where, and we'll find you a local pro who can help.
           </p>
         </div>
       </div>
@@ -111,9 +111,9 @@ export default function RequestServicePage() {
                 <CardContent className="p-6 sm:p-8 space-y-6">
                   {/* Trust */}
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="outline" className="text-2xs gap-1"><Shield className="h-2.5 w-2.5" /> Verified Pros</Badge>
-                    <Badge variant="outline" className="text-2xs gap-1"><Clock className="h-2.5 w-2.5" /> Fast Responses</Badge>
-                    <Badge variant="outline" className="text-2xs gap-1"><Users className="h-2.5 w-2.5" /> Up to 3 Quotes</Badge>
+                    <Badge variant="outline" className="text-2xs gap-1"><MapPin className="h-2.5 w-2.5" /> Local pros</Badge>
+                    <Badge variant="outline" className="text-2xs gap-1"><Sparkles className="h-2.5 w-2.5" /> Free, no obligation</Badge>
+                    <Badge variant="outline" className="text-2xs gap-1"><Users className="h-2.5 w-2.5" /> We'll find you a pro</Badge>
                   </div>
 
                   {/* Service selector chips */}
@@ -225,8 +225,8 @@ export default function RequestServicePage() {
                   )}
 
                   <div className="flex flex-wrap gap-3 justify-center text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> Up to 3 quotes</span>
-                    <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Most respond within 1 hour</span>
+                    <span className="flex items-center gap-1.5"><Sparkles className="h-4 w-4" /> Free, no obligation</span>
+                    <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Your request stays open</span>
                   </div>
 
                   {success.token && (

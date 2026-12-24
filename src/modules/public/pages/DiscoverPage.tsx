@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useMarketplaceListings, useMarketplaceProfessions, useMarketplaceServices, type MarketplaceListing } from "@/hooks/useMarketplace";
 import { useBoostedUserIds, useTrackBoostViews } from "@/hooks/useBoosts";
@@ -245,11 +245,13 @@ function StickyCTA({ onQuoteClick }: { onQuoteClick: () => void }) {
 
 export default function DiscoverPage() {
   const { profession, city } = useParams<{ profession?: string; city?: string }>();
-  const [search, setSearch] = useState("");
+  // The Find a pro search sends free text as ?q= and the town as ?where=
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get("q")?.slice(0, 80) ?? "");
   const [serviceFilter, setServiceFilter] = useState("");
   const [intentFilter, setIntentFilter] = useState<"" | "quote" | "book" | "available_now" | "on_duty">("");
   const [professionFilter, setProfessionFilter] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
+  const [locationFilter, setLocationFilter] = useState(() => searchParams.get("where")?.slice(0, 80) ?? "");
   const [ratingFilter, setRatingFilter] = useState<"" | "3" | "4" | "5">("");
   const [showFilters, setShowFilters] = useState(false);
   const [showMatcher, setShowMatcher] = useState(false);
@@ -368,7 +370,7 @@ export default function DiscoverPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <PublicTopBar backTo="/" backLabel="Home" title="Discover" />
+      <PublicTopBar backTo="/marketplace" backLabel="Find a pro" title="Discover" />
       <Helmet>
         <title>{title} | guzzl.pro</title>
         <meta name="description" content={metaDescription} />

@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 
@@ -11,11 +11,13 @@ interface PublicTopBarProps {
   backTo?: string;
   /** Label for the back link */
   backLabel?: string;
+  /** Hide the "Find a pro" link, for a pro's own pages where it would compete with them */
+  hideFindAPro?: boolean;
   /** Extra content on the right */
   children?: React.ReactNode;
 }
 
-export default function PublicTopBar({ title, icon, backTo, backLabel = "Back", children }: PublicTopBarProps) {
+export default function PublicTopBar({ title, icon, backTo, backLabel = "Back", hideFindAPro, children }: PublicTopBarProps) {
   const navigate = useNavigate();
 
   const handleBack = () => {
@@ -39,12 +41,17 @@ export default function PublicTopBar({ title, icon, backTo, backLabel = "Back", 
 
         <div className="flex items-center gap-3">
           {title && (
-            <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+            <span className="hidden sm:flex text-sm font-semibold text-foreground items-center gap-1.5">
               {icon}
               {title}
             </span>
           )}
           {children}
+          {!hideFindAPro && backTo !== "/marketplace" && (
+            <Link to="/marketplace" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap">
+              Find a pro
+            </Link>
+          )}
           <GuzzlLogo size="sm" />
         </div>
       </div>

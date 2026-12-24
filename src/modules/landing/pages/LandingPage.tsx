@@ -160,16 +160,17 @@ export default function LandingPage() {
       <nav className="border-b border-border/40 bg-background/70 backdrop-blur-2xl sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <GuzzlLogo size="lg" />
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-4 lg:gap-8">
             {NAV_LINKS.map((l) => (
               <a key={l.label} href={l.href} className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">{l.label}</a>
             ))}
             <BlogNavLink className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors" />
+            <Link to="/marketplace" className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap">Find a pro</Link>
           </div>
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden md:flex items-center gap-1 lg:gap-3">
             <Link to="/auth"><Button variant="ghost" size="sm">Log in</Button></Link>
             <Link to="/onboarding">
-              <Button size="sm" className="shadow-glow">Get Started Free <ArrowRight className="h-3.5 w-3.5 ml-1" /></Button>
+              <Button size="sm" className="shadow-glow">Get Started Free <ArrowRight className="hidden lg:inline h-3.5 w-3.5 ml-1" /></Button>
             </Link>
           </div>
           <div className="flex md:hidden items-center gap-2">
@@ -189,6 +190,7 @@ export default function LandingPage() {
                   <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted transition-colors">{l.label}</a>
                 ))}
                 <BlogNavLink onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted transition-colors" />
+                <Link to="/marketplace" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-foreground hover:bg-muted transition-colors">Find a pro</Link>
                 <Link to="/auth" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-medium text-muted-foreground hover:bg-muted transition-colors">Log in</Link>
               </div>
             </motion.div>

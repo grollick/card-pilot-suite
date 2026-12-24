@@ -1,10 +1,14 @@
 import { Loader2 } from "lucide-react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import DashboardLayout from "@/components/DashboardLayout";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function MarketplaceRouteLayout() {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  // The customer Find a pro pages are public landing pages with their own header, for everyone.
+  const path = pathname.replace(/\/+$/, "");
+  if (path === "/marketplace" || path === "/marketplace/services") return <Outlet />;
 
   if (loading) {
     return (

@@ -163,17 +163,17 @@ export default function MarketplaceQuoteDialog({
               <DialogHeader>
                 <DialogTitle className="text-xl">Request a Quote</DialogTitle>
                 <DialogDescription>
-                  Tell us what you need — we'll match you with up to 3 top-rated professionals instantly.
+                  Tell us what you need and we'll find you a local pro.
                 </DialogDescription>
               </DialogHeader>
 
               {/* Trust signals */}
               <div className="flex flex-wrap gap-2 mt-3 mb-5">
                 <Badge variant="secondary" className="text-[10px] gap-1">
-                  <Shield className="h-2.5 w-2.5" /> Verified pros
+                  <Shield className="h-2.5 w-2.5" /> Local pros
                 </Badge>
                 <Badge variant="secondary" className="text-[10px] gap-1">
-                  <Clock className="h-2.5 w-2.5" /> Fast responses
+                  <Clock className="h-2.5 w-2.5" /> We'll find you a pro
                 </Badge>
                 <Badge variant="secondary" className="text-[10px] gap-1">
                   <Sparkles className="h-2.5 w-2.5" /> Free, no obligation
@@ -308,10 +308,10 @@ export default function MarketplaceQuoteDialog({
               )}
               <div className="flex flex-wrap gap-2 justify-center text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Users className="h-3 w-3" /> Up to 3 matches
+                  <Users className="h-3 w-3" /> Free, no obligation
                 </span>
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3 w-3" /> Most respond within 1 hour
+                  <Clock className="h-3 w-3" /> Your request stays open
                 </span>
               </div>
               <Button onClick={handleClose} variant="outline" className="mt-2">

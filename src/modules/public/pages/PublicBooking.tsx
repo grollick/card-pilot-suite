@@ -212,7 +212,7 @@ export default function PublicBooking() {
   if (!data.bookingEnabled) {
     return (
       <div className="min-h-screen bg-background">
-        <PublicTopBar backTo={handle ? `/${handle}` : "/"} backLabel="Back to Profile" title="Book Appointment" />
+        <PublicTopBar backTo={handle ? `/${handle}` : "/"} backLabel="Back to Profile" title="Book Appointment" hideFindAPro />
         <div className="flex items-start justify-center p-4 py-16">
           <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 text-center shadow-lg space-y-4">
             <Calendar className="h-8 w-8 text-primary mx-auto" />
@@ -228,7 +228,7 @@ export default function PublicBooking() {
 
   return (
     <div className="min-h-screen bg-background">
-      <PublicTopBar backTo={handle ? `/${handle}` : "/"} backLabel="Back to Profile" title="Book Appointment" />
+      <PublicTopBar backTo={handle ? `/${handle}` : "/"} backLabel="Back to Profile" title="Book Appointment" hideFindAPro />
       <div className="flex items-start justify-center p-4 py-8">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         <div className="rounded-3xl border border-border bg-card overflow-hidden shadow-lg">

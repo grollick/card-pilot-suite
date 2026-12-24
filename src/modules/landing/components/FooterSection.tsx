@@ -13,7 +13,7 @@ const PRODUCT: FooterLink[] = [
   { label: "Examples", href: "/#examples" },
   { label: "Try the demo", to: "/demo" },
 ];
-const CUSTOMERS: FooterLink[] = [{ label: "Find a Pro", to: "/discover" }];
+const CUSTOMERS: FooterLink[] = [{ label: "Find a pro", to: "/marketplace" }];
 const COMPANY: FooterLink[] = [
   { label: "About", to: "/about" },
   { label: "Contact", href: BUSINESS_CONTACT_MAILTO },
