@@ -61,3 +61,9 @@
 - [x] Blue example hero and quick trade links.
 - [x] Reuse homepage replay animations for customer steps, including reduced motion.
 - [x] Check phone, tablet, desktop and tests.
+
+# Full product showcase video
+- [x] Confirm about two minutes, with male and female narrators taking turns.
+- [ ] Verify featured tools and present the accurate story for approval; feature review is running.
+- [ ] Create a fresh upbeat music preview after story approval.
+- [ ] Render and verify the captioned showcase after story and soundtrack approval.
