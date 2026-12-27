@@ -68,4 +68,4 @@
 - [x] Approve the accurate two-minute story, with alternating voices and unconfirmed email features omitted.
 - [x] Create and verify the fresh two-minute upbeat music preview.
 - [x] Get the owner's soundtrack choice before rendering; use the new upbeat electro-funk track.
-- [ ] Render and verify the captioned showcase; alternating Sulafat/Achird narration and animation are running.
+- [x] Render and verify the two-minute captioned showcase with alternating Sulafat/Achird voices; format, full decode, example screens and caption layout checked. Listening and Facebook playback remain unchecked.
