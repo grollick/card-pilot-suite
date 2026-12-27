@@ -64,6 +64,7 @@
 
 # Full product showcase video
 - [x] Confirm about two minutes, with male and female narrators taking turns.
-- [ ] Verify featured tools and present the accurate story for approval; feature review is running.
+- [x] Verify featured tools; payment links go to the pro's provider, social posting is manual, and customer email automation is not confirmed end to end.
+- [ ] Approve the accurate two-minute story, with alternating voices and unconfirmed email features omitted.
 - [ ] Create a fresh upbeat music preview after story approval.
 - [ ] Render and verify the captioned showcase after story and soundtrack approval.
