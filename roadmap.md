@@ -66,5 +66,6 @@
 - [x] Confirm about two minutes, with male and female narrators taking turns.
 - [x] Verify featured tools; payment links go to the pro's provider, social posting is manual, and customer email automation is not confirmed end to end.
 - [x] Approve the accurate two-minute story, with alternating voices and unconfirmed email features omitted.
-- [ ] Finish the fresh upbeat music preview and get soundtrack approval; generation is running.
+- [x] Create and verify the fresh two-minute upbeat music preview.
+- [ ] Get the owner's soundtrack choice before rendering.
 - [ ] Render and verify the captioned showcase after story and soundtrack approval.
