@@ -69,3 +69,8 @@
 - [x] Create and verify the fresh two-minute upbeat music preview.
 - [x] Get the owner's soundtrack choice before rendering; use the new upbeat electro-funk track.
 - [x] Render and verify the two-minute captioned showcase with alternating Sulafat/Achird voices; format, full decode, example screens and caption layout checked. Listening and Facebook playback remain unchecked.
+
+# Second snowplowing video (storm day)
+- [ ] Owner approves the 90-second storm-day story (flipped truck opening, on duty, repeat plans, team jobs, photos, invoice and expenses, review and social).
+- [ ] Owner picks the music; preview first if it is a new track.
+- [ ] Generate male narration, render with captions, verify the export and share it. Nothing is posted.
