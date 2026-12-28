@@ -79,5 +79,5 @@
 - [x] Owner chose two endings: one sending people to the website, one to the Facebook page.
 - [x] Owner chose about 45 seconds.
 - [x] Owner approved the story and the scroll-stopping opening frame (story review done: each job tool gets its own readable moment in the 45-second version).
-- [ ] Owner approves a new high-energy music preview (dance-pop preview shared, waiting on the owner).
+- [x] Owner approved the dance-pop soundtrack for both endings.
 - [ ] Render, check and share the video plus a separate cover image. Nothing is posted or put into a paid campaign without the owner's say-so.
