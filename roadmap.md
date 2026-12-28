@@ -71,6 +71,6 @@
 - [x] Render and verify the two-minute captioned showcase with alternating Sulafat/Achird voices; format, full decode, example screens and caption layout checked. Listening and Facebook playback remain unchecked.
 
 # Second snowplowing video (storm day)
-- [ ] Owner approves the 90-second storm-day story (flipped truck opening, on duty, repeat plans, team jobs, photos, invoice and expenses, review and social).
-- [ ] Owner picks the music; preview first if it is a new track.
+- [x] Owner approves the 90-second storm-day story (flipped truck opening, on duty, repeat plans, team jobs, photos, invoice and expenses, review and social).
+- [ ] Owner chose a new driving rock track; preview made, waits on the owner hearing it.
 - [ ] Generate male narration, render with captions, verify the export and share it. Nothing is posted.
