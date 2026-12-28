@@ -74,3 +74,9 @@
 - [x] Owner approves the 90-second storm-day story (flipped truck opening, on duty, repeat plans, team jobs, photos, invoice and expenses, review and social).
 - [x] Owner approved the new driving rock track.
 - [x] Render finished; 90-second portrait export, full decode and sampled screens checked. Captions and QR codes checked by the renderer. Shared the video; listening and Facebook playback remain unchecked. Nothing is posted.
+
+# All-pros Facebook video (paid)
+- [ ] Owner picks where the video sends people and how long it runs.
+- [ ] Owner approves the story and the scroll-stopping opening frame (independent story review running first).
+- [ ] Owner approves a new high-energy music preview.
+- [ ] Render, check and share the video plus a separate cover image. Nothing is posted or put into a paid campaign without the owner's say-so.
