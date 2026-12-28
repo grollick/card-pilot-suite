@@ -80,4 +80,4 @@
 - [x] Owner chose about 45 seconds.
 - [x] Owner approved the story and the scroll-stopping opening frame (story review done: each job tool gets its own readable moment in the 45-second version).
 - [x] Owner approved the dance-pop soundtrack for both endings.
-- [ ] Render, check and share the video plus a separate cover image. Nothing is posted or put into a paid campaign without the owner's say-so.
+- [x] Both 45-second endings and separate cover rendered; format, full decode and sampled visuals checked and shared. Listening and Facebook playback remain unchecked. Nothing posted or put into a paid campaign.
