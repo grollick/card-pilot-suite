@@ -72,5 +72,5 @@
 
 # Second snowplowing video (storm day)
 - [x] Owner approves the 90-second storm-day story (flipped truck opening, on duty, repeat plans, team jobs, photos, invoice and expenses, review and social).
-- [ ] Owner chose a new driving rock track; preview made, waits on the owner hearing it.
-- [ ] Generate male narration, render with captions, verify the export and share it. Nothing is posted.
+- [x] Owner approved the new driving rock track.
+- [ ] Narration recorded; render in progress (sub_hpr6bmwb). Verify the export and share it. Nothing is posted.
