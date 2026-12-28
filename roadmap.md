@@ -73,4 +73,4 @@
 # Second snowplowing video (storm day)
 - [x] Owner approves the 90-second storm-day story (flipped truck opening, on duty, repeat plans, team jobs, photos, invoice and expenses, review and social).
 - [x] Owner approved the new driving rock track.
-- [ ] Narration recorded; render in progress (sub_hpr6bmwb). Verify the export and share it. Nothing is posted.
+- [x] Render finished; 90-second portrait export, full decode and sampled screens checked. Captions and QR codes checked by the renderer. Shared the video; listening and Facebook playback remain unchecked. Nothing is posted.
