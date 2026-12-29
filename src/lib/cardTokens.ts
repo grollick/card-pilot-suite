@@ -53,12 +53,16 @@ export type ButtonShape = "rounded" | "pill";
 export type ButtonStyle = "filled" | "outline" | "gradient";
 export type ButtonSize = "sm" | "md" | "lg" | "xl";
 
+/** How a template lays out the action buttons under the name. Unset on cards that never chose a template. */
+export type ButtonLayout = "icons" | "stack" | "row" | "pills" | "links" | "call";
+
 export function getButtonTokens(tokens: Record<string, any>) {
   const b = tokens?.button || {};
   return {
     shape: (b.shape ?? "rounded") as ButtonShape,
     style: (b.style ?? "filled") as ButtonStyle,
     size: (b.size ?? "lg") as ButtonSize,
+    layout: (b.layout ?? undefined) as ButtonLayout | undefined,
   };
 }
 
@@ -104,7 +108,16 @@ export function getButtonStyles(
 }
 
 // ─── Header ───────────────────────────────────────────────
-export type HeaderLayout = "cover" | "split" | "classic" | "hero";
+/** The four original layouts, drawn by CardHeader. */
+export type BaseHeaderLayout = "cover" | "split" | "classic" | "hero";
+/** Layouts added by the whole-card templates, drawn by CardTemplateHero. */
+export type TemplateHeaderLayout = "split_pro" | "photo" | "banner" | "minimal" | "compact" | "mosaic" | "oncall";
+export type HeaderLayout = BaseHeaderLayout | TemplateHeaderLayout;
+
+const TEMPLATE_HEADER_LAYOUTS: string[] = ["split_pro", "photo", "banner", "minimal", "compact", "mosaic", "oncall"];
+export function isTemplateHeaderLayout(layout: string | undefined | null): layout is TemplateHeaderLayout {
+  return !!layout && TEMPLATE_HEADER_LAYOUTS.includes(layout);
+}
 
 export function getHeaderTokens(tokens: Record<string, any>) {
   const h = tokens?.header || {};
@@ -124,8 +137,11 @@ export function getAvatarRadius(shape: "circle" | "rounded" | "square"): string 
 }
 
 // ─── Section ──────────────────────────────────────────────
-export type SectionCardStyle = "solid" | "frosted" | "elevated" | "soft" | "glow" | "glass";
+/** "outlined" is a flat card with a thin border; "plain" has no card at all, only a thin line above it. */
+export type SectionCardStyle = "solid" | "frosted" | "elevated" | "soft" | "glow" | "glass" | "outlined" | "plain";
 export type SectionDivider = "none" | "hairline";
+/** How a template writes section headings. Unset on cards that never chose a template. */
+export type SectionHeadingStyle = "caps" | "bold" | "bar" | "plain";
 
 export function getSectionTokens(tokens: Record<string, any>) {
   const s = tokens?.section || {};
@@ -134,6 +150,7 @@ export function getSectionTokens(tokens: Record<string, any>) {
     divider: (s.divider ?? "none") as SectionDivider,
     dividerWidth: (s.dividerWidth ?? 100) as number,
     dividerColor: (s.dividerColor ?? "") as string,
+    headingStyle: (s.headingStyle ?? undefined) as SectionHeadingStyle | undefined,
   };
 }
 
@@ -191,9 +208,41 @@ export function getSectionStyles(
         border: `1px solid ${palette.primary}18`,
         boxShadow: `0 8px 32px -8px rgba(0,0,0,0.12), inset 0 1px 0 ${palette.background}30`,
       };
+    case "outlined":
+      return { ...base, background: palette.background, border: `1px solid ${palette.secondary}33` };
+    case "plain":
+      return { ...base, borderRadius: 0, padding: `${getSpacing(tokens).inner}px 0 0`, borderTop: `1px solid ${palette.secondary}26` };
     default:
       return base;
   }
+}
+
+// ─── Contrast ─────────────────────────────────────────────
+function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})/i.exec(hex || "");
+  if (!m) return 1;
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(h.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+/** WCAG contrast ratio between two hex colours. */
+export function contrastRatio(a: string, b: string): number {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** White or near-black, whichever reads better on the given colour. One of the two always passes AA. */
+export function readableOn(bg: string): string {
+  return contrastRatio("#FFFFFF", bg) >= contrastRatio("#0B1220", bg) ? "#FFFFFF" : "#0B1220";
+}
+
+/** The given colour if it reads at AA on the background, otherwise a dark or light stand-in that does. */
+export function readableText(color: string, bg: string): string {
+  return contrastRatio(color, bg) >= 4.5 ? color : readableOn(bg);
 }
 
 // ─── Fonts ────────────────────────────────────────────────
@@ -298,4 +347,29 @@ export function resolveCardTheme(
     fonts: getFonts(tokens, fontOverrides),
     palette,
   };
+}
+
+/**
+ * A card's saved look (theme_json) laid over its style pack: the one place that turns
+ * saved choices into the theme a card is drawn with. Used for template thumbnails.
+ */
+export function resolveThemeFromJson(
+  packTokens: Record<string, any> | null | undefined,
+  basePalette: { primary: string; secondary: string; accent: string; background: string },
+  themeJson: Record<string, any> | null | undefined,
+): ResolvedCardTheme {
+  const j = themeJson ?? {};
+  const palette = j.palette ? { ...basePalette, ...j.palette } : basePalette;
+  let merged: Record<string, any> = { ...(packTokens ?? {}) };
+  if (j.fonts) merged = { ...merged, fontPrimary: j.fonts.primary, fontSecondary: j.fonts.secondary };
+  const t = j.tokens;
+  if (t) {
+    if (t.button) merged = { ...merged, button: { ...(merged.button ?? {}), ...t.button } };
+    if (t.header) merged = { ...merged, header: { ...(merged.header ?? {}), ...t.header } };
+    if (t.section) merged = { ...merged, section: { ...(merged.section ?? {}), ...t.section } };
+    if (t.spacingScale) merged = { ...merged, spacingScale: t.spacingScale };
+    if (t.shadow) merged = { ...merged, shadow: { ...(merged.shadow ?? {}), ...t.shadow } };
+    if (t.radius) merged = { ...merged, radius: { ...(merged.radius ?? {}), ...t.radius } };
+  }
+  return resolveCardTheme(merged, palette, j.fonts);
 }

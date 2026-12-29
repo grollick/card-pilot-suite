@@ -3,9 +3,8 @@ import StylePresetSelector, { type StylePreset } from "@/modules/card/components
 import {
   Palette, Pencil, Camera, Globe, Layers, Sliders, LayoutTemplate,
   Sparkles, Loader2, MousePointerClick, Crown, Plus, Eye, Smartphone,
-  Type, ChevronDown, ChevronRight, Settings2, Download, Share2, Move, Tablet, X, RotateCcw,
+  Type, ChevronDown, ChevronRight, ChevronLeft, Settings2, Download, Share2, Move, Tablet, X, RotateCcw,
 } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { shouldOfferCardScan } from "@/lib/cardScanOffer";
 import BlockMarketplaceDialog from "@/modules/card/components/BlockMarketplaceDialog";
@@ -33,8 +32,12 @@ import EditorBottomSheet from "@/modules/card/components/EditorBottomSheet";
 import MobileSectionsList from "@/modules/card/components/MobileSectionsList";
 import BuilderAISuggestions from "@/modules/card/components/BuilderAISuggestions";
 import BuilderSectionLibrary from "@/modules/card/components/BuilderSectionLibrary";
-import TemplateSelector from "@/modules/card/components/TemplateSelector";
-import { getTemplate } from "@/lib/cardTemplates";
+import { TemplateGrid, TemplateRow, type TemplateCardData } from "@/modules/card/components/TemplatePicker";
+import {
+  getTemplate, getWholeTemplate, activeWholeTemplateId, hasCustomColours, buildTemplateLook,
+  applyTemplateSections, pickTemplateLookFields, suggestedWholeTemplateIds,
+} from "@/lib/cardTemplates";
+import { isTemplateHeaderLayout } from "@/lib/cardTokens";
 import { useCardBuilderState } from "@/hooks/useCardBuilderState";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -103,7 +106,14 @@ export default function CardBuilder() {
   const [photoImportOpen, setPhotoImportOpen] = useState(false);
   const [contentImportOpen, setContentImportOpen] = useState(false);
   const [rightTab, setRightTab] = useState<"content" | "style">("content");
-  const [lookOpen, setLookOpen] = useState(false);
+  // Desktop: the left column shows either the sections list or the Templates panel.
+  const [leftView, setLeftView] = useState<"sections" | "templates">("sections");
+  // The template under the mouse, shown on the card without saving.
+  const [hoverTemplateId, setHoverTemplateId] = useState<string | null>(null);
+  const hoverTimer = useRef<number>();
+  const templateToast = useRef<string | number>();
+  // null until the pro touches the switch: then it starts on when they have their own colours.
+  const [keepColoursChoice, setKeepColoursChoice] = useState<boolean | null>(null);
   const [editorNonce, setEditorNonce] = useState(0);
   const [previewAreaEl, setPreviewAreaEl] = useState<HTMLDivElement | null>(null);
   const [previewAreaWidth, setPreviewAreaWidth] = useState(0);
@@ -111,7 +121,7 @@ export default function CardBuilder() {
   const [blockMarketOpen, setBlockMarketOpen] = useState(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
   // ── Phone editor: one bottom sheet, one share sheet ──
-  const [panel, setPanel] = useState<"sections" | "style" | "improve" | null>(null);
+  const [panel, setPanel] = useState<"sections" | "style" | "improve" | "templates" | null>(null);
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [repositionMode, setRepositionMode] = useState(false);
@@ -129,7 +139,7 @@ export default function CardBuilder() {
   const completeFire = useCardCompleteOnce(cardScore, s.cardLoading || !s.card ? null : ((s.card as any).id ?? s.activeCardId));
 
   const editingKnown = !!s.editingSection && (s.editingSection === "hero" || s.sections.some((sec) => sec.id === s.editingSection));
-  const sheetView: "section" | "sections" | "style" | "improve" | null = editingKnown ? "section" : panel;
+  const sheetView: "section" | "sections" | "style" | "improve" | "templates" | null = editingKnown ? "section" : panel;
   // On phones the sheet steps aside while the photo or logo is being dragged, so the card is in reach.
   const sheetOpen = isCompact && sheetView !== null && !repositionMode;
 
@@ -430,6 +440,100 @@ export default function CardBuilder() {
     if (palette) s.saveThemeField({ palette: { ...palette } });
   };
 
+  // ── Templates: a whole-card look, previewed on hover and applied with Undo ──
+  const keepColours = keepColoursChoice ?? hasCustomColours(s.themeJson);
+  const activeTemplateId = activeWholeTemplateId(s.themeJson);
+  const suggestedTemplateIds = useMemo(() => suggestedWholeTemplateIds(s.professionName), [s.professionName]);
+  const hoverTemplate = getWholeTemplate(hoverTemplateId);
+
+  const showTemplateLook = (id: string | null) => {
+    const tpl = getWholeTemplate(id);
+    lookChangeRef.current?.();
+    setHoverTemplateId(tpl ? tpl.id : null);
+    if (!tpl) { s.previewLook(null); return; }
+    const look = buildTemplateLook(tpl, s.themeJson, { keepColours });
+    s.previewLook({ palette: look.palette, fonts: look.fonts, tokens: look.tokens });
+  };
+  /** Desktop: hovering a template shows it on the big card after a short pause; moving away puts the saved look back. */
+  const previewTemplate = (id: string | null) => {
+    window.clearTimeout(hoverTimer.current);
+    if (id === hoverTemplateId) return;
+    hoverTimer.current = window.setTimeout(() => showTemplateLook(id), id ? 90 : 140);
+  };
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  // The Keep my colours switch changes what a hovered template looks like straight away.
+  useEffect(() => {
+    if (hoverTemplateId) showTemplateLook(hoverTemplateId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keepColours]);
+
+  const applyWholeTemplate = (id: string) => {
+    const tpl = getWholeTemplate(id);
+    if (!tpl) return;
+    window.clearTimeout(hoverTimer.current);
+    // Already on screen from hovering: no second fade. Otherwise fade into it.
+    if (hoverTemplateId !== tpl.id) lookChangeRef.current?.();
+    setHoverTemplateId(null);
+    s.previewLook(null);
+    setRepositionMode(false);
+
+    // A card that never saved its buttons gets the ones the editor is showing, so the public card lists the same.
+    const pinButtons = !Array.isArray(s.themeJson.cta_config);
+    const before = {
+      look: { ...pickTemplateLookFields(s.themeJson), ...(pinButtons ? { cta_config: undefined } : {}) },
+      sections: s.sections, presetId: activePresetId,
+    };
+    const nextSections = applyTemplateSections(tpl, s.sections);
+    s.setSections(nextSections);
+    s.saveSections(nextSections, true, true);
+    s.saveThemeField({ ...buildTemplateLook(tpl, s.themeJson, { keepColours }), ...(pinButtons ? { cta_config: s.ctaConfig } : {}) });
+    setActivePresetId(null);
+
+    // One template toast at a time, so there is only ever one Undo on screen.
+    if (templateToast.current !== undefined) toast.dismiss(templateToast.current);
+    templateToast.current = toast.success(`${tpl.name} template applied`, {
+      description: "Your wording and photos are untouched.",
+      duration: 10000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          lookChangeRef.current?.();
+          s.setSections(before.sections);
+          s.saveSections(before.sections, true, true);
+          s.saveThemeField(before.look);
+          setActivePresetId(before.presetId);
+          toast("Template undone", { description: "Your card is back the way it was." });
+        },
+      },
+    });
+  };
+
+  const templateData: TemplateCardData = {
+    name: (s.editName ?? s.profile?.name) || "",
+    profession: s.displayJobTitle,
+    company: (s.editCompany ?? (s.profile as any)?.company) ?? null,
+    city: (s.profile as any)?.city ?? null,
+    avatarUrl: s.avatarUrl,
+    coverUrl: s.coverUrl,
+    logoUrl: s.logoUrl,
+    actions: s.ctaConfig.filter((c) => c.enabled),
+    iconsOnly: s.ctaIconsOnly,
+    sections: s.sections,
+    themeJson: s.themeJson,
+    packTokens: (s.stylePack?.theme_tokens as Record<string, any>) ?? null,
+    basePalette: s.basePalette,
+  };
+  const templatePickerProps = {
+    data: templateData,
+    activeId: activeTemplateId,
+    suggestedIds: suggestedTemplateIds,
+    keepColours,
+    onKeepColoursChange: setKeepColoursChoice,
+    onApply: applyWholeTemplate,
+  };
+  // The photo and logo sit where a template puts them, so Reposition is offered only on the four original layouts.
+  const canReposition = !isTemplateHeaderLayout(s.previewTheme.header.layout);
+
   // ── Section duplicate / delete ──
   const handleDuplicateSection = (id: string) => {
     const original = s.sections.find((sec) => sec.id === id);
@@ -578,16 +682,34 @@ export default function CardBuilder() {
     if (id) setRightTab("content");
   };
 
-  const leftPanel = (
+  const templatesPanel = (
+    <div className="space-y-2">
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => { previewTemplate(null); setLeftView("sections"); }}
+          aria-label="Back to sections"
+          title="Back to sections"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <h2 className="text-sm font-semibold text-foreground">Templates</h2>
+      </div>
+      <TemplateGrid {...templatePickerProps} onPreview={previewTemplate} />
+    </div>
+  );
+
+  const leftPanel = leftView === "templates" ? templatesPanel : (
     <div className="space-y-2">
       <Button
         variant="outline"
         size="sm"
         className="w-full h-10 gap-2 rounded-xl text-[12px] font-semibold border-border/40 hover:border-primary/30 hover:bg-primary/[0.04]"
-        onClick={() => setLookOpen(true)}
+        onClick={() => setLeftView("templates")}
       >
         <LayoutTemplate className="h-3.5 w-3.5 text-primary" />
-        Change look
+        Templates
       </Button>
 
       <div className="flex items-center justify-between px-1.5 pt-2">
@@ -937,7 +1059,7 @@ export default function CardBuilder() {
 
         {editingKnown && s.editingSection === "hero" && (
           <>
-            {repositionEl}
+            {canReposition && repositionEl}
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
             {editingSec && <PanelSection title="Headline" icon={Pencil} defaultOpen>{sectionFields}</PanelSection>}
@@ -994,15 +1116,17 @@ export default function CardBuilder() {
 
   // ── Phone sheet ──
   const closeSheet = () => { setPanel(null); s.setEditingSection(null); };
-  const previewSections = sectionDraft
+  const draftSections = sectionDraft
     ? s.sections.map((sec) => (sec.id === sectionDraft.id ? { ...sec, content: sectionDraft.content } : sec))
     : s.sections;
+  // A hovered template also shows its section order, without saving it.
+  const previewSections = hoverTemplate ? applyTemplateSections(hoverTemplate, draftSections) : draftSections;
   const sheetTitle = sheetView === "section"
     ? (s.editingSection === "quote_calculator" ? "Instant Quote" : editingSec?.label ?? "Hero")
-    : sheetView === "style" ? "Style" : sheetView === "improve" ? "Improve my card" : "Sections";
+    : sheetView === "style" ? "Style" : sheetView === "improve" ? "Improve my card" : sheetView === "templates" ? "Templates" : "Sections";
   const sheetBack = sheetView === "section" && panel
     ? () => s.setEditingSection(null)
-    : sheetView === "improve" ? () => setPanel("sections") : undefined;
+    : sheetView === "improve" ? () => setPanel("sections") : sheetView === "templates" ? () => setPanel("style") : undefined;
   return (
     <MotionConfig reducedMotion="user">
     <div
@@ -1302,8 +1426,11 @@ export default function CardBuilder() {
               </div>
             )}
 
+            {sheetView === "templates" && <TemplateGrid {...templatePickerProps} />}
+
             {sheetView === "style" && (
               <div className="space-y-3">
+                <TemplateRow {...templatePickerProps} onSeeAll={() => setPanel("templates")} />
                 <PanelSection title="Style Presets" icon={Sparkles} defaultOpen>{stylePresetsEl}</PanelSection>
                 <Button variant="outline" className="h-12 w-full gap-2" onClick={() => s.setThemeEditorOpen(true)}>
                   <Sliders className="h-4 w-4" /> Full Theme Editor
@@ -1316,15 +1443,12 @@ export default function CardBuilder() {
                 </PanelSection>
                 <PanelSection title="Social Links" icon={Globe}>{socialStyleEl}</PanelSection>
                 <PanelSection title="Display Settings" icon={Settings2}>{displayEl}</PanelSection>
-                <PanelSection title="Template" icon={LayoutTemplate}>
-                  <TemplateSelector selectedTemplateId={selectedTemplateId} onSelect={handleApplyTemplate} professionName={s.professionName} compact />
-                </PanelSection>
               </div>
             )}
 
             {sheetView === "section" && s.editingSection === "hero" && (
               <div className="space-y-3">
-                {repositionEl}
+                {canReposition && repositionEl}
                 <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
                 <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
                 {editingSec && (
@@ -1341,21 +1465,6 @@ export default function CardBuilder() {
       )}
 
       {/* ── Dialogs ── */}
-      {/* Change look: the templates picker */}
-      <Dialog open={lookOpen} onOpenChange={setLookOpen}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Change look</DialogTitle>
-            <DialogDescription>Pick a template. Your wording and photos stay; sections and colours change.</DialogDescription>
-          </DialogHeader>
-          <TemplateSelector
-            selectedTemplateId={selectedTemplateId}
-            onSelect={(id) => { handleApplyTemplate(id); setLookOpen(false); }}
-            professionName={s.professionName}
-          />
-        </DialogContent>
-      </Dialog>
-
       <CardThemeEditor
         open={s.themeEditorOpen}
         onOpenChange={s.setThemeEditorOpen}

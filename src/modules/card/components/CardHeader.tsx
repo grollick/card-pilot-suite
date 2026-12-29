@@ -67,6 +67,8 @@ interface CardHeaderProps {
   avatarHandleProps?: React.HTMLAttributes<HTMLDivElement>;
   /** Editor only: makes the logo on the cover draggable and focusable while repositioning. */
   logoHandleProps?: React.HTMLAttributes<HTMLDivElement>;
+  /** Thumbnails: draw the header still, with no floating photo, entrance or scroll effect. */
+  still?: boolean;
 }
 
 /** How far a photo may be nudged from its normal spot, so it can never leave the card. */
@@ -133,7 +135,7 @@ function renderName(name: string, bold?: boolean, uppercase?: boolean, firstName
  * cover | split | classic | hero
  * Cover images include a parallax scroll effect.
  */
-export default function CardHeader({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable, avatarOffset, avatarHandleProps, logoHandleProps }: CardHeaderProps) {
+export default function CardHeader({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable, avatarOffset, avatarHandleProps, logoHandleProps, still = false }: CardHeaderProps) {
   const { header, palette, radii, fonts } = theme;
   showCompany = showCompany && company?.trim().toLowerCase() !== name.trim().toLowerCase();
   const avatarBorderRadius = getAvatarRadius(header.avatarShape);
@@ -184,13 +186,13 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
   };
   const avatarImgFit = hasBgColor ? "contain" as const : "cover" as const;
 
-  const floatAnimation = {
+  const floatAnimation = still ? undefined : {
     y: [0, -6, 0],
     transition: { duration: 3, repeat: Infinity, ease: "easeInOut" as const },
   };
 
   // Staggered entrance for hero elements
-  const heroEntrance = (delay: number) => ({
+  const heroEntrance = (delay: number) => still ? {} : ({
     initial: { opacity: 0, y: 16 } as const,
     animate: { opacity: 1, y: 0 } as const,
     transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
@@ -414,8 +416,9 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
         background: coverUrl ? undefined : fallbackBg,
       }}
     >
-      {coverUrl && (
-        <ParallaxCoverImage target={coverRef} src={coverUrl} offsetY={coverOffsetY} flipX={coverFlipX} />
+      {coverUrl && (still
+        ? <img src={coverUrl} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `center ${coverOffsetY}%`, position: "absolute", top: 0, left: 0 }} />
+        : <ParallaxCoverImage target={coverRef} src={coverUrl} offsetY={coverOffsetY} flipX={coverFlipX} />
       )}
       {/* Gradient overlay for text readability */}
       {(coverUrl || heroBackground) && (

@@ -40,7 +40,7 @@ describe("card editor preview with a brand-new, empty card", () => {
     expect(() => renderEmptyCard(layout)).not.toThrow();
     expect(screen.getByText("Your Name")).toBeInTheDocument();
     expect(screen.getByText("Add your services")).toBeInTheDocument();
-    expect(screen.getByText("Add gallery images")).toBeInTheDocument();
+    expect(screen.getByText("Add photos")).toBeInTheDocument();
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
   });

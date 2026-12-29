@@ -622,3 +622,294 @@ export function getBestTemplateForProfession(professionName?: string): string {
 export function getTemplate(id: string): CardTemplate | undefined {
   return CARD_TEMPLATES.find(t => t.id === id);
 }
+
+// ══════════════════════════════════════════════════════════════════════════
+//  Whole-card templates
+//
+//  The eight looks a pro picks in the card editor's Templates picker. Each one
+//  sets the hero layout, section order, section style, button treatment, fonts
+//  and corners together. Nothing new is stored: a template writes the same
+//  palette / fonts / tokens fields a style preset writes into the card's
+//  theme_json (plus `template_id`), and reorders the card's sections_json.
+//  Applying one never touches a section's content.
+// ══════════════════════════════════════════════════════════════════════════
+
+type Palette = { primary: string; secondary: string; accent: string; background: string };
+
+export interface WholeCardTemplate {
+  id: string;
+  name: string;
+  /** One line: who it suits. */
+  description: string;
+  /** Sections switched on, in this order, after the hero. Every other section is kept, switched off. */
+  sectionOrder: string[];
+  palette: Palette;
+  fonts: { primary: string; secondary: string };
+  tokens: {
+    header: { layout: string; avatarShape: "circle" | "rounded" | "square" };
+    button: { shape: "rounded" | "pill"; style: "filled" | "outline"; size: "md" | "lg"; layout: string };
+    section: { cardStyle: string; divider: "none" | "hairline"; headingStyle: string };
+    radius: { card: number; button: number };
+    shadow: { card: string; button: string };
+    spacingScale: "compact" | "comfortable" | "airy";
+  };
+}
+
+const BRAND_BLUE = "#1D4ED8";
+const BRAND_ORANGE = "#C2410C";
+
+export const WHOLE_CARD_TEMPLATES: WholeCardTemplate[] = [
+  {
+    id: "classic",
+    name: "Classic",
+    description: "Best for any trade: photo up top, name in the middle",
+    sectionOrder: ["about", "services", "testimonials", "booking", "contact"],
+    palette: { primary: BRAND_BLUE, secondary: "#334155", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Inter", secondary: "Inter" },
+    tokens: {
+      header: { layout: "classic", avatarShape: "circle" },
+      button: { shape: "rounded", style: "filled", size: "md", layout: "icons" },
+      section: { cardStyle: "solid", divider: "none", headingStyle: "caps" },
+      radius: { card: 20, button: 14 },
+      shadow: { card: "soft", button: "subtle" },
+      spacingScale: "comfortable",
+    },
+  },
+  {
+    id: "split_pro",
+    name: "Split Pro",
+    description: "Best for contractors and consultants who quote jobs",
+    sectionOrder: ["services", "quote_calculator", "testimonials", "about", "contact"],
+    palette: { primary: "#1E40AF", secondary: "#1F2937", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "DM Sans", secondary: "Inter" },
+    tokens: {
+      header: { layout: "split_pro", avatarShape: "square" },
+      button: { shape: "rounded", style: "filled", size: "lg", layout: "stack" },
+      section: { cardStyle: "outlined", divider: "none", headingStyle: "bar" },
+      radius: { card: 8, button: 6 },
+      shadow: { card: "none", button: "none" },
+      spacingScale: "comfortable",
+    },
+  },
+  {
+    id: "full_photo",
+    name: "Full Photo",
+    description: "Best for landscapers, photographers and deck builders",
+    sectionOrder: ["gallery", "services", "testimonials", "booking", "contact"],
+    palette: { primary: BRAND_BLUE, secondary: "#334155", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Playfair Display", secondary: "Inter" },
+    tokens: {
+      header: { layout: "photo", avatarShape: "circle" },
+      button: { shape: "pill", style: "filled", size: "lg", layout: "row" },
+      section: { cardStyle: "solid", divider: "none", headingStyle: "bold" },
+      radius: { card: 28, button: 20 },
+      shadow: { card: "soft", button: "subtle" },
+      spacingScale: "comfortable",
+    },
+  },
+  {
+    id: "bold_banner",
+    name: "Bold Banner",
+    description: "Best for businesses with a strong logo and name",
+    sectionOrder: ["quote_calculator", "services", "about", "testimonials", "contact"],
+    palette: { primary: "#1E3A8A", secondary: "#0F172A", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Montserrat", secondary: "Inter" },
+    tokens: {
+      header: { layout: "banner", avatarShape: "rounded" },
+      button: { shape: "pill", style: "filled", size: "lg", layout: "pills" },
+      section: { cardStyle: "elevated", divider: "none", headingStyle: "bold" },
+      radius: { card: 16, button: 12 },
+      shadow: { card: "strong", button: "soft" },
+      spacingScale: "comfortable",
+    },
+  },
+  {
+    id: "minimal",
+    name: "Minimal",
+    description: "Best for advisors and anyone who wants it simple",
+    sectionOrder: ["about", "services", "contact", "social"],
+    palette: { primary: BRAND_BLUE, secondary: "#374151", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Space Grotesk", secondary: "Inter" },
+    tokens: {
+      header: { layout: "minimal", avatarShape: "circle" },
+      button: { shape: "rounded", style: "outline", size: "md", layout: "links" },
+      section: { cardStyle: "plain", divider: "none", headingStyle: "plain" },
+      radius: { card: 0, button: 6 },
+      shadow: { card: "none", button: "none" },
+      spacingScale: "airy",
+    },
+  },
+  {
+    id: "booking_first",
+    name: "Booking First",
+    description: "Best for barbers, nail techs and salons",
+    sectionOrder: ["booking", "services", "testimonials", "about", "contact"],
+    palette: { primary: BRAND_BLUE, secondary: "#334155", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Poppins", secondary: "Inter" },
+    tokens: {
+      header: { layout: "compact", avatarShape: "circle" },
+      button: { shape: "pill", style: "filled", size: "md", layout: "icons" },
+      section: { cardStyle: "soft", divider: "none", headingStyle: "bold" },
+      radius: { card: 18, button: 14 },
+      shadow: { card: "subtle", button: "subtle" },
+      spacingScale: "compact",
+    },
+  },
+  {
+    id: "showcase",
+    name: "Showcase",
+    description: "Best for contractors and renovators with photos of their work",
+    sectionOrder: ["projects", "gallery", "testimonials", "services", "contact"],
+    palette: { primary: "#1E40AF", secondary: "#1F2937", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Sora", secondary: "Inter" },
+    tokens: {
+      header: { layout: "mosaic", avatarShape: "rounded" },
+      button: { shape: "rounded", style: "filled", size: "lg", layout: "row" },
+      section: { cardStyle: "elevated", divider: "none", headingStyle: "bar" },
+      radius: { card: 14, button: 10 },
+      shadow: { card: "soft", button: "subtle" },
+      spacingScale: "comfortable",
+    },
+  },
+  {
+    id: "on_call",
+    name: "On Call",
+    description: "Best for plumbers, electricians, snow removal and emergency trades",
+    sectionOrder: ["contact", "quote_request", "services", "testimonials", "about"],
+    palette: { primary: BRAND_BLUE, secondary: "#0F172A", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Barlow", secondary: "Inter" },
+    tokens: {
+      header: { layout: "oncall", avatarShape: "rounded" },
+      button: { shape: "rounded", style: "filled", size: "lg", layout: "call" },
+      section: { cardStyle: "outlined", divider: "none", headingStyle: "caps" },
+      radius: { card: 12, button: 10 },
+      shadow: { card: "none", button: "soft" },
+      spacingScale: "compact",
+    },
+  },
+];
+
+export function getWholeTemplate(id: string | null | undefined): WholeCardTemplate | undefined {
+  return WHOLE_CARD_TEMPLATES.find((t) => t.id === id);
+}
+
+/** The template a card is wearing now, or null once a preset or the theme editor changed its hero layout. */
+export function activeWholeTemplateId(themeJson: Record<string, any> | null | undefined): string | null {
+  const tpl = getWholeTemplate(themeJson?.template_id);
+  if (!tpl) return null;
+  return themeJson?.tokens?.header?.layout === tpl.tokens.header.layout ? tpl.id : null;
+}
+
+/** True once the pro picked their own colours, so "Keep my colours" starts switched on. */
+export function hasCustomColours(themeJson: Record<string, any> | null | undefined): boolean {
+  const p = themeJson?.palette;
+  if (!p || typeof p !== "object" || Object.keys(p).length === 0) return false;
+  // Colours that came with a template are that template's, not the pro's own.
+  const same = (a: Record<string, any>, b: Record<string, any>) =>
+    ["primary", "secondary", "accent", "background"].every((k) => String(a[k] ?? "").toLowerCase() === String(b[k] ?? "").toLowerCase());
+  return !WHOLE_CARD_TEMPLATES.some((t) => same(p, t.palette));
+}
+
+/** The theme_json fields a template touches. Undo puts exactly these back. */
+export const TEMPLATE_LOOK_FIELDS = ["palette", "fonts", "tokens", "cardLayout", "template_id", "style_preset_id"] as const;
+
+export function pickTemplateLookFields(themeJson: Record<string, any> | null | undefined): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const k of TEMPLATE_LOOK_FIELDS) out[k] = themeJson?.[k];
+  return out;
+}
+
+/**
+ * The theme_json fields to save when a template is applied. Everything else in theme_json
+ * (photos, logo, wording, button list) is left alone, and so are settings inside tokens
+ * that a template does not own, such as the photo badge.
+ */
+export function buildTemplateLook(
+  tpl: WholeCardTemplate,
+  themeJson: Record<string, any> | null | undefined,
+  opts: { keepColours: boolean },
+): Record<string, any> {
+  const cur = themeJson ?? {};
+  const curTokens = (cur.tokens ?? {}) as Record<string, any>;
+  return {
+    palette: opts.keepColours && cur.palette ? cur.palette : { ...tpl.palette },
+    fonts: { ...(cur.fonts ?? {}), ...tpl.fonts },
+    tokens: {
+      ...curTokens,
+      header: { ...(curTokens.header ?? {}), ...tpl.tokens.header },
+      button: { ...(curTokens.button ?? {}), ...tpl.tokens.button },
+      section: { ...(curTokens.section ?? {}), ...tpl.tokens.section },
+      radius: { ...(curTokens.radius ?? {}), ...tpl.tokens.radius },
+      shadow: { ...(curTokens.shadow ?? {}), ...tpl.tokens.shadow },
+      spacingScale: tpl.tokens.spacingScale,
+    },
+    // Templates are drawn by the standard card page, which follows the editor's section order.
+    cardLayout: "classic",
+    template_id: tpl.id,
+    style_preset_id: null,
+  };
+}
+
+const SECTION_LABELS: Record<string, string> = {
+  hero: "Hero", about: "About", video_intro: "Video Introduction", services: "Services",
+  projects: "Before / After Projects", quote_calculator: "Instant Quote Calculator",
+  testimonials: "Testimonials", gallery: "Gallery", contact: "Contact Form",
+  quote_request: "Quote Request", booking: "Booking", social: "Social Links",
+};
+
+/**
+ * The card's sections in the template's order. The template's sections are switched on and
+ * come first; every other section the card has is kept after them, switched off, with its
+ * content untouched, so it can be switched back on.
+ */
+export function applyTemplateSections<S extends { id: string; label: string; enabled: boolean; content?: any }>(
+  tpl: WholeCardTemplate,
+  sections: S[],
+): S[] {
+  const byId = new Map(sections.map((s) => [s.id, s]));
+  const wanted = ["hero", ...tpl.sectionOrder];
+  const out: S[] = wanted.map((id) => {
+    const existing = byId.get(id);
+    return existing
+      ? { ...existing, enabled: true }
+      : ({ id, label: SECTION_LABELS[id] ?? id, enabled: true } as S);
+  });
+  for (const s of sections) if (!wanted.includes(s.id)) out.push({ ...s, enabled: false });
+  return out;
+}
+
+/** Earlier profession templates, mapped to the two whole-card templates that suit the same trades. */
+const SUGGESTED_BY_PROFESSION_TEMPLATE: Record<string, [string, string]> = {
+  modern_professional: ["classic", "split_pro"],
+  service_pro: ["on_call", "split_pro"],
+  portfolio_showcase: ["full_photo", "showcase"],
+  booking_first: ["booking_first", "classic"],
+  minimal_contact: ["minimal", "classic"],
+  contractor_template: ["showcase", "split_pro"],
+  landscaper_template: ["full_photo", "showcase"],
+  realtor_template: ["classic", "full_photo"],
+  photographer_template: ["full_photo", "minimal"],
+  barber_template: ["booking_first", "full_photo"],
+  consultant_authority: ["split_pro", "minimal"],
+  trades_emergency: ["on_call", "bold_banner"],
+  beauty_luxe: ["booking_first", "full_photo"],
+};
+
+/** Trade words the profession map above does not list. */
+const EXTRA_TRADE_WORDS: Array<[string, [string, string]]> = [
+  ["snow", ["on_call", "bold_banner"]],
+  ["plow", ["on_call", "bold_banner"]],
+  ["towing", ["on_call", "bold_banner"]],
+  ["locksmith", ["on_call", "split_pro"]],
+  ["salon", ["booking_first", "full_photo"]],
+  ["nail", ["booking_first", "full_photo"]],
+  ["deck", ["full_photo", "showcase"]],
+  ["renovat", ["showcase", "split_pro"]],
+];
+
+/** The two templates that get the "Suggested for your trade" badge. */
+export function suggestedWholeTemplateIds(professionName?: string | null): [string, string] {
+  const lower = (professionName ?? "").toLowerCase();
+  for (const [word, ids] of EXTRA_TRADE_WORDS) if (lower.includes(word)) return ids;
+  return SUGGESTED_BY_PROFESSION_TEMPLATE[getBestTemplateForProfession(professionName ?? undefined)] ?? ["classic", "split_pro"];
+}

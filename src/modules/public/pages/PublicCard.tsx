@@ -30,7 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion } from "framer-motion";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { usePublicCard, CTA_TYPES, type CardSection } from "@/hooks/useCard";
 import { usePublicReviews } from "@/hooks/useReviews";
 import { usePublicProjects } from "@/hooks/useProjects";
@@ -45,6 +45,7 @@ import { downloadVCard } from "@/lib/vcard";
 import { clearPointerLocksSoon } from "@/lib/pointerLocks";
 import {
   resolveCardTheme,
+  isTemplateHeaderLayout,
   getGoogleFontsUrl,
   type ResolvedCardTheme,
 } from "@/lib/cardTokens";
@@ -65,6 +66,9 @@ import ScanToSaveWidget from "@/modules/card/components/ScanToSaveWidget";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
 import { showsBranding } from "@/lib/plans";
 import ModernCardLayout from "@/modules/card/components/ModernCardLayout";
+import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
+import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
+import { useNextBookingSlots } from "@/hooks/useNextBookingSlots";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
 import { formatServicePrice, formatServiceDuration } from "@/lib/serviceDisplay";
@@ -163,6 +167,7 @@ function PromoBanner({ userId, palette, fonts }: { userId: string; palette: any;
 
 export default function PublicCard() {
   const { handle, cardSlug } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { data, isLoading, isError } = usePublicCard(handle, cardSlug);
 
@@ -222,6 +227,9 @@ export default function PublicCard() {
     }
     return resolveCardTheme(mergedTokens, palette, themeJson.fonts);
   }, [data?.stylePack, data?.card?.theme_json]);
+
+  // Booking First template: the next open times, shown right under the name.
+  const nextSlots = useNextBookingSlots(handle, theme.header.layout === "compact" && !!data?.hasAvailability);
 
   // ── Load Google Fonts ──
   const fontsUrl = useMemo(() => {
@@ -455,8 +463,14 @@ export default function PublicCard() {
     marginBottom: 8,
   };
 
+  // A card that chose a template shows its sections in the order set in the editor.
+  const slotOrder = themeJson.template_id ? sections.map((s) => s.id) : null;
+
   const SectionTitle = ({ id, label }: { id: string; label: string }) => {
     const Icon = SECTION_ICONS[id];
+    if (theme.section.headingStyle) {
+      return <CardSectionHeading theme={theme} label={label} icon={showSectionIcons && Icon ? <Icon size={14} style={{ opacity: 0.7 }} /> : undefined} />;
+    }
     return (
       <p style={{ ...sectionTitleStyle, display: "flex", alignItems: "center", gap: 6 }}>
         {showSectionIcons && Icon && <Icon size={14} style={{ opacity: 0.7 }} />}
@@ -596,6 +610,41 @@ export default function PublicCard() {
         {/* ── Header ── */}
         {enabledSections.has("hero") && (() => {
           const isHeroLayout = theme.header.layout === "hero";
+
+          // Template heroes: the same component the editor preview draws.
+          if (isTemplateHeaderLayout(theme.header.layout)) {
+            return (
+              <div style={{ padding: `${spacing.section}px`, paddingBottom: 0, position: "relative", zIndex: 2 }}>
+                <CardTemplateHero
+                  theme={theme}
+                  name={profile.name || "Your Name"}
+                  profession={displayJobTitle}
+                  company={(card as any)?.company || profile.company || undefined}
+                  showCompany={themeJson.show_company !== false}
+                  city={profile.city}
+                  avatarUrl={profile.avatar_url}
+                  coverUrl={coverUrl}
+                  coverOffsetY={typeof themeJson.cover_offset_y === "number" ? themeJson.cover_offset_y : 0}
+                  coverFlipX={themeJson.cover_flip_x === true}
+                  logoUrl={(themeJson.logo_url as string) || null}
+                  uppercaseName={themeJson.uppercase_name === true}
+                  nameItalic={themeJson.name_italic === true}
+                  nameFontSize={typeof themeJson.name_font_size === "number" ? themeJson.name_font_size : null}
+                  nameFontWeight={typeof themeJson.name_font_weight === "number" ? themeJson.name_font_weight : 700}
+                  nameLetterSpacing={typeof themeJson.name_letter_spacing === "number" ? themeJson.name_letter_spacing : 0}
+                  isAvailable={profile.is_on_duty === true}
+                  actions={enabledCtas}
+                  iconsOnly={ctaIconsOnly}
+                  onAction={handleCtaClick}
+                  photos={templatePhotos(sections)}
+                  services={templateServiceNames(sections)}
+                  bookingOn={canBook}
+                  slots={nextSlots}
+                  onBook={() => navigate(`/book/${handle}`)}
+                />
+              </div>
+            );
+          }
           
           // Build inline CTA buttons for immersive hero layout
           const heroCtaButtons = isHeroLayout && primaryCtaItem ? (
@@ -753,7 +802,12 @@ export default function PublicCard() {
                 )}
 
                 {/* CTA Buttons inside the tile */}
-                {primaryCtaItem && theme.header.layout !== "hero" && (
+                {primaryCtaItem && theme.header.layout !== "hero" && theme.button.layout && (
+                  <div style={{ padding: "0 4px", marginTop: 12 }}>
+                    <CardActions theme={theme} actions={enabledCtas} iconsOnly={ctaIconsOnly} onAction={handleCtaClick} />
+                  </div>
+                )}
+                {primaryCtaItem && theme.header.layout !== "hero" && !theme.button.layout && (
                   <div style={{ padding: "0 4px", marginTop: 12 }}>
                     {ctaIconsOnly ? (
                       <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
@@ -809,6 +863,7 @@ export default function PublicCard() {
         })()}
 
         <div style={{ padding: `${spacing.section}px`, display: "flex", flexDirection: "column", gap: spacing.section, position: "relative", zIndex: 2 }}>
+          <CardSlots order={slotOrder}>
 
           {themeJson.scan_to_save !== false && (
             <CardButton
@@ -830,6 +885,7 @@ export default function PublicCard() {
           </div>
 
           {/* ── About ── */}
+          <CardSlot id="about">
           {enabledSections.has("about") && (
             <CardSectionWrapper theme={theme} index={0} metallicEffect={metallicEffect}>
               <SectionTitle id="about" label="About" />
@@ -838,8 +894,10 @@ export default function PublicCard() {
               </p>
             </CardSectionWrapper>
           )}
+          </CardSlot>
 
           {/* ── Video Introduction ── */}
+          <CardSlot id="video_intro">
           {enabledSections.has("video_intro") && (() => {
             const vc = sectionContent("video_intro");
             const videoUrl = vc?.videoUrl;
@@ -876,8 +934,10 @@ export default function PublicCard() {
               </div>
             );
           })()}
+          </CardSlot>
 
           {/* ── Services ── */}
+          <CardSlot id="services">
           {enabledSections.has("services") && (() => {
             const cardServices = sectionContent("services")?.items as { name: string; description?: string; price?: string }[] | undefined;
             const hasCardServices = cardServices && cardServices.length > 0;
@@ -927,8 +987,10 @@ export default function PublicCard() {
               </CardSectionWrapper>
             );
           })()}
+          </CardSlot>
 
           {/* ── Before / After Projects (card section content) ── */}
+          <CardSlot id="projects">
           {enabledSections.has("projects") && (() => {
             const projectItems = sectionContent("projects")?.items as { title: string; beforeImage: string; afterImage: string; description?: string }[] | undefined;
             if (!projectItems || projectItems.length === 0) return null;
@@ -945,6 +1007,7 @@ export default function PublicCard() {
               </div>
             );
           })()}
+          </CardSlot>
 
           {/* ── Project Gallery from DB ── */}
           {dbProjects.length > 0 && (
@@ -991,6 +1054,7 @@ export default function PublicCard() {
             </div>
           )}
 
+          <CardSlot id="quote_calculator">
           {enabledSections.has("quote_calculator") && getSavedCalcPreset(sectionContent("quote_calculator")) && (
             <div id="quote-calculator-section">
               <SectionTitle id="quote_calculator" label={sectionContent("quote_calculator")?.heading || "Instant Quote"} />
@@ -1004,7 +1068,9 @@ export default function PublicCard() {
               />
             </div>
           )}
+          </CardSlot>
 
+          <CardSlot id="booking">
           {enabledSections.has("booking") && (
             <div id="booking-section">
               <Link to={`/book/${handle}`} style={{ textDecoration: "none" }}>
@@ -1015,8 +1081,10 @@ export default function PublicCard() {
               </Link>
             </div>
           )}
+          </CardSlot>
 
           {/* ── Testimonials ── */}
+          <CardSlot id="testimonials">
           {enabledSections.has("testimonials") && (() => {
             const testimonials = sectionContent("testimonials")?.testimonials as { name: string; text: string; role?: string }[] | undefined;
             const hasContent = testimonials && testimonials.length > 0;
@@ -1045,6 +1113,7 @@ export default function PublicCard() {
               </div>
             );
           })()}
+          </CardSlot>
 
           {/* ── Client Reviews (from database) ── */}
           {publicReviews.length > 0 && (() => {
@@ -1201,6 +1270,7 @@ export default function PublicCard() {
             </div>
           )}
 
+          <CardSlot id="gallery">
           {enabledSections.has("gallery") && (() => {
             const images = sectionContent("gallery")?.images as { url: string; caption?: string }[] | undefined;
             if (!images || images.length === 0) return null;
@@ -1212,11 +1282,15 @@ export default function PublicCard() {
               </div>
             );
           })()}
+          </CardSlot>
 
           {/* ── Social Links ── */}
+          <CardSlot id="social">
           {enabledSections.has("social") && (() => {
             const links = sectionContent("social")?.links as { platform: string; url: string }[] | undefined;
             const hasLinks = links && links.length > 0;
+            // A template may switch Social on before any link is added: show nothing rather than dead buttons.
+            if (!hasLinks && themeJson.template_id) return null;
 
             const platformIcon = (platform: string) => {
               const key = platform.toLowerCase().replace("/x", "");
@@ -1287,8 +1361,10 @@ export default function PublicCard() {
               </div>
             );
           })()}
+          </CardSlot>
 
           {/* ── Contact / Lead Capture ── */}
+          <CardSlot id="contact">
           {enabledSections.has("contact") && (
             <div>
               <SectionTitle id="contact" label={sectionContent("contact")?.heading || "Get in Touch"} />
@@ -1415,6 +1491,7 @@ export default function PublicCard() {
               )}
             </div>
           )}
+          </CardSlot>
 
           {/* ── Scan to Save ── */}
           {themeJson.scan_to_save !== false && (
@@ -1432,6 +1509,7 @@ export default function PublicCard() {
             </div>
           )}
 
+          <CardSlot id="quote_request">
           {enabledSections.has("quote_request") && (
             <div id="quote-request-section">
               <SectionTitle id="quote_request" label={sectionContent("quote_request")?.heading || "Request a Quote"} />
@@ -1444,6 +1522,7 @@ export default function PublicCard() {
               />
             </div>
           )}
+          </CardSlot>
 
           {/* ── Contact Info (protected against scrapers) ── */}
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -1617,6 +1696,7 @@ export default function PublicCard() {
               </p>}
             </div>
           )}
+          </CardSlots>
         </div>
       </motion.div>
 

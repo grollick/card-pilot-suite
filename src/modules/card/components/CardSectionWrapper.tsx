@@ -33,20 +33,28 @@ export default function CardSectionWrapper({ theme, children, className = "", in
   };
 
   const staggerDelay = index * 0.1;
+  // Flat styles (thin border, or no card at all) stay flat: no lifted glow behind them.
+  const flat = theme.section.cardStyle === "outlined" || theme.section.cardStyle === "plain";
+  if (theme.section.cardStyle === "plain") {
+    sectionStyle.borderRadius = 0;
+    sectionStyle.padding = `${theme.spacing.inner}px 0 0`;
+    sectionStyle.overflow = "visible";
+  }
 
   return (
     <motion.div
       style={sectionStyle}
       className={className}
-      initial={{ opacity: 0, y: 24, boxShadow: "0 0 0 transparent" }}
-      whileInView={{
+      data-card-frame={theme.section.cardStyle}
+      initial={flat ? { opacity: 0, y: 24 } : { opacity: 0, y: 24, boxShadow: "0 0 0 transparent" }}
+      whileInView={flat ? { opacity: 1, y: 0, boxShadow: "0 0 0px rgba(0,0,0,0)" } : {
         opacity: 1,
         y: 0,
         boxShadow: `0 8px 32px -8px ${theme.palette.primary}25, 0 0 20px ${theme.palette.primary}10`,
       }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.5, delay: staggerDelay, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{
+      whileHover={flat ? undefined : {
         y: -2,
         boxShadow: `0 12px 40px -8px ${theme.palette.primary}35, 0 0 28px ${theme.palette.primary}15`,
         transition: { duration: 0.2 },
@@ -121,6 +129,10 @@ function cardStyleMap(theme: ResolvedCardTheme): React.CSSProperties {
         border: `1px solid ${palette.primary}18`,
         boxShadow: `0 8px 32px -8px rgba(0,0,0,0.12), inset 0 1px 0 ${palette.background}30`,
       };
+    case "outlined":
+      return { background: palette.background, border: `1px solid ${palette.secondary}33` };
+    case "plain":
+      return { background: "transparent", borderTop: `1px solid ${palette.secondary}26` };
     default:
       return { background: palette.background };
   }

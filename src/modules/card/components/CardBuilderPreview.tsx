@@ -1,4 +1,4 @@
-import { Eye, Smartphone, Tablet, Star, Calendar, Send, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, Play, MapPin, QrCode } from "lucide-react";
+import { Eye, Smartphone, Tablet, Star, Calendar, Send, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, Play, MapPin, QrCode, ImagePlus } from "lucide-react";
 import { getSavedCalcPreset } from "./QuoteCalculator";
 import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
@@ -8,7 +8,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPatternSvg, type CardThemeOverrides, METALLIC_GRADIENTS, type MetallicType } from "./CardThemeEditor";
 import { CTA_ICON_MAP } from "./CtaEditor";
 import type { CtaItem } from "./CtaEditor";
-import type { ResolvedCardTheme } from "@/lib/cardTokens";
+import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } from "@/lib/cardTokens";
+import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "./CardTemplateHero";
+import { useNextBookingSlots } from "@/hooks/useNextBookingSlots";
+import { useAvailability } from "@/hooks/useBookings";
 import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
 import CardHeader, { clampAvatarOffset } from "./CardHeader";
@@ -99,6 +102,21 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
 }) {
   const c = section.content;
   const { palette, fonts, radii } = theme;
+  // A card that chose a template writes its headings the template's way, as the public card does.
+  const heading = (label: string, gap: number) => theme.section.headingStyle
+    ? <CardSectionHeading theme={theme} label={label} />
+    : <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>{label}</p>;
+  // Editor only: an empty section shows what to add. The public card leaves an empty section out.
+  const addHint = (label: string) => (
+    <div data-editor-hint style={{
+      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 84,
+      border: `1.5px dashed ${palette.primary}66`, borderRadius: radii.button, color: palette.primary,
+      fontSize: 13, fontWeight: 600, padding: 12, textAlign: "center",
+    }}>
+      <ImagePlus style={{ width: 20, height: 20 }} aria-hidden />
+      {label}
+    </div>
+  );
 
   switch (section.id) {
     case "hero":
@@ -121,7 +139,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
     case "about":
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>About</p>
+          {heading("About", 6)}
           <p style={{ fontSize: 13, lineHeight: 1.7, color: palette.secondary, margin: 0 }}>
             {c?.text || "Passionate professional dedicated to delivering exceptional results."}
           </p>
@@ -133,9 +151,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
       if (!videoUrl) return null;
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>
-            {c?.videoHeading || "Watch"}
-          </p>
+          {heading(c?.videoHeading || "Watch", 6)}
           <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
             <div style={{ borderRadius: radii.button, overflow: "hidden", aspectRatio: "16/9", background: `${palette.secondary}15`, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Play style={{ width: 24, height: 24, color: palette.primary, opacity: 0.5 }} />
@@ -152,7 +168,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
       const items = c?.items as { name: string; description?: string; price?: string }[] | undefined;
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 8px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>Services</p>
+          {heading("Services", 8)}
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {items?.length ? items.map((item, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 8px", borderRadius: radii.button, background: `${palette.primary}06` }}>
@@ -174,7 +190,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
       const testimonials = c?.testimonials as { name: string; text: string; role?: string }[] | undefined;
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>Testimonials</p>
+          {heading("Testimonials", 6)}
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {testimonials?.length ? testimonials.map((t, i) => (
               <CardSectionWrapper key={i} theme={theme} index={index + i} metallicEffect={metallicEffect}>
@@ -200,7 +216,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
       const images = c?.images as { url: string; caption?: string }[] | undefined;
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>Gallery</p>
+          {heading("Gallery", 6)}
           {images?.length ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, borderRadius: radii.button, overflow: "hidden" }}>
               {images.slice(0, 6).map((img, i) => (
@@ -208,9 +224,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
               ))}
             </div>
           ) : (
-            <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-              <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>Add gallery images</p>
-            </CardSectionWrapper>
+            addHint("Add photos")
           )}
         </div>
       );
@@ -220,7 +234,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
       const links = c?.links as { platform: string; url: string }[] | undefined;
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>Connect</p>
+          {heading("Connect", 6)}
           <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
             {(links?.length ? links : [{ platform: "instagram" }, { platform: "facebook" }, { platform: "linkedin" }]).map((l: any, i: number) => (
               <div key={i} style={{
@@ -239,9 +253,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
     case "contact":
       return (
         <div>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>
-            {c?.heading || "Get in Touch"}
-          </p>
+          {heading(c?.heading || "Get in Touch", 6)}
           {c?.description && <p style={{ fontSize: 12, color: palette.secondary, margin: "0 0 8px", lineHeight: 1.5 }}>{c.description}</p>}
           <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -281,7 +293,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
     case "quote_request":
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1 }}>Quote Request</p>
+          {heading("Quote Request", 6)}
           <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>Clients can request a custom quote</p>
         </CardSectionWrapper>
       );
@@ -289,9 +301,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
     case "quote_calculator":
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1 }}>
-            {c?.heading || "Instant Quote"}
-          </p>
+          {heading(c?.heading || "Instant Quote", 6)}
           <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>
             {getSavedCalcPreset(c) ? "Interactive pricing calculator" : "Not shown on your card until you add your own prices."}
           </p>
@@ -301,10 +311,10 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
     case "projects":
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: 1 }}>
-            {c?.heading || "Our Work"}
-          </p>
-          <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>Before & After transformations</p>
+          {heading(c?.heading || "Our Work", 6)}
+          {(c?.items as any[] | undefined)?.length
+            ? <p style={{ fontSize: 12, color: `${palette.secondary}99`, textAlign: "center" }}>{(c!.items as any[]).length} before and after {(c!.items as any[]).length === 1 ? "project" : "projects"}</p>
+            : addHint("Add before and after photos")}
         </CardSectionWrapper>
       );
 
@@ -330,6 +340,21 @@ export default function CardBuilderPreview({
   repositionMode = false, hoverHints = false, scale = 1, lookChangeRef,
 }: Props) {
   const calm = !!useReducedMotion();
+
+  // Load the card's fonts, the same way the public card does, so both show the same type.
+  const fontsUrl = getGoogleFontsUrl({ fontPrimary: previewTheme.fonts.primary, fontSecondary: previewTheme.fonts.secondary }, previewTheme.fonts as any);
+  useEffect(() => {
+    if (!fontsUrl || document.querySelector(`link[href="${fontsUrl}"]`)) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = fontsUrl;
+    document.head.appendChild(link);
+  }, [fontsUrl]);
+
+  const templateHero = isTemplateHeaderLayout(previewTheme.header.layout);
+  const bookingOn = sections.some((sec) => sec.id === "booking" && sec.enabled);
+  const { data: ownHours } = useAvailability();
+  const nextSlots = useNextBookingSlots(profile?.handle, previewTheme.header.layout === "compact" && bookingOn, ownHours as any[] | undefined);
 
   // ── The part of the card that just changed glows once, after the pro pauses ──
   const signatures: Record<string, string> = {
@@ -553,6 +578,35 @@ export default function CardBuilderPreview({
                   {/* Inside the box, so the phone notch never covers it */}
                   {onHeaderTap && hintChip("Name, photo and buttons", activeSectionId === "hero", true)}
                   {glow?.id === "hero" && <EditGlow key={glow.n} n={glow.n} onDone={clearGlow} className="inset-0 rounded-xl" />}
+                  {templateHero ? (
+                    <CardTemplateHero
+                      key={previewTheme.header.layout}
+                      theme={previewTheme}
+                      name={(editName ?? profile?.name) || "Your Name"}
+                      profession={displayJobTitle}
+                      company={(editCompany ?? profile?.company) ?? undefined}
+                      showCompany={showCompany}
+                      city={profile?.city}
+                      avatarUrl={avatarUrl}
+                      coverUrl={coverUrl}
+                      coverOffsetY={coverOffsetY}
+                      coverFlipX={coverFlipX}
+                      logoUrl={logoUrl}
+                      uppercaseName={uppercaseName}
+                      nameItalic={nameItalic}
+                      nameFontSize={nameFontSize}
+                      nameFontWeight={nameFontWeight}
+                      nameLetterSpacing={nameLetterSpacing}
+                      isAvailable={liveIsOnDuty}
+                      actions={ctaConfig.filter((c) => c.enabled && (c.id !== "book" || bookingOn))}
+                      iconsOnly={ctaIconsOnly}
+                      photos={templatePhotos(sections)}
+                      services={templateServiceNames(sections)}
+                      bookingOn={bookingOn}
+                      slots={nextSlots}
+                      editor
+                    />
+                  ) : (
                   <CardSectionWrapper theme={previewTheme} index={0} metallicEffect={currentThemeOverrides.metallicEffect} className="overflow-hidden">
                     <div style={{ margin: `-${previewTheme.spacing.inner}px`, marginBottom: 0 }}>
                       <CardHeader
@@ -614,6 +668,14 @@ export default function CardBuilderPreview({
                       {(() => {
                         const enabledCtas = ctaConfig.filter(c => c.enabled);
 
+                        if (previewTheme.button.layout) {
+                          return enabledCtas.length ? (
+                            <div style={{ padding: "0 4px", marginTop: 12 }}>
+                              <CardActions theme={previewTheme} actions={enabledCtas} iconsOnly={ctaIconsOnly} />
+                            </div>
+                          ) : null;
+                        }
+
                         if (ctaIconsOnly) {
                           return (
                             <div className="flex items-center justify-center gap-2.5 mt-3 px-1 pb-2">
@@ -644,6 +706,7 @@ export default function CardBuilderPreview({
                         );
                       })()}
                   </CardSectionWrapper>
+                  )}
                   </div>
                   </div>
 

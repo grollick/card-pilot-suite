@@ -265,7 +265,7 @@ export function useCardBuilderState() {
   }, [card, upsertCard, qc]);
 
   const saveSections = useCallback(
-    async (newSections: CardSection[], immediate = false) => {
+    async (newSections: CardSection[], immediate = false, quiet = false) => {
       clearTimeout(saveTimer.current);
       const doSave = async () => {
         try {
@@ -277,7 +277,7 @@ export function useCardBuilderState() {
           setGlobalSaveState("saved");
           clearTimeout(globalSaveTimer.current);
           globalSaveTimer.current = setTimeout(() => setGlobalSaveState("idle"), 2500);
-          toast.success("Card saved");
+          if (!quiet) toast.success("Card saved");
         } catch {
           setGlobalSaveState("error");
           clearTimeout(globalSaveTimer.current);
@@ -485,6 +485,11 @@ export function useCardBuilderState() {
     setThemePreviewOverrides(overrides);
   }, []);
 
+  /** Show a look on the card without saving it (a template being hovered), or null to go back. */
+  const previewLook = useCallback((overrides: CardThemeOverrides | null) => {
+    setThemePreviewOverrides(overrides);
+  }, []);
+
   const handleThemeSave = useCallback(async (overrides: CardThemeOverrides) => {
     setThemePreviewOverrides(null);
     const themeFields = {
@@ -580,7 +585,9 @@ export function useCardBuilderState() {
     showSectionIcons, setShowSectionIcons,
     // Theme
     themeEditorOpen, setThemeEditorOpen: handleThemeEditorOpenChange,
-    currentThemeOverrides, previewTheme, handleThemeSave, handleThemePreview,
+    currentThemeOverrides, previewTheme, handleThemeSave, handleThemePreview, previewLook,
+    themeJson: effectiveThemeJson as Record<string, any>,
+    basePalette: (((stylePack?.default_palettes as any[]) ?? [])[0] ?? FALLBACK_PALETTE) as { primary: string; secondary: string; accent: string; background: string },
     // Save
     saveThemeField, saveSections, globalSaveState,
     // AI
