@@ -81,3 +81,8 @@
 - [x] Owner approved the story and the scroll-stopping opening frame (story review done: each job tool gets its own readable moment in the 45-second version).
 - [x] Owner approved the dance-pop soundtrack for both endings.
 - [x] Both 45-second endings and separate cover rendered; format, full decode and sampled visuals checked and shared. Listening and Facebook playback remain unchecked. Nothing posted or put into a paid campaign.
+
+# Thunder Bay local-first video
+- [x] Draft and independently review a punchy 45-second local-first story, with the free card as the call to action.
+- [ ] Owner approves storyboard and reuse of the all-pros soundtrack before rendering.
+- [ ] Render captioned video and cover, then check and share; waits on storyboard approval.
