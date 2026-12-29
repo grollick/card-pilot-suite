@@ -91,3 +91,4 @@
 - [x] Confirm Thunder Bay pros as the audience and Facebook posts / permitted groups as the placement.
 - [x] Create and inspect three matching blue graphics with labelled example screens.
 - [x] Write matching post copy and group the Files for sharing; copy membership returned pending, pictures ready. Nothing posted.
+- [x] Create and inspect six additional matching pictures, write six captions and add them to the same collection; pictures ready, caption membership pending. Nothing posted.
