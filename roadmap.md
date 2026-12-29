@@ -86,3 +86,8 @@
 - [x] Draft and independently review a punchy 45-second local-first story, with the free card as the call to action.
 - [x] Owner approves storyboard and reuse of the all-pros soundtrack before rendering.
 - [x] Captioned 45-second video and cover finished; format, full decode and sampled visuals checked and shared. Listening and Facebook playback remain unchecked. Nothing posted or put into a paid campaign.
+
+# Thunder Bay Facebook pictures
+- [x] Confirm Thunder Bay pros as the audience and Facebook posts / permitted groups as the placement.
+- [x] Create and inspect three matching blue graphics with labelled example screens.
+- [x] Write matching post copy and group the Files for sharing; copy membership returned pending, pictures ready. Nothing posted.
