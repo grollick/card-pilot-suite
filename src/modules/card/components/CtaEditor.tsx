@@ -116,7 +116,7 @@ function SortableCtaRow({
         cta.isPrimary ? "border-primary/30 bg-primary/5" : "border-border bg-card"
       } ${!cta.enabled ? "opacity-50" : ""}`}
     >
-      <button {...attributes} {...listeners} className="cursor-grab touch-none text-muted-foreground hover:text-foreground">
+      <button {...attributes} {...listeners} aria-label={`Drag to reorder ${cta.label}`} title="Drag to reorder" className="cursor-grab touch-none text-muted-foreground hover:text-foreground rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <GripVertical className="h-3.5 w-3.5" />
       </button>
 
@@ -131,7 +131,7 @@ function SortableCtaRow({
             autoFocus
             onKeyDown={(e) => e.key === "Enter" && handleSaveLabel()}
           />
-          <button onClick={handleSaveLabel} className="text-primary hover:text-primary/80">
+          <button onClick={handleSaveLabel} aria-label="Save button name" title="Save" className="text-primary hover:text-primary/80 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Check className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -159,7 +159,7 @@ function SortableCtaRow({
         </button>
       )}
 
-      <Switch checked={cta.enabled} onCheckedChange={onToggle} className="scale-75" />
+      <Switch checked={cta.enabled} onCheckedChange={onToggle} className="scale-75" aria-label={cta.enabled ? `Hide ${cta.label} button` : `Show ${cta.label} button`} />
     </div>
   );
 }

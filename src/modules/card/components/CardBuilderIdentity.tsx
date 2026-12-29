@@ -55,11 +55,13 @@ interface Props {
   saveThemeField: (fields: Record<string, any>) => void;
   qc: any;
   hideWrapper?: boolean;
+  /** Offer "Scan your card". Only for a card with no name or contact details yet. */
+  showScanner?: boolean;
 }
 
 function SaveIndicator({ state }: { state: "saving" | "saved" | null }) {
   if (state === "saving") return <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />;
-  if (state === "saved") return <span className="flex items-center gap-0.5 text-[10px] text-emerald-500 font-medium"><Check className="h-3 w-3" />Saved</span>;
+  if (state === "saved") return <span className="flex items-center gap-0.5 text-[10px] text-primary font-medium"><Check className="h-3 w-3" />Saved</span>;
   return null;
 }
 
@@ -81,7 +83,7 @@ export default function CardBuilderIdentity({
   nameTextStroke, setNameTextStroke,
   nameTextStrokeWidth, setNameTextStrokeWidth,
   professionName, identitySaveTimers, identitySaveState, setIdentitySaveState,
-  saveThemeField, qc, hideWrapper,
+  saveThemeField, qc, hideWrapper, showScanner = false,
 }: Props) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -256,7 +258,8 @@ export default function CardBuilderIdentity({
         </div>
       )}
 
-      {/* ── Scan Your Card (Item 3) ── */}
+      {/* ── Scan Your Card: a quick start for an empty card; stays open while a scan is under way ── */}
+      {(showScanner || scanStep !== "idle") && (
       <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3 space-y-2">
         {scanStep === "idle" && (
           <>
@@ -333,6 +336,7 @@ export default function CardBuilderIdentity({
           </div>
         )}
       </div>
+      )}
 
       {/* ── Basic Fields ── */}
       <div className="space-y-2">
@@ -358,6 +362,7 @@ export default function CardBuilderIdentity({
           <div className="flex items-center gap-2">
             <SaveIndicator state={identitySaveState.company ?? null} />
             <Switch
+              aria-label="Show company on card"
               checked={showCompany}
               onCheckedChange={(v) => { setShowCompany(v); saveThemeField({ show_company: v }); }}
               className="scale-75 origin-right"
@@ -379,15 +384,15 @@ export default function CardBuilderIdentity({
           {/* Name styling */}
           <div className="flex items-center justify-between">
             <label className="text-[11px] text-muted-foreground">Bold last name</label>
-            <Switch checked={boldLastName} onCheckedChange={(v) => { setBoldLastName(v); saveThemeField({ bold_last_name: v }); }} className="scale-75 origin-right" />
+            <Switch aria-label="Bold last name" checked={boldLastName} onCheckedChange={(v) => { setBoldLastName(v); saveThemeField({ bold_last_name: v }); }} className="scale-75 origin-right" />
           </div>
           <div className="flex items-center justify-between">
             <label className="text-[11px] text-muted-foreground">Uppercase name</label>
-            <Switch checked={uppercaseName} onCheckedChange={(v) => { setUppercaseName(v); saveThemeField({ uppercase_name: v }); }} className="scale-75 origin-right" />
+            <Switch aria-label="Uppercase name" checked={uppercaseName} onCheckedChange={(v) => { setUppercaseName(v); saveThemeField({ uppercase_name: v }); }} className="scale-75 origin-right" />
           </div>
           <div className="flex items-center justify-between">
             <label className="text-[11px] text-muted-foreground">Italic name</label>
-            <Switch checked={nameItalic} onCheckedChange={(v) => { setNameItalic(v); saveThemeField({ name_italic: v }); }} className="scale-75 origin-right" />
+            <Switch aria-label="Italic name" checked={nameItalic} onCheckedChange={(v) => { setNameItalic(v); saveThemeField({ name_italic: v }); }} className="scale-75 origin-right" />
           </div>
 
           <div className="mt-1.5">
@@ -456,7 +461,7 @@ export default function CardBuilderIdentity({
 
           <div className="flex items-center justify-between">
             <label className="text-[11px] text-muted-foreground">Italic subtitle</label>
-            <Switch checked={subtitleItalic} onCheckedChange={(v) => { setSubtitleItalic(v); saveThemeField({ subtitle_italic: v }); }} className="scale-75 origin-right" />
+            <Switch aria-label="Italic subtitle" checked={subtitleItalic} onCheckedChange={(v) => { setSubtitleItalic(v); saveThemeField({ subtitle_italic: v }); }} className="scale-75 origin-right" />
           </div>
 
           <div className="mt-1.5">
@@ -476,6 +481,7 @@ export default function CardBuilderIdentity({
               <div className="flex items-center gap-2">
                 <input
                   type="color"
+                  aria-label="Company color"
                   value={companyColor || "#888888"}
                   onChange={(e) => { setCompanyColor(e.target.value); saveThemeField({ company_color: e.target.value }); }}
                   className="w-6 h-6 rounded border border-border cursor-pointer p-0"
@@ -492,7 +498,7 @@ export default function CardBuilderIdentity({
           <div className="h-px bg-border/30 my-2" />
           <div className="flex items-center justify-between">
             <label className="text-[11px] text-muted-foreground">Text outline</label>
-            <Switch checked={nameTextStroke} onCheckedChange={(v) => { setNameTextStroke(v); saveThemeField({ name_text_stroke: v }); }} className="scale-75 origin-right" />
+            <Switch aria-label="Text outline" checked={nameTextStroke} onCheckedChange={(v) => { setNameTextStroke(v); saveThemeField({ name_text_stroke: v }); }} className="scale-75 origin-right" />
           </div>
           {nameTextStroke && (
             <div className="mt-1.5">

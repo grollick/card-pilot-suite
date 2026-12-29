@@ -1,9 +1,7 @@
-import { CreditCard, Eye, Pencil, Smartphone, Tablet, Move, Star, Calendar, Send, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, Play, MapPin, QrCode } from "lucide-react";
+import { Eye, Smartphone, Tablet, Star, Calendar, Send, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, Play, MapPin, QrCode } from "lucide-react";
 import { getSavedCalcPreset } from "./QuoteCalculator";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { useState, useRef, useCallback } from "react";
-import { toast } from "sonner";
+import { useState, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPatternSvg, type CardThemeOverrides, METALLIC_GRADIENTS, type MetallicType } from "./CardThemeEditor";
 import { CTA_ICON_MAP } from "./CtaEditor";
@@ -11,7 +9,7 @@ import type { CtaItem } from "./CtaEditor";
 import type { ResolvedCardTheme } from "@/lib/cardTokens";
 import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
-import CardHeader from "./CardHeader";
+import CardHeader, { clampAvatarOffset } from "./CardHeader";
 import type { MetallicEffect } from "./CardThemeEditor";
 
 interface Props {
@@ -71,7 +69,16 @@ interface Props {
   activeSectionId?: string | null;
   /** Reposition mode, when the switch lives outside the preview. */
   repositionMode?: boolean;
-  onRepositionModeChange?: (on: boolean) => void;
+  /** Desktop editor: outline a part of the card and name it while the mouse is over it. */
+  hoverHints?: boolean;
+  /** How much the desktop editor shrank the frame to fit, so a drag still follows the mouse. */
+  scale?: number;
+}
+
+/** Where a logo may sit on the cover, as a percentage of the cover's width and height. */
+export function clampLogoPosition(pos: { x: number; y: number }) {
+  const fit = (v: number) => Math.round(Math.max(-10, Math.min(90, v)) * 10) / 10;
+  return { x: fit(pos.x), y: fit(pos.y) };
 }
 
 const SOCIAL_ICONS: Record<string, React.ReactNode> = {
@@ -94,7 +101,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
       if (!c?.tagline) return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
           <p style={{ fontSize: 13, fontWeight: 600, color: palette.primary, textAlign: "center", margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>
-            Hero Section
+            Add your headline
           </p>
         </CardSectionWrapper>
       );
@@ -316,7 +323,7 @@ export default function CardBuilderPreview({
   logoCustomPosition, onLogoCustomPositionChange,
   previewDevice: externalDevice, hideToolbar,
   frameless = false, onHeaderTap, activeSectionId,
-  repositionMode: externalReposition, onRepositionModeChange,
+  repositionMode = false, hoverHints = false, scale = 1,
 }: Props) {
   const [internalDevice, setInternalDevice] = useState<"phone" | "tablet">("phone");
   const previewDevice = externalDevice ?? internalDevice;
@@ -326,84 +333,109 @@ export default function CardBuilderPreview({
   const qc = useQueryClient();
   const { data: dutyData } = useQuery({
     queryKey: ["estimate-duty-status"],
+    queryFn: () => qc.getQueryData(["estimate-duty-status"]) ?? null,
     enabled: false, // Don't fetch — just subscribe to existing cache
   });
   const liveIsOnDuty = (dutyData as any)?.is_on_duty ?? false;
-  const [innerReposition, setInnerReposition] = useState(false);
-  const repositionMode = externalReposition ?? innerReposition;
-  const setRepositionMode = (on: boolean) => { setInnerReposition(on); onRepositionModeChange?.(on); };
   const activeRing = "ring-2 ring-primary ring-offset-2 ring-offset-background rounded-xl";
+  const hoverRing = hoverHints ? "hover:ring-1 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background rounded-xl" : "";
+  const hintChip = (label: string, on: boolean, inside = false) => hoverHints ? (
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute ${inside ? "top-2 left-2" : "-top-2.5 left-2"} z-20 max-w-[80%] truncate rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground shadow-sm transition-opacity ${
+        on ? "opacity-100" : "opacity-0 group-hover/part:opacity-100 group-focus-visible/part:opacity-100"
+      }`}
+    >
+      {label}
+    </span>
+  ) : null;
   const tapKey = (run: () => void) => (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); }
   };
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const coverRef = useRef<HTMLDivElement>(null);
-  const isDragging = useRef(false);
-  const dragStart = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
-  const isLogoDragging = useRef(false);
-  const logoDragStart = useRef({ x: 0, y: 0, posX: 0, posY: 0 });
 
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+  // ── Reposition: drag the photo or the logo, or move them with the arrow keys ──
+  // While dragging, the position lives here; it is saved once, when the drag ends.
+  const [liveAvatar, setLiveAvatar] = useState<{ x: number; y: number } | null>(null);
+  const [liveLogo, setLiveLogo] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ kind: "avatar" | "logo"; x: number; y: number; posX: number; posY: number; w: number; h: number } | null>(null);
+  const savedAvatar = clampAvatarOffset(identityPosition) ?? { x: 0, y: 0 };
+
+  /** Where the logo is now, as a percentage of the cover, even before it was ever moved. */
+  const logoStart = (el: HTMLElement) => {
+    const cover = el.closest<HTMLElement>("[data-card-cover]");
+    if (!cover) return null;
+    const c = cover.getBoundingClientRect();
+    if (!c.width || !c.height) return null;
+    const l = el.getBoundingClientRect();
+    const pos = logoCustomPosition ?? { x: ((l.left - c.left) / c.width) * 100, y: ((l.top - c.top) / c.height) * 100 };
+    return { pos, w: c.width, h: c.height };
+  };
+
+  const startDrag = (kind: "avatar" | "logo") => (e: React.PointerEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
-    isDragging.current = true;
-    const pos = identityPosition ?? { x: 0, y: 0 };
-    dragStart.current = { x: e.clientX, y: e.clientY, posX: pos.x, posY: pos.y };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [identityPosition]);
-
-  const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!isDragging.current) return;
-    const dx = e.clientX - dragStart.current.x;
-    const dy = e.clientY - dragStart.current.y;
-    const newX = dragStart.current.posX + dx;
-    const newY = dragStart.current.posY + dy;
-    onIdentityPositionChange?.({ x: newX, y: newY });
-  }, [onIdentityPositionChange]);
-
-  const handlePointerUp = useCallback(() => {
-    isDragging.current = false;
-  }, []);
-
-  const handleResetPosition = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    onIdentityPositionChange?.(null);
-  }, [onIdentityPositionChange]);
-
-  // Logo drag handlers — store as percentage of cover container
-  const handleLogoPointerDown = useCallback((e: React.PointerEvent) => {
+    if (kind === "avatar") {
+      drag.current = { kind, x: e.clientX, y: e.clientY, posX: savedAvatar.x, posY: savedAvatar.y, w: 1, h: 1 };
+    } else {
+      const start = logoStart(e.currentTarget);
+      if (!start) return;
+      drag.current = { kind, x: e.clientX, y: e.clientY, posX: start.pos.x, posY: start.pos.y, w: start.w, h: start.h };
+    }
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const moveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = (e.clientX - d.x) / (d.kind === "avatar" ? scale : 1);
+    const dy = (e.clientY - d.y) / (d.kind === "avatar" ? scale : 1);
+    if (d.kind === "avatar") setLiveAvatar(clampAvatarOffset({ x: d.posX + dx, y: d.posY + dy }) ?? { x: 0, y: 0 });
+    else setLiveLogo(clampLogoPosition({ x: d.posX + (dx / d.w) * 100, y: d.posY + (dy / d.h) * 100 }));
+  };
+  const endDrag = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (d.kind === "avatar" && liveAvatar) onIdentityPositionChange?.(clampAvatarOffset(liveAvatar));
+    if (d.kind === "logo" && liveLogo) onLogoCustomPositionChange?.(liveLogo);
+    setLiveAvatar(null);
+    setLiveLogo(null);
+  };
+  const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const nudgeKey = (kind: "avatar" | "logo") => (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const dir = ARROWS[e.key];
+    if (!dir) return;
     e.preventDefault();
     e.stopPropagation();
-    isLogoDragging.current = true;
-    const pos = logoCustomPosition ?? { x: 0, y: 0 };
-    logoDragStart.current = { x: e.clientX, y: e.clientY, posX: pos.x, posY: pos.y };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [logoCustomPosition]);
-
-  const handleLogoPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!isLogoDragging.current || !coverRef.current) return;
-    const rect = coverRef.current.getBoundingClientRect();
-    const dx = e.clientX - logoDragStart.current.x;
-    const dy = e.clientY - logoDragStart.current.y;
-    // Convert pixel delta to percentage of container
-    const dxPct = (dx / rect.width) * 100;
-    const dyPct = (dy / rect.height) * 100;
-    onLogoCustomPositionChange?.({
-      x: Math.max(-10, Math.min(90, logoDragStart.current.posX + dxPct)),
-      y: Math.max(-10, Math.min(90, logoDragStart.current.posY + dyPct)),
-    });
-  }, [onLogoCustomPositionChange]);
-
-  const handleLogoPointerUp = useCallback(() => {
-    isLogoDragging.current = false;
-  }, []);
-
-  const handleResetLogoPosition = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    onLogoCustomPositionChange?.(null);
-  }, [onLogoCustomPositionChange]);
+    if (kind === "avatar") {
+      const step = e.shiftKey ? 16 : 4;
+      onIdentityPositionChange?.(clampAvatarOffset({ x: savedAvatar.x + dir[0] * step, y: savedAvatar.y + dir[1] * step }));
+    } else {
+      const start = logoStart(e.currentTarget);
+      if (!start) return;
+      const step = e.shiftKey ? 5 : 1;
+      onLogoCustomPositionChange?.(clampLogoPosition({ x: start.pos.x + dir[0] * step, y: start.pos.y + dir[1] * step }));
+    }
+  };
+  const handleProps = (kind: "avatar" | "logo", can: boolean): React.HTMLAttributes<HTMLDivElement> | undefined =>
+    repositionMode && can ? {
+      role: "button",
+      tabIndex: 0,
+      "aria-label": kind === "avatar" ? "Move photo. Drag it, or use the arrow keys." : "Move logo. Drag it, or use the arrow keys.",
+      title: kind === "avatar" ? "Drag to move your photo" : "Drag to move your logo",
+      className: "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+      onPointerDown: startDrag(kind),
+      onPointerMove: moveDrag,
+      onPointerUp: endDrag,
+      onPointerCancel: endDrag,
+      onKeyDown: nudgeKey(kind),
+      onClick: (e) => e.stopPropagation(),
+      style: {
+        cursor: "grab", touchAction: "none", userSelect: "none", pointerEvents: "auto",
+        outline: "2px dashed hsl(var(--primary))", outlineOffset: 3,
+        ...(kind === "avatar" ? { zIndex: 5, borderRadius: 12 } : {}),
+      },
+    } : undefined;
 
   const logoPx = logoSize === "small" ? 36 : logoSize === "xl" ? 80 : logoSize === "xxl" ? 100 : logoSize === "large" ? 64 : 48;
   const posMap: Record<string, string> = {
@@ -437,15 +469,6 @@ export default function CardBuilderPreview({
           )}
         </div>
       )}
-      {!frameless && (onIdentityPositionChange || onLogoCustomPositionChange) && (
-        <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-1.5 mt-2">
-          <Switch checked={repositionMode} onCheckedChange={setRepositionMode} id="reposition-toggle" />
-          <label htmlFor="reposition-toggle" className="text-xs text-muted-foreground font-medium cursor-pointer select-none flex items-center gap-1.5">
-            <Move className="h-3 w-3" />Drag to reposition avatar & logo
-          </label>
-        </div>
-      )}
-
       {/* Device Frame */}
       <div className={frameless ? "" : "flex items-start justify-center py-4 transition-all duration-300"}>
         <div className={frameless ? "relative mx-auto w-full max-w-md" : `relative mx-auto transition-all duration-300 ${previewDevice === "phone" ? "w-[300px]" : "w-[500px]"}`}>
@@ -479,11 +502,13 @@ export default function CardBuilderPreview({
 
                   {/* Top Section — shadowed tile matching other sections */}
                   <div
-                    className={`px-5 pt-5 relative z-[2] ${onHeaderTap ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" : ""}`}
+                    className={`group/part px-5 pt-5 relative z-[2] ${onHeaderTap ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" : ""}`}
                     data-card-header
                     {...(onHeaderTap ? { role: "button", tabIndex: 0, "aria-label": "Edit name, photo and buttons", onClick: onHeaderTap, onKeyDown: tapKey(onHeaderTap) } : {})}
                   >
-                  <div className={onHeaderTap && activeSectionId === "hero" ? activeRing : ""}>
+                  <div className={`relative ${onHeaderTap && activeSectionId === "hero" ? activeRing : onHeaderTap ? hoverRing : ""}`}>
+                  {/* Inside the box, so the phone notch never covers it */}
+                  {onHeaderTap && hintChip("Name, photo and buttons", activeSectionId === "hero", true)}
                   <CardSectionWrapper theme={previewTheme} index={0} metallicEffect={currentThemeOverrides.metallicEffect} className="overflow-hidden">
                     <div style={{ margin: `-${previewTheme.spacing.inner}px`, marginBottom: 0 }}>
                       <CardHeader
@@ -523,7 +548,10 @@ export default function CardBuilderPreview({
                         logoPadding={logoPadding}
                         logoNameGap={logoNameGap}
                         logoVerticalAlign={logoVerticalAlign}
-                        logoCustomPosition={logoCustomPosition}
+                        logoCustomPosition={liveLogo ?? logoCustomPosition}
+                        avatarOffset={liveAvatar ?? identityPosition}
+                        avatarHandleProps={handleProps("avatar", !!onIdentityPositionChange)}
+                        logoHandleProps={handleProps("logo", !!onLogoCustomPositionChange)}
                         metallicEffect={currentThemeOverrides.metallicEffect}
                         verificationLevel={profile?.verification_level as any}
                         isAvailable={liveIsOnDuty}
@@ -583,15 +611,11 @@ export default function CardBuilderPreview({
                         role="button"
                         tabIndex={0}
                         aria-label={`Edit ${section.id === "quote_calculator" ? "Instant Quote" : section.label}`}
-                        className={`mt-4 scroll-mt-3 cursor-pointer group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl ${activeSectionId === section.id ? activeRing : ""}`}
+                        className={`mt-4 scroll-mt-3 cursor-pointer group/part relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl ${activeSectionId === section.id ? activeRing : hoverRing}`}
                         onClick={() => setEditingSection(section.id)}
                         onKeyDown={tapKey(() => setEditingSection(section.id))}
                       >
-                        <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <div className="bg-primary/90 text-primary-foreground rounded-full p-1 shadow-md">
-                            <Pencil className="h-3 w-3" />
-                          </div>
-                        </div>
+                        {hintChip(section.id === "quote_calculator" ? "Instant Quote" : section.label, activeSectionId === section.id)}
                         <ThemedSectionPreview
                           section={section}
                           theme={previewTheme}

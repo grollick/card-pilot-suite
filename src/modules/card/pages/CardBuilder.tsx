@@ -3,8 +3,11 @@ import StylePresetSelector, { type StylePreset } from "@/modules/card/components
 import {
   Palette, Pencil, Camera, Globe, Layers, Sliders, LayoutTemplate,
   Sparkles, Loader2, MousePointerClick, Crown, Plus, Eye, Smartphone,
-  Type, PaintBucket, LayoutGrid, ChevronDown, ChevronRight, Settings2, Download, Share2, Move,
+  Type, ChevronDown, ChevronRight, Settings2, Download, Share2, Move, Tablet, X, RotateCcw,
 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { shouldOfferCardScan } from "@/lib/cardScanOffer";
 import BlockMarketplaceDialog from "@/modules/card/components/BlockMarketplaceDialog";
 import { canAccessBlock, type MarketplaceBlock } from "@/lib/blockMarketplace";
 import AIDesignAssistantDialog, { type AICardResult } from "@/modules/card/components/AIDesignAssistantDialog";
@@ -24,7 +27,6 @@ import CardBuilderHeader from "@/modules/card/components/CardBuilderHeader";
 import CardSwitcher from "@/modules/card/components/CardSwitcher";
 
 import CardBuilderIdentity from "@/modules/card/components/CardBuilderIdentity";
-import CardBuilderSections from "@/modules/card/components/CardBuilderSections";
 import CardBuilderPreview from "@/modules/card/components/CardBuilderPreview";
 import EditorBottomSheet from "@/modules/card/components/EditorBottomSheet";
 import MobileSectionsList from "@/modules/card/components/MobileSectionsList";
@@ -99,7 +101,11 @@ export default function CardBuilder() {
   const [showTemplateChooser, setShowTemplateChooser] = useState(false);
   const [photoImportOpen, setPhotoImportOpen] = useState(false);
   const [contentImportOpen, setContentImportOpen] = useState(false);
-  const [rightTab, setRightTab] = useState("info");
+  const [rightTab, setRightTab] = useState<"content" | "style">("content");
+  const [lookOpen, setLookOpen] = useState(false);
+  const [editorNonce, setEditorNonce] = useState(0);
+  const [previewAreaEl, setPreviewAreaEl] = useState<HTMLDivElement | null>(null);
+  const [previewAreaWidth, setPreviewAreaWidth] = useState(0);
   const [previewDevice, setPreviewDevice] = useState<"phone" | "tablet">("phone");
   const [blockMarketOpen, setBlockMarketOpen] = useState(false);
   const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
@@ -115,12 +121,13 @@ export default function CardBuilder() {
 
   const editingKnown = !!s.editingSection && (s.editingSection === "hero" || s.sections.some((sec) => sec.id === s.editingSection));
   const sheetView: "section" | "sections" | "style" | "improve" | null = editingKnown ? "section" : panel;
-  const sheetOpen = isCompact && sheetView !== null;
+  // On phones the sheet steps aside while the photo or logo is being dragged, so the card is in reach.
+  const sheetOpen = isCompact && sheetView !== null && !repositionMode;
 
   // Where the editor sits on the page, so it can fill the screen below the top bar
   // and the sheet can line up with it (beside the side menu on tablets).
   useLayoutEffect(() => {
-    if (!rootEl || !isCompact) return;
+    if (!rootEl) return;
     const measure = () => {
       const r = rootEl.getBoundingClientRect();
       // A notice above the editor (confirm email, beta status) must not be overlapped.
@@ -134,9 +141,16 @@ export default function CardBuilder() {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(rootEl);
-    if (rootEl.parentElement) ro.observe(rootEl.parentElement);
+    const parent = rootEl.parentElement;
+    if (parent) {
+      ro.observe(parent);
+      // Notices above the editor come and go (confirm email, beta status): follow each of them.
+      Array.from(parent.children).forEach((el) => { if (el !== rootEl) ro.observe(el); });
+    }
+    const mo = parent ? new MutationObserver(measure) : null;
+    if (parent && mo) mo.observe(parent, { childList: true });
     window.addEventListener("resize", measure);
-    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+    return () => { ro.disconnect(); mo?.disconnect(); window.removeEventListener("resize", measure); };
   }, [rootEl, isCompact]);
 
   // Unsaved typing belongs to one section only.
@@ -144,18 +158,49 @@ export default function CardBuilder() {
 
   // Bring the part being edited into view above the sheet.
   useEffect(() => {
-    if (!sheetOpen || !s.editingSection) return;
+    if (!s.editingSection || (isCompact && !sheetOpen)) return;
     const id = s.editingSection;
     const frame = requestAnimationFrame(() => {
-      const scroller = compactScrollRef.current;
-      const target = scroller?.querySelector<HTMLElement>(
-        `[data-card-section="${CSS.escape(id)}"]`,
-      ) ?? (id === "hero" ? scroller?.querySelector<HTMLElement>("[data-card-header]") : null);
+      const scroller = isCompact ? compactScrollRef.current : previewAreaEl;
+      // The hero settings cover the photo, name and buttons, so show the top of the card for them.
+      const target = id === "hero"
+        ? scroller?.querySelector<HTMLElement>("[data-card-header]")
+        : scroller?.querySelector<HTMLElement>(`[data-card-section="${CSS.escape(id)}"]`);
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      target?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+      target?.scrollIntoView({ block: isCompact ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [sheetOpen, s.editingSection]);
+  }, [sheetOpen, s.editingSection, isCompact, previewAreaEl]);
+
+  // Phones: start repositioning from the top of the card, where the photo and logo are.
+  useEffect(() => {
+    if (repositionMode && isCompact) compactScrollRef.current?.scrollTo({ top: 0 });
+  }, [repositionMode, isCompact]);
+
+  // Repositioning belongs to the hero settings: leaving them switches it off.
+  useEffect(() => { if (s.editingSection !== "hero") setRepositionMode(false); }, [s.editingSection]);
+
+  // Desktop: park the floating camera button in the bottom-left corner of the preview area,
+  // so nothing floats over the settings panel.
+  useEffect(() => {
+    if (isCompact || !previewAreaEl) return;
+    const place = () => {
+      const r = previewAreaEl.getBoundingClientRect();
+      document.body.style.setProperty("--card-preview-left", `${Math.round(r.left)}px`);
+      setPreviewAreaWidth(Math.round(r.width));
+    };
+    place();
+    document.body.setAttribute("data-card-editor-desktop", "");
+    const ro = new ResizeObserver(place);
+    ro.observe(previewAreaEl);
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+      document.body.removeAttribute("data-card-editor-desktop");
+      document.body.style.removeProperty("--card-preview-left");
+    };
+  }, [isCompact, previewAreaEl]);
 
   // Tell the floating camera button where the bottom bar and sheets are.
   useEffect(() => {
@@ -484,6 +529,10 @@ export default function CardBuilder() {
     );
   }
 
+  // Desktop: shrink the device frame to fit a narrow middle column, so it never scrolls sideways.
+  const frameWidth = previewDevice === "phone" ? 300 : 500;
+  const frameZoom = previewAreaWidth ? Math.min(1, Math.max(0.5, (previewAreaWidth - 32) / frameWidth)) : 1;
+
   // ── Shared preview props ──
   const previewProps = {
     profile: s.profile, previewTheme: s.previewTheme,
@@ -512,62 +561,73 @@ export default function CardBuilder() {
   // ════════════════════════════════════════════════
   //  LEFT PANEL — Section Library (minimal)
   // ════════════════════════════════════════════════
+  /** Desktop: open a section's settings in the right panel. */
+  const selectSection = (id: string | null) => {
+    s.setEditingSection(id);
+    if (id) setRightTab("content");
+  };
+
   const leftPanel = (
     <div className="space-y-2">
-      <PanelSection title="Templates" icon={LayoutTemplate} defaultOpen={false}>
-        <TemplateSelector
-          selectedTemplateId={selectedTemplateId}
-          onSelect={handleApplyTemplate}
-          professionName={s.professionName}
-          compact
-        />
-      </PanelSection>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full h-10 gap-2 rounded-xl text-[12px] font-semibold border-border/40 hover:border-primary/30 hover:bg-primary/[0.04]"
+        onClick={() => setLookOpen(true)}
+      >
+        <LayoutTemplate className="h-3.5 w-3.5 text-primary" />
+        Change look
+      </Button>
 
-      <PanelSection title="Sections" icon={Layers}>
-        <BuilderSectionLibrary
-          sections={s.sections}
-          setSections={s.setSections}
-          toggleSection={s.toggleSection}
-          setEditingSection={s.setEditingSection}
-          saveSections={s.saveSections}
-          onDuplicate={handleDuplicateSection}
-          onDelete={handleDeleteSection}
-        />
-      </PanelSection>
+      <div className="flex items-center justify-between px-1.5 pt-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Sections</h2>
+        <span className="text-[10px] text-muted-foreground">Drag to reorder</span>
+      </div>
+
+      <BuilderSectionLibrary
+        sections={s.sections}
+        setSections={s.setSections}
+        toggleSection={s.toggleSection}
+        setEditingSection={selectSection}
+        saveSections={s.saveSections}
+        onDuplicate={handleDuplicateSection}
+        onDelete={handleDeleteSection}
+        selectedId={editingKnown ? s.editingSection : null}
+      />
 
       <Button
         variant="ghost"
         size="sm"
-        className="w-full gap-1.5 text-[11px] text-muted-foreground/50 hover:text-primary border border-dashed border-border/20 hover:border-primary/25 hover:bg-primary/[0.03] h-9 mt-2 rounded-xl transition-all duration-200"
+        className="w-full gap-1.5 text-[11px] text-muted-foreground hover:text-primary border border-dashed border-border/50 hover:border-primary/30 hover:bg-primary/[0.03] h-9 rounded-xl transition-all duration-200"
         onClick={() => setBlockMarketOpen(true)}
       >
         <Plus className="h-3 w-3" />
         Add Section
       </Button>
 
-      <div className="h-px bg-border/20 my-2" />
-
-      <PanelSection title="AI Tools" icon={Sparkles} defaultOpen={false}>
-        <div className="space-y-2">
-          <Button size="sm" className="w-full gap-1.5 h-9 text-[11px] rounded-lg" onClick={() => setAiAssistantOpen(true)}>
-            <Sparkles className="h-3 w-3" /> AI Design Assistant
-          </Button>
-          <Button variant="outline" size="sm" className="w-full h-9 text-[11px] rounded-lg" onClick={s.handleAIGenerate} disabled={s.isGenerating}>
-            {s.isGenerating ? <Loader2 className="h-3 w-3 mr-1.5 animate-spin" /> : <Sparkles className="h-3 w-3 mr-1.5" />}
-            {s.isGenerating ? "Writing…" : "AI Write Copy"}
-          </Button>
-        </div>
-      </PanelSection>
+      <div className="h-px bg-border/30 !my-3" />
 
       <ImproveMyCard
+        defaultCollapsed
         sections={s.sections}
         profile={s.profile}
         avatarUrl={s.avatarUrl}
         coverUrl={s.coverUrl}
         onToggleSection={s.toggleSection}
         onSectionContentSave={s.handleSectionContentSave}
-        onScrollToSection={(id) => s.setEditingSection(id)}
+        onScrollToSection={(id) => selectSection(id)}
       />
+
+      <BuilderAISuggestions sections={s.sections} />
+
+      {s.aiContent && (
+        <div className="rounded-lg bg-primary/5 border border-primary/20 p-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary mb-1">AI Tagline</p>
+          <p className="text-xs">{s.aiContent.tagline}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary mt-2 mb-1">AI Bio</p>
+          <p className="text-xs">{s.aiContent.bio}</p>
+        </div>
+      )}
 
       {!isPro && (
         <div className="rounded-xl border border-primary/10 bg-gradient-to-b from-primary/[0.04] to-transparent p-3.5 space-y-2.5 mt-3">
@@ -612,6 +672,7 @@ export default function CardBuilder() {
             nameTextStroke={s.nameTextStroke} setNameTextStroke={s.setNameTextStroke}
             nameTextStrokeWidth={s.nameTextStrokeWidth} setNameTextStrokeWidth={s.setNameTextStrokeWidth}
             saveThemeField={s.saveThemeField} qc={s.qc} hideWrapper
+            showScanner={shouldOfferCardScan(s.profile as any)}
           />
   );
 
@@ -619,7 +680,7 @@ export default function CardBuilder() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">Icons only</span>
-              <Switch checked={s.ctaIconsOnly} onCheckedChange={(v) => { s.setCtaIconsOnly(v); s.saveThemeField({ cta_icons_only: v }); }} className="scale-[0.7]" />
+              <Switch checked={s.ctaIconsOnly} onCheckedChange={(v) => { s.setCtaIconsOnly(v); s.saveThemeField({ cta_icons_only: v }); }} className="scale-[0.7]" aria-label="Action buttons: icons only" />
             </div>
             <CtaEditor ctas={s.ctaConfig} onChange={s.handleCtaConfigChange} />
           </div>
@@ -713,7 +774,7 @@ export default function CardBuilder() {
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">Icons only</span>
-              <Switch checked={s.socialIconsOnly} onCheckedChange={(v) => { s.setSocialIconsOnly(v); s.saveThemeField({ social_icons_only: v }); }} className="scale-[0.7]" />
+              <Switch checked={s.socialIconsOnly} onCheckedChange={(v) => { s.setSocialIconsOnly(v); s.saveThemeField({ social_icons_only: v }); }} className="scale-[0.7]" aria-label="Social links: icons only" />
             </div>
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">Style</span>
@@ -728,7 +789,7 @@ export default function CardBuilder() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">Color</span>
               <div className="flex items-center gap-2">
-                <input type="color" value={s.socialBtnColor || "#4361ee"}
+                <input type="color" aria-label="Social button colour" value={s.socialBtnColor || "#4361ee"}
                   onChange={(e) => { s.setSocialBtnColor(e.target.value); s.saveThemeField({ social_btn_color: e.target.value }); }}
                   className="h-6 w-6 rounded-md border border-border/40 cursor-pointer bg-transparent p-0"
                 />
@@ -751,51 +812,126 @@ export default function CardBuilder() {
             ].map((item) => (
               <div key={item.label} className="flex items-center justify-between py-1">
                 <span className="text-[11px] text-muted-foreground/70">{item.label}</span>
-                <Switch checked={item.checked} onCheckedChange={item.onChange} className="scale-[0.7]" />
+                <Switch checked={item.checked} onCheckedChange={item.onChange} className="scale-[0.7]" aria-label={item.label} />
               </div>
             ))}
           </div>
   );
 
+  // ── Reposition: drag the photo or logo on the card ──
+  const hasCustomPosition = !!s.identityPosition || !!s.logoCustomPosition;
+  const repositionEl = (
+    <div className="space-y-2 rounded-xl border border-border/40 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant={repositionMode ? "default" : "outline"}
+          size="sm"
+          className="h-9 gap-2 [[data-editor-sheet]_&]:h-11"
+          aria-pressed={repositionMode}
+          onClick={() => setRepositionMode((v) => !v)}
+        >
+          <Move className="h-4 w-4" /> {repositionMode ? "Done repositioning" : "Reposition"}
+        </Button>
+        {hasCustomPosition && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 gap-1.5 text-muted-foreground [[data-editor-sheet]_&]:h-11"
+            onClick={() => { s.handleIdentityPositionChange(null); s.handleLogoCustomPositionChange(null); }}
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> Reset position
+          </Button>
+        )}
+      </div>
+      <p className="text-[11px] leading-snug text-muted-foreground" aria-live="polite">
+        {repositionMode
+          ? "Drag your photo or the logo on your cover. With a keyboard, Tab to it and use the arrow keys."
+          : "Move your photo, or the logo on your cover, to a better spot."}
+      </p>
+    </div>
+  );
+
+  // ── A section's own fields. Typing shows on the card straight away; Save Changes keeps it. ──
+  const fieldsFor = (sec: (typeof s.sections)[number]) => (
+    <SectionEditor
+      key={`${sec.id}:${editorNonce}`}
+      inline
+      sectionId={sec.id}
+      sectionLabel={sec.label}
+      content={(sec.content || {}) as SectionContent}
+      open
+      onOpenChange={(open) => {
+        if (open) return;
+        if (isCompact) { s.setEditingSection(null); return; }
+        // Desktop: stay on the section; Cancel puts the saved wording back.
+        setSectionDraft(null);
+        setEditorNonce((n) => n + 1);
+      }}
+      onSave={(content) => s.handleSectionContentSave(sec.id, content)}
+      onDraftChange={(content) => setSectionDraft({ id: sec.id, content })}
+      profession={(s.profile as any)?.professions?.name ?? ""}
+      userName={s.profile?.name ?? ""}
+      company={s.profile?.company ?? ""}
+      sectionEnabled={!!(sec as any).enabled}
+    />
+  );
+  const sectionFields = editingSec ? fieldsFor(editingSec) : null;
+  const socialSec = s.sections.find((sec) => sec.id === "social");
+  const selectedLabel = !editingKnown ? "Card"
+    : s.editingSection === "quote_calculator" ? "Instant Quote"
+    : editingSec?.label ?? "Hero";
+
   // ════════════════════════════════════════════════
-  //  RIGHT PANEL — Info / Photos / Design / Layout
+  //  RIGHT PANEL — Content / Style
   // ════════════════════════════════════════════════
+  const tabClass = "text-[12px] gap-1.5 h-full rounded-lg font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:ring-1 data-[state=active]:ring-border/10 transition-all duration-200";
   const rightPanel = (
-    <Tabs value={rightTab} onValueChange={setRightTab} className="w-full">
-      <TabsList className="w-full grid grid-cols-4 h-11 mb-4 bg-muted/15 rounded-xl p-1 border border-border/10 shadow-sm">
-        <TabsTrigger value="info" className="text-[10px] gap-1 h-full rounded-lg font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:ring-1 data-[state=active]:ring-border/10 transition-all duration-200">
-          <Pencil className="h-3 w-3" /> Info
+    <Tabs value={rightTab} onValueChange={(v) => setRightTab(v as "content" | "style")} className="w-full">
+      <TabsList className="w-full grid grid-cols-2 h-11 mb-4 bg-muted/15 rounded-xl p-1 border border-border/10 shadow-sm">
+        <TabsTrigger value="content" className={tabClass}>
+          <Pencil className="h-3.5 w-3.5" /> Content
         </TabsTrigger>
-        <TabsTrigger value="photos" className="text-[10px] gap-1 h-full rounded-lg font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:ring-1 data-[state=active]:ring-border/10 transition-all duration-200">
-          <Camera className="h-3 w-3" /> Photos
-        </TabsTrigger>
-        <TabsTrigger value="design" className="text-[10px] gap-1 h-full rounded-lg font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:ring-1 data-[state=active]:ring-border/10 transition-all duration-200">
-          <PaintBucket className="h-3 w-3" /> Design
-        </TabsTrigger>
-        <TabsTrigger value="layout" className="text-[10px] gap-1 h-full rounded-lg font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:ring-1 data-[state=active]:ring-border/10 transition-all duration-200">
-          <LayoutGrid className="h-3 w-3" /> Layout
+        <TabsTrigger value="style" className={tabClass}>
+          <Palette className="h-3.5 w-3.5" /> Style
         </TabsTrigger>
       </TabsList>
 
-      {/* ── Info Tab — Name, title, company, CTAs ── */}
-      <TabsContent value="info" className="mt-0 space-y-3">
-        <PanelSection title="Your Details" icon={Type} defaultOpen>
-          {identityEl}
-        </PanelSection>
+      {/* ── Content — the selected section's fields, or the card's own details ── */}
+      <TabsContent value="content" className="mt-0 space-y-3">
+        {!editingKnown && (
+          <>
+            <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
+            <PanelSection title="Social Links" icon={Globe} defaultOpen>
+              <div className="space-y-4">
+                {socialSec && fieldsFor(socialSec)}
+                {socialStyleEl}
+              </div>
+            </PanelSection>
+          </>
+        )}
 
-        <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>
-          {ctaEl}
-        </PanelSection>
+        {editingKnown && s.editingSection === "hero" && (
+          <>
+            {repositionEl}
+            <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
+            {editingSec && <PanelSection title="Headline" icon={Pencil} defaultOpen>{sectionFields}</PanelSection>}
+          </>
+        )}
+
+        {editingKnown && s.editingSection === "social" && (
+          <>
+            {sectionFields}
+            <PanelSection title="Button Style" icon={Globe} defaultOpen>{socialStyleEl}</PanelSection>
+          </>
+        )}
+
+        {editingKnown && s.editingSection !== "hero" && s.editingSection !== "social" && sectionFields}
       </TabsContent>
 
-      {/* ── Photos Tab — Avatar, cover, logo ── */}
-      <TabsContent value="photos" className="mt-0 space-y-3">
-        {photoToolsEl}
-        {photoImportEl}
-      </TabsContent>
-
-      {/* ── Design Tab — Presets, colors, typography, social style ── */}
-      <TabsContent value="design" className="mt-0 space-y-3">
+      {/* ── Style — presets, theme, colours, typography, photos, layout ── */}
+      <TabsContent value="style" className="mt-0 space-y-3">
         <PanelSection title="Style Presets" icon={Sparkles} defaultOpen>
           {stylePresetsEl}
         </PanelSection>
@@ -812,31 +948,13 @@ export default function CardBuilder() {
           {typographyEl}
         </PanelSection>
 
-        <PanelSection title="Social Links" icon={Globe} defaultOpen={false}>
-          {socialStyleEl}
+        <PanelSection title="Photos" icon={Camera}>
+          {photoToolsEl}
+          {photoImportEl}
         </PanelSection>
-      </TabsContent>
 
-      {/* ── Layout Tab — Display toggles + section order ── */}
-      <TabsContent value="layout" className="mt-0 space-y-3">
-        <PanelSection title="Display Settings" icon={Settings2} defaultOpen>
+        <PanelSection title="Layout" icon={Settings2}>
           {displayEl}
-        </PanelSection>
-
-        <PanelSection title="Section Order" icon={Layers} defaultOpen>
-          <CardBuilderSections
-            sections={s.sections} setSections={s.setSections}
-            toggleSection={s.toggleSection} setEditingSection={s.setEditingSection}
-            showSectionIcons={s.showSectionIcons} setShowSectionIcons={s.setShowSectionIcons}
-            saveThemeField={s.saveThemeField} saveSections={s.saveSections}
-            isGenerating={s.isGenerating} aiContent={s.aiContent} onAIGenerate={s.handleAIGenerate}
-            ctaConfig={s.ctaConfig} ctaIconsOnly={s.ctaIconsOnly} setCtaIconsOnly={s.setCtaIconsOnly}
-            onCtaConfigChange={s.handleCtaConfigChange}
-            socialIconsOnly={s.socialIconsOnly} setSocialIconsOnly={s.setSocialIconsOnly}
-            socialBtnColor={s.socialBtnColor} setSocialBtnColor={s.setSocialBtnColor}
-            socialBtnStyle={s.socialBtnStyle} setSocialBtnStyle={s.setSocialBtnStyle}
-            hideWrapper
-          />
         </PanelSection>
       </TabsContent>
     </Tabs>
@@ -852,7 +970,7 @@ export default function CardBuilder() {
 
   // ── Phone sheet ──
   const closeSheet = () => { setPanel(null); s.setEditingSection(null); };
-  const previewSections = isCompact && sectionDraft && sectionDraft.id === s.editingSection
+  const previewSections = sectionDraft
     ? s.sections.map((sec) => (sec.id === sectionDraft.id ? { ...sec, content: sectionDraft.content } : sec))
     : s.sections;
   const sheetTitle = sheetView === "section"
@@ -861,32 +979,12 @@ export default function CardBuilder() {
   const sheetBack = sheetView === "section" && panel
     ? () => s.setEditingSection(null)
     : sheetView === "improve" ? () => setPanel("sections") : undefined;
-  const sectionFields = editingSec ? (
-    <SectionEditor
-      key={editingSec.id}
-      inline
-      sectionId={editingSec.id}
-      sectionLabel={editingSec.label}
-      content={(editingSec.content || {}) as SectionContent}
-      open
-      onOpenChange={(open) => { if (!open) s.setEditingSection(null); }}
-      onSave={(content) => s.handleSectionContentSave(editingSec.id, content)}
-      onDraftChange={(content) => setSectionDraft({ id: editingSec.id, content })}
-      profession={(s.profile as any)?.professions?.name ?? ""}
-      userName={s.profile?.name ?? ""}
-      company={s.profile?.company ?? ""}
-      sectionEnabled={!!(editingSec as any).enabled}
-    />
-  ) : null;
-
   return (
     <div
       ref={setRootEl}
       data-card-editor-root
-      className="flex flex-col -mx-4 md:-mx-6 lg:-mx-8 -mt-4 md:-mt-6 lg:-mt-8 max-lg:-mb-20"
-      style={isCompact
-        ? { height: `calc(100dvh - ${bounds.top}px)`, ...(bounds.below ? { marginTop: 8 } : {}) }
-        : { height: "calc(100vh - 3.5rem)" }}
+      className="flex flex-col -mx-4 md:-mx-6 lg:-mx-8 -mt-4 md:-mt-6 lg:-mt-8 max-lg:-mb-20 lg:-mb-8"
+      style={{ height: `calc(100dvh - ${bounds.top}px)`, ...(bounds.below ? { marginTop: 8 } : {}) }}
     >
 
       {/* ── Top Bar ── */}
@@ -896,8 +994,10 @@ export default function CardBuilder() {
         onPublishToggle={s.handlePublishToggle}
         handle={s.profile?.handle}
         name={s.profile?.name}
-        previewDevice={previewDevice}
-        onPreviewDeviceChange={setPreviewDevice}
+        onAskAssistant={() => setAssistantOpen(true)}
+        onDesignAssistant={() => setAiAssistantOpen(true)}
+        onWriteCopy={s.handleAIGenerate}
+        isWriting={s.isGenerating}
         cardSwitcher={<CardSwitcher handle={s.profile?.handle} activeCardId={s.activeCardId} />}
         shareSheetOpen={shareSheetOpen}
         onShareSheetOpenChange={setShareSheetOpen}
@@ -907,20 +1007,12 @@ export default function CardBuilder() {
       {/* ══════════════════════════════════════════════════ */}
       {/*  DESKTOP — Three-panel layout                     */}
       {/* ══════════════════════════════════════════════════ */}
+      {!isCompact && (
       <div className="hidden lg:flex flex-1 min-h-0">
         <ResizablePanelGroup direction="horizontal" className="h-full">
           {/* Left Panel — Section Library */}
           <ResizablePanel defaultSize={leftPanelPct} minSize={Math.min(leftPanelPct, 30)} maxSize={Math.max(30, leftPanelPct)}>
             <div className="h-full flex flex-col bg-background/80 backdrop-blur-sm">
-              <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-border/15 shrink-0">
-                <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center shadow-sm ring-1 ring-primary/10">
-                  <Layers className="h-3.5 w-3.5 text-primary" />
-                </div>
-                <div>
-                  <span className="text-[12px] font-semibold text-foreground block leading-tight">Components</span>
-                  <span className="text-[10px] text-muted-foreground/50">Drag to reorder</span>
-                </div>
-              </div>
               <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <div className="p-2 space-y-1 min-w-0">
                   {leftPanel}
@@ -940,24 +1032,49 @@ export default function CardBuilder() {
               `,
               backgroundSize: "100% 100%, 24px 24px",
             }}>
-              <div className="flex-1 overflow-y-auto">
-                <div className="p-10 flex items-start justify-center min-h-full">
+              <div ref={setPreviewAreaEl} data-card-preview-area className="flex-1 overflow-auto">
+                <div className="flex min-h-full w-fit min-w-full flex-col items-center gap-4 px-4 pt-4 pb-20">
+                  {/* Phone / Tablet switch */}
+                  <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/40 bg-background p-0.5 shadow-sm" role="group" aria-label="Preview size">
+                    {([
+                      { id: "phone" as const, icon: Smartphone, label: "Phone" },
+                      { id: "tablet" as const, icon: Tablet, label: "Tablet" },
+                    ]).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setPreviewDevice(d.id)}
+                        aria-pressed={previewDevice === d.id}
+                        className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                          previewDevice === d.id ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <d.icon className="h-3.5 w-3.5" />
+                        {d.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* One phone frame, drawn by the preview itself */}
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                    className="w-full max-w-md"
+                    className="shrink-0"
+                    style={{ zoom: frameZoom }}
                   >
-                    {/* Device frame */}
-                    <div className="rounded-[2.5rem] bg-gradient-to-b from-foreground/[0.06] to-foreground/[0.03] p-2.5 shadow-xl shadow-black/[0.04] ring-1 ring-foreground/[0.04]">
-                      {/* Notch */}
-                      <div className="flex justify-center -mb-1 relative z-10">
-                        <div className="h-5 w-28 bg-foreground/[0.07] rounded-b-2xl" />
-                      </div>
-                      <div className="rounded-[2rem] overflow-hidden bg-background shadow-inner ring-1 ring-border/5">
-                        <CardBuilderPreview {...previewProps} previewDevice={previewDevice} hideToolbar />
-                      </div>
-                    </div>
+                    <CardBuilderPreview
+                      {...previewProps}
+                      sections={previewSections}
+                      setEditingSection={selectSection}
+                      onHeaderTap={() => selectSection("hero")}
+                      activeSectionId={editingKnown ? s.editingSection : null}
+                      repositionMode={repositionMode}
+                      hoverHints
+                      scale={frameZoom}
+                      previewDevice={previewDevice}
+                      hideToolbar
+                    />
                   </motion.div>
                 </div>
               </div>
@@ -969,14 +1086,34 @@ export default function CardBuilder() {
           {/* Right Panel — Design Controls */}
           <ResizablePanel defaultSize={33} minSize={24} maxSize={42}>
             <div className="h-full flex flex-col bg-background/80 backdrop-blur-sm">
-              <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-border/15 shrink-0">
-                <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center shadow-sm ring-1 ring-primary/10">
+              <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/15 shrink-0 min-h-[56px]">
+                <div className="h-7 w-7 shrink-0 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center shadow-sm ring-1 ring-primary/10">
                   <Settings2 className="h-3.5 w-3.5 text-primary" />
                 </div>
-                <div>
-                  <span className="text-[12px] font-semibold text-foreground block leading-tight">Design</span>
-                  <span className="text-[10px] text-muted-foreground/50">Customize your card</span>
+                <div className="min-w-0 flex-1">
+                  <h2 data-testid="editor-panel-title" className="text-[13px] font-semibold text-foreground leading-tight truncate">{selectedLabel}</h2>
+                  <span className="text-[10px] text-muted-foreground block truncate">
+                    {editingKnown ? "Section settings" : "Name, buttons and links"}
+                  </span>
                 </div>
+                {editingKnown && (
+                  <TooltipProvider delayDuration={200}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 shrink-0 rounded-lg"
+                          aria-label="Close section settings"
+                          onClick={() => s.setEditingSection(null)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">Back to card settings</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                )}
               </div>
               <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <div className="p-4">
@@ -987,6 +1124,7 @@ export default function CardBuilder() {
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
+      )}
 
       {/* ══════════════════════════════════════════════════ */}
       {/*  PHONE AND TABLET — card first, settings in a sheet */}
@@ -1005,6 +1143,15 @@ export default function CardBuilder() {
               />
             </div>
           </div>
+
+          {/* Repositioning: the sheet is out of the way; this strip brings it back */}
+          {repositionMode && (
+            <div className="shrink-0 flex items-center gap-3 border-t border-primary/20 bg-primary/5 px-3 py-2">
+              <Move className="h-4 w-4 shrink-0 text-primary" />
+              <p className="min-w-0 flex-1 text-xs leading-snug text-foreground" aria-live="polite">Drag your photo, or the logo on your cover.</p>
+              <Button size="sm" className="h-11 shrink-0 px-4" onClick={() => setRepositionMode(false)}>Done</Button>
+            </div>
+          )}
 
           {/* Bottom bar */}
           <nav
@@ -1120,15 +1267,7 @@ export default function CardBuilder() {
 
             {sheetView === "section" && s.editingSection === "hero" && (
               <div className="space-y-3">
-                <Button
-                  variant={repositionMode ? "default" : "outline"}
-                  size="sm"
-                  className="h-11 gap-2"
-                  aria-pressed={repositionMode}
-                  onClick={() => setRepositionMode((v) => !v)}
-                >
-                  <Move className="h-4 w-4" /> {repositionMode ? "Done repositioning" : "Reposition"}
-                </Button>
+                {repositionEl}
                 <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
                 <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
                 {editingSec && (
@@ -1145,20 +1284,20 @@ export default function CardBuilder() {
       )}
 
       {/* ── Dialogs ── */}
-      {editingSec && !isCompact && (
-        <SectionEditor
-          sectionId={editingSec.id}
-          sectionLabel={editingSec.label}
-          content={(editingSec.content || {}) as SectionContent}
-          open={!!s.editingSection}
-          onOpenChange={(open) => { if (!open) s.setEditingSection(null); }}
-          onSave={(content) => s.handleSectionContentSave(editingSec.id, content)}
-          profession={(s.profile as any)?.professions?.name ?? ""}
-          userName={s.profile?.name ?? ""}
-          company={s.profile?.company ?? ""}
-          sectionEnabled={!!(editingSec as any).enabled}
-        />
-      )}
+      {/* Change look: the templates picker */}
+      <Dialog open={lookOpen} onOpenChange={setLookOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Change look</DialogTitle>
+            <DialogDescription>Pick a template. Your wording and photos stay; sections and colours change.</DialogDescription>
+          </DialogHeader>
+          <TemplateSelector
+            selectedTemplateId={selectedTemplateId}
+            onSelect={(id) => { handleApplyTemplate(id); setLookOpen(false); }}
+            professionName={s.professionName}
+          />
+        </DialogContent>
+      </Dialog>
 
       <CardThemeEditor
         open={s.themeEditorOpen}
@@ -1189,7 +1328,7 @@ export default function CardBuilder() {
         onCopyToSection={s.handleCopyToSection}
         open={assistantOpen}
         onOpenChange={setAssistantOpen}
-        hideTrigger={isCompact}
+        hideTrigger
       />
 
       <PhotoImportDialog

@@ -675,6 +675,13 @@ body[data-card-editor-sheet] [data-floating-camera] {
   display: none;
 }
 
+/* Card editor on desktop: the floating camera sits in the bottom-left corner of the preview area, never over the settings panel */
+body[data-card-editor-desktop] [data-floating-camera] {
+  left: calc(var(--card-preview-left, 1rem) + 1rem);
+  right: auto;
+  bottom: 1rem;
+}
+
 /* Bottom sheets appear without sliding for people who ask for less motion */
 @media (prefers-reduced-motion: reduce) {
   [data-vaul-drawer],

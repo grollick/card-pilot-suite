@@ -32,6 +32,8 @@ interface Props {
   onToggleSection: (id: string) => void;
   onSectionContentSave: (id: string, content: any) => void;
   onScrollToSection?: (id: string) => void;
+  /** Start as one line showing the score. */
+  defaultCollapsed?: boolean;
 }
 
 /* ── Priority styling ── */
@@ -181,9 +183,9 @@ export function analyzeCard(sections: CardSection[], profile: any, avatarUrl: st
 /* ── Component ── */
 export default function ImproveMyCard({
   sections, profile, avatarUrl, coverUrl,
-  onToggleSection, onSectionContentSave, onScrollToSection,
+  onToggleSection, onSectionContentSave, onScrollToSection, defaultCollapsed = false,
 }: Props) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(!defaultCollapsed);
 
   const localIssues = useMemo(
     () => analyzeCard(sections, profile, avatarUrl, coverUrl),
@@ -230,24 +232,30 @@ export default function ImproveMyCard({
       {/* Header */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center gap-2 p-3 hover:bg-accent/20 transition-colors"
+        aria-expanded={expanded}
+        className="w-full flex items-center gap-2 p-3 hover:bg-accent/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <div className="h-6 w-6 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
         </div>
-        <div className="flex-1 text-left">
+        <div className="flex-1 min-w-0 text-left">
           <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold">Improve My Card</h3>
-            {highCount > 0 && (
+            <h3 className="text-xs font-semibold whitespace-nowrap">Improve my card</h3>
+            {expanded && highCount > 0 && (
               <span className="text-[9px] font-bold bg-destructive/10 text-destructive px-1.5 py-0.5 rounded-full">
                 {highCount} critical
               </span>
             )}
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className={`text-[10px] text-muted-foreground ${expanded ? "" : "hidden"}`}>
             {allSuggestions.length === 0 ? "Your card looks great!" : `${allSuggestions.length} improvement${allSuggestions.length !== 1 ? "s" : ""} found`}
           </p>
         </div>
+        {!expanded && (
+          <span className={`shrink-0 text-[11px] font-bold ${score >= 80 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive"}`}>
+            {score}/100
+          </span>
+        )}
         {expanded ? <ChevronUp className="h-3 w-3 text-muted-foreground" /> : <ChevronDown className="h-3 w-3 text-muted-foreground" />}
       </button>
 
@@ -265,13 +273,13 @@ export default function ImproveMyCard({
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] text-muted-foreground">Card Score</span>
-                  <span className={`text-[11px] font-bold ${score >= 80 ? "text-green-600" : score >= 50 ? "text-warning" : "text-destructive"}`}>
+                  <span className={`text-[11px] font-bold ${score >= 80 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive"}`}>
                     {score}/100
                   </span>
                 </div>
                 <Progress
                   value={score}
-                  className={`h-1.5 ${score >= 80 ? "[&>div]:bg-green-500" : score >= 50 ? "[&>div]:bg-warning" : "[&>div]:bg-destructive"}`}
+                  className={`h-1.5 ${score >= 80 ? "[&>div]:bg-primary" : score >= 50 ? "[&>div]:bg-warning" : "[&>div]:bg-destructive"}`}
                 />
               </div>
 
@@ -327,8 +335,8 @@ export default function ImproveMyCard({
 
               {allSuggestions.length === 0 && (
                 <div className="text-center py-3">
-                  <Check className="h-5 w-5 text-green-500 mx-auto mb-1" />
-                  <p className="text-[11px] font-medium text-green-600">Your card is optimized!</p>
+                  <Check className="h-5 w-5 text-primary mx-auto mb-1" />
+                  <p className="text-[11px] font-medium text-primary">Your card is optimized!</p>
                   <p className="text-[10px] text-muted-foreground">Great job — keep it updated.</p>
                 </div>
               )}

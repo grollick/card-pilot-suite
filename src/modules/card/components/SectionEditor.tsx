@@ -296,7 +296,7 @@ function ServicesEditor({ draft, setDraft }: { draft: SectionContent; setDraft: 
         <div key={idx} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Service {idx + 1}</span>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeItem(idx)}>
+            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label="Remove service" title="Remove service" onClick={() => removeItem(idx)}>
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
@@ -346,7 +346,7 @@ function TestimonialsEditor({ draft, setDraft }: { draft: SectionContent; setDra
         <div key={idx} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Testimonial {idx + 1}</span>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeTestimonial(idx)}>
+            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label="Remove testimonial" title="Remove testimonial" onClick={() => removeTestimonial(idx)}>
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
@@ -398,7 +398,7 @@ function GalleryEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (
         <div key={idx} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Image {idx + 1}</span>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeImage(idx)}>
+            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label="Remove image" title="Remove image" onClick={() => removeImage(idx)}>
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
@@ -454,7 +454,7 @@ function SocialEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (d
                 <option key={p} value={p}>{p}</option>
               ))}
             </select>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => removeLink(idx)}>
+            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label="Remove link" title="Remove link" onClick={() => removeLink(idx)}>
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
@@ -597,7 +597,7 @@ function QuoteCalculatorEditor({ draft, setDraft, sectionEnabled }: { draft: Sec
             <div key={i} className="space-y-2 rounded-md border border-border p-3">
               <div className="flex gap-2">
                 <Input className="h-11 flex-1" placeholder="Job name" aria-label="Job name" value={row.name} onChange={(e) => updateRow(i, { name: e.target.value })} />
-                <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Remove job" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}>
+                <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Remove job" title="Remove job" onClick={() => setRows(rows.filter((_, idx) => idx !== i))}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

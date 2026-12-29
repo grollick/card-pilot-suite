@@ -1,8 +1,11 @@
-import { Loader2, Cloud, CloudOff, ChevronLeft, Smartphone, Tablet } from "lucide-react";
+import { Loader2, Cloud, CloudOff, ChevronLeft, Sparkles, MessageCircle, Wand2, PenLine, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useNavigate } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import CardShareMenu from "./CardShareMenu";
 
 interface Props {
@@ -11,8 +14,11 @@ interface Props {
   onPublishToggle: (val: boolean) => void;
   handle?: string | null;
   name?: string | null;
-  previewDevice: "phone" | "tablet";
-  onPreviewDeviceChange: (d: "phone" | "tablet") => void;
+  /** Desktop "Improve my card" menu: the AI tools that used to float over the page. */
+  onAskAssistant: () => void;
+  onDesignAssistant: () => void;
+  onWriteCopy: () => void;
+  isWriting: boolean;
   cardSwitcher?: React.ReactNode;
   shareSheetOpen: boolean;
   onShareSheetOpenChange: (open: boolean) => void;
@@ -20,7 +26,7 @@ interface Props {
 
 export default function CardBuilderHeader({
   globalSaveState, published, onPublishToggle, handle, name,
-  previewDevice, onPreviewDeviceChange, cardSwitcher,
+  onAskAssistant, onDesignAssistant, onWriteCopy, isWriting, cardSwitcher,
   shareSheetOpen, onShareSheetOpenChange,
 }: Props) {
   const navigate = useNavigate();
@@ -96,34 +102,43 @@ export default function CardBuilderHeader({
 
         <div className="flex-1 min-w-0" />
 
-        {/* ── Device preview toggle (desktop only) ── */}
-        <div className="hidden lg:flex shrink-0 items-center gap-0.5 rounded-lg border border-border/40 bg-muted/20 p-0.5">
-          {([
-            { id: "phone" as const, icon: Smartphone, label: "Phone" },
-            { id: "tablet" as const, icon: Tablet, label: "Tablet" },
-          ]).map((d) => (
-            <Tooltip key={d.id}>
-              <TooltipTrigger asChild>
-                <button
-                  onClick={() => onPreviewDeviceChange(d.id)}
-                  aria-label={`${d.label} preview`}
-                  aria-pressed={previewDevice === d.id}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    previewDevice === d.id
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <d.icon className="h-3.5 w-3.5" />
-                  <span>{d.label}</span>
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{d.label} preview</TooltipContent>
-            </Tooltip>
-          ))}
-        </div>
-
-        <div className="hidden lg:block flex-1 min-w-0" />
+        {/* ── Improve my card (desktop; phones have it in the Sections sheet) ── */}
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="hidden lg:inline-flex h-9 shrink-0 gap-1.5 rounded-lg border-primary/30 text-primary hover:bg-primary/5 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Sparkles className="h-4 w-4" />
+              Improve my card
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuItem className="gap-2 py-2" onSelect={onAskAssistant}>
+              <MessageCircle className="h-4 w-4 text-primary" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">Ask the card assistant</span>
+                <span className="block text-xs text-muted-foreground">Get help with wording and ideas</span>
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2 py-2" onSelect={onDesignAssistant}>
+              <Wand2 className="h-4 w-4 text-primary" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">AI Design Assistant</span>
+                <span className="block text-xs text-muted-foreground">Build a whole card from a few answers</span>
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem className="gap-2 py-2" disabled={isWriting} onSelect={onWriteCopy}>
+              {isWriting ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <PenLine className="h-4 w-4 text-primary" />}
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{isWriting ? "Writing…" : "AI Write Copy"}</span>
+                <span className="block text-xs text-muted-foreground">Draft a tagline and bio</span>
+              </span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         {/* ── Right: one Share menu ── */}
         <CardShareMenu

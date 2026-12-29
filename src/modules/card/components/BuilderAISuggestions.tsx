@@ -44,7 +44,7 @@ export default function BuilderAISuggestions({ sections, cardStatus, sectionCoun
       id: "gallery",
       icon: Image,
       title: "Add work photos",
-      description: "Visual proof of your work increases trust by 40%.",
+      description: "Photos of your work help visitors trust you.",
       priority: "high",
       applicable: !hasSection("gallery"),
     },
@@ -159,8 +159,10 @@ export default function BuilderAISuggestions({ sections, cardStatus, sectionCoun
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                    className="h-5 w-5 p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity shrink-0"
                     onClick={() => setDismissed((prev) => new Set(prev).add(s.id))}
+                    aria-label={`Dismiss tip: ${s.title}`}
+                    title="Dismiss"
                   >
                     <X className="h-3 w-3 text-muted-foreground" />
                   </Button>

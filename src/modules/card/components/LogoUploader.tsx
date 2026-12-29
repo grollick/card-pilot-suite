@@ -112,7 +112,7 @@ export default function LogoUploader({
               <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
                 {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Change"}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => onLogoChange(null)}>
+              <Button variant="ghost" size="sm" aria-label="Remove logo" title="Remove logo" onClick={() => onLogoChange(null)}>
                 <X className="h-3.5 w-3.5" />
               </Button>
             </div>
@@ -225,7 +225,7 @@ export default function LogoUploader({
           {onLogoFrostedBgChange && (
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Frosted background</span>
-              <Switch checked={logoFrostedBg} onCheckedChange={onLogoFrostedBgChange} />
+              <Switch aria-label="Frosted background" checked={logoFrostedBg} onCheckedChange={onLogoFrostedBgChange} />
             </div>
           )}
           {logoFrostedBg && onLogoPaddingChange && (
@@ -246,7 +246,7 @@ export default function LogoUploader({
           {onLogoGlowChange && (
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Glow effect</span>
-              <Switch checked={logoGlow} onCheckedChange={onLogoGlowChange} />
+              <Switch aria-label="Glow effect" checked={logoGlow} onCheckedChange={onLogoGlowChange} />
             </div>
           )}
         </div>

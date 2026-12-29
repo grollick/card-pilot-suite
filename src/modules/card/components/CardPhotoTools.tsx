@@ -326,7 +326,7 @@ export default function CardPhotoTools({
             {uploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ImagePlus className="h-4 w-4 mr-2" />}
             {avatarUrl ? "Change" : "Upload"}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => cameraInputRef.current?.click()} disabled={uploading}>
+          <Button variant="outline" size="sm" aria-label="Take a profile photo" title="Take a photo" onClick={() => cameraInputRef.current?.click()} disabled={uploading}>
             <Camera className="h-4 w-4" />
           </Button>
         </div>
@@ -340,7 +340,7 @@ export default function CardPhotoTools({
               {removingBg ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Eraser className="h-4 w-4 mr-2" />}
               {removingBg ? "Removing…" : "Remove BG"}
             </Button>
-            <Button variant="outline" size="sm" onClick={handleRotate90} title="Rotate 90°">
+            <Button variant="outline" size="sm" onClick={handleRotate90} title="Rotate 90°" aria-label="Rotate photo 90 degrees">
               <RotateCw className="h-4 w-4" />
             </Button>
           </div>
@@ -592,7 +592,7 @@ export default function CardPhotoTools({
             <ImagePlus className="h-4 w-4 mr-2" />
             {coverUrl ? "Change Cover" : "Upload Cover"}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => coverCameraInputRef.current?.click()} disabled={uploading}>
+          <Button variant="outline" size="sm" aria-label="Take a cover photo" title="Take a photo" onClick={() => coverCameraInputRef.current?.click()} disabled={uploading}>
             <Camera className="h-4 w-4" />
           </Button>
         </div>
@@ -607,7 +607,7 @@ export default function CardPhotoTools({
         </Button>
         <div className="flex gap-1.5">
           <Input placeholder="Or describe your backdrop…" value={customPrompt} onChange={(e) => setCustomPrompt(e.target.value)} className="text-xs h-8" />
-          <Button variant="secondary" size="sm" className="h-8 px-3 shrink-0" onClick={() => handleGenerateBackdrop(true)} disabled={generatingBackdrop || !customPrompt.trim()}>
+          <Button variant="secondary" size="sm" className="h-8 px-3 shrink-0" aria-label="Generate backdrop from your description" title="Generate backdrop" onClick={() => handleGenerateBackdrop(true)} disabled={generatingBackdrop || !customPrompt.trim()}>
             <ImagePlus className="h-3.5 w-3.5" />
           </Button>
         </div>

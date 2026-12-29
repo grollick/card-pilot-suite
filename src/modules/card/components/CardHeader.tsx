@@ -61,6 +61,55 @@ interface CardHeaderProps {
   verificationLevel?: "basic" | "verified" | "pro_verified" | null;
   /** Whether user is available for work */
   isAvailable?: boolean;
+  /** Where the pro nudged their photo, in pixels from its normal spot. */
+  avatarOffset?: { x: number; y: number } | null;
+  /** Editor only: makes the photo draggable and focusable while repositioning. */
+  avatarHandleProps?: React.HTMLAttributes<HTMLDivElement>;
+  /** Editor only: makes the logo on the cover draggable and focusable while repositioning. */
+  logoHandleProps?: React.HTMLAttributes<HTMLDivElement>;
+}
+
+/** How far a photo may be nudged from its normal spot, so it can never leave the card. */
+export const AVATAR_OFFSET_LIMIT = { x: 120, y: 60 };
+export function clampAvatarOffset(pos: { x: number; y: number } | null | undefined) {
+  if (!pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return null;
+  const x = Math.round(Math.max(-AVATAR_OFFSET_LIMIT.x, Math.min(AVATAR_OFFSET_LIMIT.x, pos.x)));
+  const y = Math.round(Math.max(-AVATAR_OFFSET_LIMIT.y, Math.min(AVATAR_OFFSET_LIMIT.y, pos.y)));
+  return x === 0 && y === 0 ? null : { x, y };
+}
+
+/**
+ * The cover photo with its scroll parallax. It follows the cover box it sits in, so it
+ * only starts watching once that box is on the page: a card with no cover, logo or
+ * backdrop has no box at all, and watching a box that was never drawn crashed the editor.
+ */
+function ParallaxCoverImage({ target, src, offsetY, flipX, extraStyle }: {
+  target: React.RefObject<HTMLDivElement>; src: string; offsetY: number; flipX: boolean; extraStyle?: React.CSSProperties;
+}) {
+  const { scrollYProgress } = useScroll({ target, offset: ["start start", "end start"] });
+  // Parallax: image moves slower than scroll (0 → 40px shift), with a subtle scale for depth
+  const y = useTransform(scrollYProgress, [0, 1], [0, 40]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1.08, 1]);
+  return (
+    <motion.img
+      src={src}
+      alt=""
+      loading="lazy"
+      style={{
+        width: "100%",
+        height: "120%",
+        objectFit: "cover",
+        objectPosition: `center ${offsetY}%`,
+        y,
+        scale,
+        scaleX: flipX ? -1 : 1,
+        position: "absolute",
+        top: 0,
+        left: 0,
+        ...extraStyle,
+      }}
+    />
+  );
 }
 
 function renderName(name: string, bold?: boolean, uppercase?: boolean, firstNameWeight?: number | null) {
@@ -84,21 +133,12 @@ function renderName(name: string, bold?: boolean, uppercase?: boolean, firstName
  * cover | split | classic | hero
  * Cover images include a parallax scroll effect.
  */
-export default function CardHeader({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable }: CardHeaderProps) {
+export default function CardHeader({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable, avatarOffset, avatarHandleProps, logoHandleProps }: CardHeaderProps) {
   const { header, palette, radii, fonts } = theme;
   showCompany = showCompany && company?.trim().toLowerCase() !== name.trim().toLowerCase();
   const avatarBorderRadius = getAvatarRadius(header.avatarShape);
   const coverRef = useRef<HTMLDivElement>(null);
 
-  const { scrollYProgress } = useScroll({
-    target: coverRef,
-    offset: ["start start", "end start"],
-  });
-
-  // Parallax: image moves slower than scroll (0 → 40px shift)
-  const coverY = useTransform(scrollYProgress, [0, 1], [0, 40]);
-  // Subtle scale for depth
-  const coverScale = useTransform(scrollYProgress, [0, 1], [1.08, 1]);
 
   const hasMetallicName = metallicEffect?.type && metallicEffect.type !== "none" && metallicEffect.applyToName;
   const metallicGrad = hasMetallicName ? METALLIC_GRADIENTS[metallicEffect!.type as Exclude<import("@/modules/card/components/CardThemeEditor").MetallicType, "none">] : undefined;
@@ -207,7 +247,7 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
     </>
   ) : null;
 
-  const avatarEl = avatarUrl ? (
+  const avatarInner = avatarUrl ? (
     <motion.div style={{ position: "relative" as const, width: avatarSize, height: avatarSize }} animate={floatAnimation}>
       <div style={avatarContainerStyle}>
         <img
@@ -249,6 +289,24 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
     </motion.div>
   );
 
+  // The photo sits where the layout puts it, plus any nudge the pro saved.
+  const nudge = clampAvatarOffset(avatarOffset);
+  const placeAvatar = (inner: React.ReactNode) => (nudge || avatarHandleProps ? (
+    <div
+      data-card-avatar
+      {...avatarHandleProps}
+      style={{
+        width: "fit-content",
+        position: "relative",
+        transform: nudge ? `translate(${nudge.x}px, ${nudge.y}px)` : undefined,
+        ...(avatarHandleProps?.style ?? {}),
+      }}
+    >
+      {inner}
+    </div>
+  ) : inner);
+  const avatarEl = placeAvatar(avatarInner);
+
   // Logo size mapping
   const logoPx = logoSize === "small" ? 36 : logoSize === "xl" ? 80 : logoSize === "xxl" ? 100 : logoSize === "large" ? 64 : 48;
 
@@ -268,6 +326,8 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
   const isInlineLogo = logoPosition === "beside-name" || logoPosition === "beside-name-right";
   const logoEl = logoUrl && !isInlineLogo ? (
     <motion.div
+      data-card-logo
+      {...(logoHandleProps as any)}
       animate={logoGlow ? {
         boxShadow: [
           `0 0 12px ${palette.primary}40, 0 0 24px ${palette.primary}20`,
@@ -291,11 +351,17 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
         padding: logoFrostedBg && logoPadding > 0 ? logoPadding : 0,
         zIndex: 2,
         opacity: logoOpacity / 100,
+        ...(logoHandleProps?.style ?? {}),
       }}
     >
       <img src={logoUrl} alt="logo" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
     </motion.div>
   ) : null;
+
+  // A logo the pro placed by hand is measured against the whole cover, so its box fills the cover.
+  const logoBoxStyle: React.CSSProperties | null = logoCustomPosition || logoHandleProps
+    ? { position: "absolute", inset: 0, zIndex: 2, pointerEvents: "none" }
+    : null;
 
   // Inline logo element (beside the name)
   const inlineLogoEl = logoUrl && isInlineLogo ? (
@@ -336,6 +402,7 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
   const parallaxCover = (height: number, borderRadiusTop: boolean) => (
     <div
       ref={coverRef}
+      data-card-cover
       style={{
         height,
         borderRadius: borderRadiusTop ? `${radii.card} ${radii.card} 0 0` : undefined,
@@ -348,23 +415,7 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
       }}
     >
       {coverUrl && (
-        <motion.img
-          src={coverUrl}
-          alt=""
-          loading="lazy"
-          style={{
-            width: "100%",
-            height: "120%",
-            objectFit: "cover",
-            objectPosition: `center ${coverOffsetY}%`,
-            y: coverY,
-            scale: coverScale,
-            scaleX: coverFlipX ? -1 : 1,
-            position: "absolute",
-            top: 0,
-            left: 0,
-          }}
-        />
+        <ParallaxCoverImage target={coverRef} src={coverUrl} offsetY={coverOffsetY} flipX={coverFlipX} />
       )}
       {/* Gradient overlay for text readability */}
       {(coverUrl || heroBackground) && (
@@ -380,7 +431,7 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
           }}
         />
       )}
-      {logoEl && <div style={{ position: "relative", zIndex: 2 }}>{logoEl}</div>}
+      {logoEl && <div style={logoBoxStyle ?? { position: "relative", zIndex: 2 }}>{logoEl}</div>}
       {/* Verification & duty badges — bottom right of cover */}
       {(showVerified || isAvailable) && (
         <div style={{
@@ -544,6 +595,7 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
       return (
         <div
           ref={coverRef}
+          data-card-cover
           style={{
             position: "relative",
             minHeight: 340,
@@ -562,23 +614,7 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
         >
           {/* Layer 1: Background image */}
           {coverUrl && (
-            <motion.img
-              src={coverUrl}
-              alt=""
-              loading="lazy"
-              style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "120%",
-                objectFit: "cover",
-                objectPosition: `center ${coverOffsetY}%`,
-                y: coverY,
-                scale: coverScale,
-                scaleX: coverFlipX ? -1 : 1,
-                zIndex: 0,
-              }}
-            />
+            <ParallaxCoverImage target={coverRef} src={coverUrl} offsetY={coverOffsetY} flipX={coverFlipX} extraStyle={{ inset: 0, zIndex: 0 }} />
           )}
           {/* Layer 2: Gradient overlay */}
           <div
@@ -593,19 +629,19 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
             }}
           />
           {/* Logo */}
-          {logoEl && <div style={{ position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }}>{logoEl}</div>}
+          {logoEl && <div style={logoBoxStyle ? { ...logoBoxStyle, zIndex: 3 } : { position: "absolute", top: 0, left: 0, right: 0, zIndex: 3 }}>{logoEl}</div>}
           {/* Layer 3: Profile image + name (optionally in glass container) */}
           {(() => {
             const identityContent = (
               <>
                 <motion.div {...heroEntrance(0.05)}>
-                  {React.cloneElement(avatarEl as React.ReactElement, {
+                  {placeAvatar(React.cloneElement(avatarInner as React.ReactElement, {
                     style: {
-                      ...(avatarEl as React.ReactElement).props.style,
+                      ...(avatarInner as React.ReactElement).props.style,
                       width: avatarSize > 80 ? avatarSize : 96,
                       height: avatarSize > 80 ? avatarSize : 96,
                     },
-                  })}
+                  }))}
                 </motion.div>
                 <motion.div style={{ display: "flex", alignItems: inlineAlignItems, justifyContent: "center", gap: logoNameGap }} {...heroEntrance(0.15)}>
                   {logoPosition === "beside-name" && inlineLogoEl}
