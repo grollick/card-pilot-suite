@@ -1,7 +1,9 @@
 import { Eye, Smartphone, Tablet, Star, Calendar, Send, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, Play, MapPin, QrCode } from "lucide-react";
 import { getSavedCalcPreset } from "./QuoteCalculator";
 import { Button } from "@/components/ui/button";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { AnimatePresence, animate, useReducedMotion } from "framer-motion";
+import { EditGlow, FoldAway, useEditGlow } from "./editorFx";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getPatternSvg, type CardThemeOverrides, METALLIC_GRADIENTS, type MetallicType } from "./CardThemeEditor";
 import { CTA_ICON_MAP } from "./CtaEditor";
@@ -73,6 +75,8 @@ interface Props {
   hoverHints?: boolean;
   /** How much the desktop editor shrank the frame to fit, so a drag still follows the mouse. */
   scale?: number;
+  /** The editor calls this just before a new preset or template is applied, so the card fades into the new look. */
+  lookChangeRef?: React.MutableRefObject<(() => void) | null>;
 }
 
 /** Where a logo may sit on the cover, as a percentage of the cover's width and height. */
@@ -323,8 +327,47 @@ export default function CardBuilderPreview({
   logoCustomPosition, onLogoCustomPositionChange,
   previewDevice: externalDevice, hideToolbar,
   frameless = false, onHeaderTap, activeSectionId,
-  repositionMode = false, hoverHints = false, scale = 1,
+  repositionMode = false, hoverHints = false, scale = 1, lookChangeRef,
 }: Props) {
+  const calm = !!useReducedMotion();
+
+  // ── The part of the card that just changed glows once, after the pro pauses ──
+  const signatures: Record<string, string> = {
+    hero: JSON.stringify([
+      editName ?? profile?.name, editCompany ?? profile?.company, displayJobTitle, profile?.city,
+      ctaConfig, ctaIconsOnly, avatarUrl, coverUrl, logoUrl,
+      boldLastName, uppercaseName, nameLetterSpacing, nameFontWeight, firstNameFontWeight, nameItalic,
+      nameFontSize, subtitleFontSize, subtitleItalic, subtitleSpacing, showCompany, companyColor, nameLineHeight,
+    ]),
+  };
+  for (const sec of sections) if (sec.enabled) signatures[`s:${sec.id}`] = JSON.stringify(sec.content ?? null);
+  const { glow, clearGlow } = useEditGlow(signatures);
+
+  // ── A new preset or template: the old look fades out over the new one (about 250ms) ──
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!lookChangeRef) return;
+    lookChangeRef.current = () => {
+      const el = cardRef.current;
+      const host = el?.parentElement;
+      if (calm || !el || !host) return;
+      host.querySelectorAll("[data-look-ghost]").forEach((old) => old.remove());
+      const ghost = el.cloneNode(true) as HTMLElement;
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.setAttribute("data-look-ghost", "");
+      ghost.setAttribute("inert", "");
+      // The copy is a picture only: it must not be found, focused or clicked.
+      ghost.querySelectorAll("[data-card-section],[data-card-header],[id]").forEach((n) => {
+        n.removeAttribute("data-card-section"); n.removeAttribute("data-card-header"); n.removeAttribute("id");
+      });
+      Object.assign(ghost.style, { position: "absolute", top: "0", left: "0", width: "100%", zIndex: "25", pointerEvents: "none" });
+      host.appendChild(ghost);
+      const done = () => ghost.remove();
+      animate(ghost, { opacity: 0 }, { duration: 0.25, ease: "easeOut" }).then(done, done);
+    };
+    return () => { lookChangeRef.current = null; };
+  }, [lookChangeRef, calm]);
+
   const [internalDevice, setInternalDevice] = useState<"phone" | "tablet">("phone");
   const previewDevice = externalDevice ?? internalDevice;
   const setPreviewDevice = setInternalDevice;
@@ -474,7 +517,7 @@ export default function CardBuilderPreview({
         <div className={frameless ? "relative mx-auto w-full max-w-md" : `relative mx-auto transition-all duration-300 ${previewDevice === "phone" ? "w-[300px]" : "w-[500px]"}`}>
           {!frameless && previewDevice === "phone" && <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30 w-[120px] h-[26px] bg-foreground/90 rounded-b-2xl" />}
           {!frameless && previewDevice === "tablet" && <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-[8px] h-[8px] bg-foreground/40 rounded-full" />}
-          <div className={frameless ? "" : `border-[6px] border-foreground/90 bg-foreground/90 shadow-xl overflow-hidden transition-all duration-300 ${
+          <div data-device-frame className={frameless ? "" : `card-device-frame border-[6px] border-foreground/90 bg-foreground/90 overflow-hidden transition-all duration-300 ${
             previewDevice === "phone" ? "rounded-[2.5rem]" : "rounded-[1.5rem]"
           }`}>
             <div className={frameless ? "bg-background relative" : `overflow-hidden bg-background relative pb-6 transition-all duration-300 ${
@@ -483,8 +526,8 @@ export default function CardBuilderPreview({
               <div className={frameless ? "hidden" : `absolute bottom-1.5 left-1/2 -translate-x-1/2 z-30 h-[4px] rounded-full bg-foreground/30 ${
                 previewDevice === "phone" ? "w-[100px]" : "w-[140px]"
               }`} />
-              <div className={frameless ? "" : "lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}>
-                <div className="relative theme-transition" style={{
+              <div className={frameless ? "relative" : "relative lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}>
+                <div ref={cardRef} className="relative theme-transition" style={{
                   background: currentThemeOverrides.gradientBg?.enabled
                     ? `linear-gradient(${currentThemeOverrides.gradientBg.direction}, ${previewTheme.palette.background}, ${currentThemeOverrides.gradientBg.color2})`
                     : previewTheme.palette.background,
@@ -509,6 +552,7 @@ export default function CardBuilderPreview({
                   <div className={`relative ${onHeaderTap && activeSectionId === "hero" ? activeRing : onHeaderTap ? hoverRing : ""}`}>
                   {/* Inside the box, so the phone notch never covers it */}
                   {onHeaderTap && hintChip("Name, photo and buttons", activeSectionId === "hero", true)}
+                  {glow?.id === "hero" && <EditGlow key={glow.n} n={glow.n} onDone={clearGlow} className="inset-0 rounded-xl" />}
                   <CardSectionWrapper theme={previewTheme} index={0} metallicEffect={currentThemeOverrides.metallicEffect} className="overflow-hidden">
                     <div style={{ margin: `-${previewTheme.spacing.inner}px`, marginBottom: 0 }}>
                       <CardHeader
@@ -605,17 +649,21 @@ export default function CardBuilderPreview({
 
                   <div className="px-5 pb-5 relative z-[2]">
                     {/* Section Previews — themed to match public card */}
+                    {/* Switching a section on or off unfolds or folds it, instead of popping */}
+                    <AnimatePresence initial={false}>
                     {sections.filter((s) => s.enabled).map((section, idx) => (
-                      <div key={section.id}
+                      <FoldAway key={section.id} className="pt-4">
+                      <div
                         data-card-section={section.id}
                         role="button"
                         tabIndex={0}
                         aria-label={`Edit ${section.id === "quote_calculator" ? "Instant Quote" : section.label}`}
-                        className={`mt-4 scroll-mt-3 cursor-pointer group/part relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl ${activeSectionId === section.id ? activeRing : hoverRing}`}
+                        className={`scroll-mt-3 cursor-pointer group/part relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl ${activeSectionId === section.id ? activeRing : hoverRing}`}
                         onClick={() => setEditingSection(section.id)}
                         onKeyDown={tapKey(() => setEditingSection(section.id))}
                       >
                         {hintChip(section.id === "quote_calculator" ? "Instant Quote" : section.label, activeSectionId === section.id)}
+                        {glow?.id === `s:${section.id}` && <EditGlow key={glow.n} n={glow.n} onDone={clearGlow} />}
                         <ThemedSectionPreview
                           section={section}
                           theme={previewTheme}
@@ -623,7 +671,9 @@ export default function CardBuilderPreview({
                           index={idx}
                         />
                       </div>
+                      </FoldAway>
                     ))}
+                    </AnimatePresence>
 
                     {/* Scan to Save preview */}
                     {(currentThemeOverrides as any).scanToSave !== false && (() => {

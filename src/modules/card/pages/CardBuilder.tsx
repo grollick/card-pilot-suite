@@ -11,9 +11,10 @@ import { shouldOfferCardScan } from "@/lib/cardScanOffer";
 import BlockMarketplaceDialog from "@/modules/card/components/BlockMarketplaceDialog";
 import { canAccessBlock, type MarketplaceBlock } from "@/lib/blockMarketplace";
 import AIDesignAssistantDialog, { type AICardResult } from "@/modules/card/components/AIDesignAssistantDialog";
-import ImproveMyCard from "@/modules/card/components/ImproveMyCard";
+import ImproveMyCard, { analyzeCard, scoreCard } from "@/modules/card/components/ImproveMyCard";
+import { TiltFrame, ScoreRing, CardCompleteCelebration, useCardCompleteOnce } from "@/modules/card/components/editorFx";
 import { Button } from "@/components/ui/button";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -39,7 +40,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/componen
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { motion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import CtaEditor from "@/modules/card/components/CtaEditor";
 import AskForMoreRoom, { BETA_UPGRADE_MESSAGE } from "@/components/beta/AskForMoreRoom";
@@ -118,6 +119,14 @@ export default function CardBuilder() {
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const [bounds, setBounds] = useState({ top: 56, left: 0, width: 0, below: false });
   const compactScrollRef = useRef<HTMLDivElement>(null);
+  // The preview fades the old look out when a preset or template is chosen.
+  const lookChangeRef = useRef<(() => void) | null>(null);
+  // Card score, for the ring in the phone's Sections sheet and the one-time "card complete" burst.
+  const cardScore = useMemo(
+    () => scoreCard(analyzeCard(s.sections, s.profile, s.avatarUrl, s.coverUrl)),
+    [s.sections, s.profile, s.avatarUrl, s.coverUrl],
+  );
+  const completeFire = useCardCompleteOnce(cardScore, s.cardLoading || !s.card ? null : ((s.card as any).id ?? s.activeCardId));
 
   const editingKnown = !!s.editingSection && (s.editingSection === "hero" || s.sections.some((sec) => sec.id === s.editingSection));
   const sheetView: "section" | "sections" | "style" | "improve" | null = editingKnown ? "section" : panel;
@@ -406,6 +415,7 @@ export default function CardBuilder() {
   };
 
   const handleApplyTemplate = (templateId: string) => {
+    lookChangeRef.current?.();
     setSelectedTemplateId(templateId);
     const template = getTemplate(templateId);
     if (!template) return;
@@ -556,6 +566,7 @@ export default function CardBuilder() {
     onIdentityPositionChange: s.handleIdentityPositionChange,
     logoCustomPosition: s.logoCustomPosition,
     onLogoCustomPositionChange: s.handleLogoCustomPositionChange,
+    lookChangeRef,
   };
 
   // ════════════════════════════════════════════════
@@ -725,6 +736,7 @@ export default function CardBuilder() {
             activePresetId={activePresetId}
             isPro={isPro}
             onSelect={(preset: StylePreset) => {
+              lookChangeRef.current?.();
               setActivePresetId(preset.id);
               s.saveThemeField({
                 palette: { ...preset.palette },
@@ -884,15 +896,27 @@ export default function CardBuilder() {
   // ════════════════════════════════════════════════
   //  RIGHT PANEL — Content / Style
   // ════════════════════════════════════════════════
-  const tabClass = "text-[12px] gap-1.5 h-full rounded-lg font-semibold data-[state=active]:bg-background data-[state=active]:shadow-md data-[state=active]:ring-1 data-[state=active]:ring-border/10 transition-all duration-200";
+  const tabClass = "relative text-[12px] h-full rounded-lg font-semibold text-muted-foreground transition-colors duration-200 data-[state=active]:bg-transparent data-[state=active]:text-accent-foreground data-[state=active]:shadow-none data-[state=inactive]:hover:bg-transparent data-[state=inactive]:hover:text-foreground";
+  // The blue pill that slides to the open tab.
+  const tabPill = (
+    <motion.span
+      layoutId="card-editor-tab-pill"
+      aria-hidden
+      data-tab-pill
+      className="absolute inset-0 rounded-lg bg-accent shadow-sm"
+      transition={{ type: "spring", stiffness: 480, damping: 38 }}
+    />
+  );
   const rightPanel = (
     <Tabs value={rightTab} onValueChange={(v) => setRightTab(v as "content" | "style")} className="w-full">
       <TabsList className="w-full grid grid-cols-2 h-11 mb-4 bg-muted/15 rounded-xl p-1 border border-border/10 shadow-sm">
         <TabsTrigger value="content" className={tabClass}>
-          <Pencil className="h-3.5 w-3.5" /> Content
+          {rightTab === "content" && tabPill}
+          <span className="relative flex items-center gap-1.5"><Pencil className="h-3.5 w-3.5" /> Content</span>
         </TabsTrigger>
         <TabsTrigger value="style" className={tabClass}>
-          <Palette className="h-3.5 w-3.5" /> Style
+          {rightTab === "style" && tabPill}
+          <span className="relative flex items-center gap-1.5"><Palette className="h-3.5 w-3.5" /> Style</span>
         </TabsTrigger>
       </TabsList>
 
@@ -980,6 +1004,7 @@ export default function CardBuilder() {
     ? () => s.setEditingSection(null)
     : sheetView === "improve" ? () => setPanel("sections") : undefined;
   return (
+    <MotionConfig reducedMotion="user">
     <div
       ref={setRootEl}
       data-card-editor-root
@@ -1025,13 +1050,7 @@ export default function CardBuilder() {
 
           {/* Center Panel — Preview Canvas */}
           <ResizablePanel defaultSize={67 - leftPanelPct} minSize={30}>
-            <div className="h-full flex flex-col bg-gradient-to-b from-muted/10 via-muted/5 to-muted/10" style={{
-              backgroundImage: `
-                radial-gradient(circle at 50% 0%, hsl(var(--primary) / 0.02) 0%, transparent 50%),
-                radial-gradient(circle, hsl(var(--border) / 0.04) 1px, transparent 1px)
-              `,
-              backgroundSize: "100% 100%, 24px 24px",
-            }}>
+            <div data-card-stage className="card-editor-stage h-full flex flex-col">
               <div ref={setPreviewAreaEl} data-card-preview-area className="flex-1 overflow-auto">
                 <div className="flex min-h-full w-fit min-w-full flex-col items-center gap-4 px-4 pt-4 pb-20">
                   {/* Phone / Tablet switch */}
@@ -1063,6 +1082,8 @@ export default function CardBuilder() {
                     className="shrink-0"
                     style={{ zoom: frameZoom }}
                   >
+                    {/* Leans a little toward the mouse; flat while the photo or logo is being moved */}
+                    <TiltFrame disabled={repositionMode}>
                     <CardBuilderPreview
                       {...previewProps}
                       sections={previewSections}
@@ -1075,6 +1096,7 @@ export default function CardBuilder() {
                       previewDevice={previewDevice}
                       hideToolbar
                     />
+                    </TiltFrame>
                   </motion.div>
                 </div>
               </div>
@@ -1131,7 +1153,8 @@ export default function CardBuilder() {
       {/* ══════════════════════════════════════════════════ */}
       {isCompact && (
         <div className="lg:hidden flex-1 flex flex-col min-h-0">
-          <div ref={compactScrollRef} data-card-scroll className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-muted/20">
+          <div data-card-stage className="card-editor-stage flex-1 min-h-0">
+          <div ref={compactScrollRef} data-card-scroll className="h-full overflow-y-auto overflow-x-hidden overscroll-contain">
             <div className="md:py-4" style={{ paddingBottom: sheetOpen ? "50dvh" : undefined }}>
               <CardBuilderPreview
                 {...previewProps}
@@ -1142,6 +1165,7 @@ export default function CardBuilder() {
                 repositionMode={repositionMode}
               />
             </div>
+          </div>
           </div>
 
           {/* Repositioning: the sheet is out of the way; this strip brings it back */}
@@ -1185,6 +1209,38 @@ export default function CardBuilder() {
             viewKey={sheetView}
             bounds={bounds}
           >
+            {/* Sections / Style switch, with the blue pill that slides between them */}
+            {(sheetView === "sections" || sheetView === "style") && (
+              <div role="tablist" aria-label="Card settings" className="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1">
+                {([
+                  { id: "sections" as const, label: "Sections", icon: Layers },
+                  { id: "style" as const, label: "Style", icon: Palette },
+                ]).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={sheetView === t.id}
+                    onClick={() => setPanel(t.id)}
+                    className={`relative flex min-h-[44px] items-center justify-center rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      sheetView === t.id ? "text-accent-foreground" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {sheetView === t.id && (
+                      <motion.span
+                        layoutId="card-editor-sheet-pill"
+                        aria-hidden
+                        data-tab-pill
+                        className="absolute inset-0 rounded-lg bg-accent shadow-sm"
+                        transition={{ type: "spring", stiffness: 480, damping: 38 }}
+                      />
+                    )}
+                    <span className="relative flex items-center gap-2"><t.icon className="h-4 w-4" /> {t.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
             {sheetView === "sections" && (
               <div className="space-y-3">
                 <button
@@ -1197,6 +1253,7 @@ export default function CardBuilder() {
                     <span className="block text-sm font-semibold text-foreground">Improve my card</span>
                     <span className="block text-xs text-muted-foreground">Tips and AI help for your card</span>
                   </span>
+                  <ScoreRing score={cardScore} size={36} />
                   <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
                 </button>
                 <MobileSectionsList
@@ -1361,6 +1418,9 @@ export default function CardBuilder() {
         userProfession={s.professionName}
         isPro={isPro}
       />
+
+      <CardCompleteCelebration fire={completeFire} />
     </div>
+    </MotionConfig>
   );
 }

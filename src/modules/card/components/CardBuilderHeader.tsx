@@ -1,4 +1,4 @@
-import { Loader2, Cloud, CloudOff, ChevronLeft, Sparkles, MessageCircle, Wand2, PenLine, ChevronDown } from "lucide-react";
+import { Loader2, CloudOff, ChevronLeft, Sparkles, MessageCircle, Wand2, PenLine, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,8 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import CardShareMenu from "./CardShareMenu";
+import { useEffect, useState } from "react";
+import { SavedCheck } from "./editorFx";
 
 interface Props {
   globalSaveState: "idle" | "saving" | "saved" | "error";
@@ -30,6 +32,10 @@ export default function CardBuilderHeader({
   shareSheetOpen, onShareSheetOpenChange,
 }: Props) {
   const navigate = useNavigate();
+  // Each finished save redraws the check; it then stays put.
+  const [saves, setSaves] = useState(0);
+  useEffect(() => { if (globalSaveState === "saved") setSaves((n) => n + 1); }, [globalSaveState]);
+  const press = "transition-transform duration-100 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
 
   const saveLabel = globalSaveState === "saving" ? "Saving…" : globalSaveState === "saved" ? "Saved" : globalSaveState === "error" ? "Error" : "Synced";
   const liveLabel = published ? "Card is live" : "Card is off";
@@ -46,7 +52,7 @@ export default function CardBuilderHeader({
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 lg:h-8 lg:w-8 shrink-0 rounded-lg hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring"
+              className={`h-11 w-11 lg:h-8 lg:w-8 shrink-0 rounded-lg hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring ${press}`}
               onClick={() => navigate("/app")}
               aria-label="Back to Dashboard"
             >
@@ -60,7 +66,7 @@ export default function CardBuilderHeader({
 
         <h1 className="text-sm lg:text-base font-semibold whitespace-nowrap shrink-0">Card Editor</h1>
 
-        <div className="min-w-0 shrink [&>button]:max-w-full max-lg:[&>button]:h-11 lg:[&>button]:max-w-[190px]">
+        <div className="min-w-0 shrink [&>button]:transition-transform [&>button]:duration-100 [&>button]:active:scale-[0.97] motion-reduce:[&>button]:active:scale-100 [&>button]:max-w-full max-lg:[&>button]:h-11 lg:[&>button]:max-w-[190px]">
           {cardSwitcher}
         </div>
 
@@ -72,7 +78,7 @@ export default function CardBuilderHeader({
               tabIndex={0}
               className="flex shrink-0 items-center gap-1.5 rounded-full px-1 py-1 text-[11px] font-medium text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className={`h-2.5 w-2.5 rounded-full ${published ? "bg-primary" : "bg-muted-foreground/40"}`} />
+              <span data-live-dot={published ? "on" : "off"} className={`h-2.5 w-2.5 rounded-full ${published ? "bg-primary live-dot-pulse" : "bg-muted-foreground/40"}`} />
               <span className="hidden sm:inline">{published ? "Live" : "Off"}</span>
             </span>
           </TooltipTrigger>
@@ -93,7 +99,7 @@ export default function CardBuilderHeader({
             >
               {globalSaveState === "saving" && <Loader2 className="h-3 w-3 animate-spin" />}
               {globalSaveState === "error" && <CloudOff className="h-3 w-3" />}
-              {(globalSaveState === "saved" || globalSaveState === "idle") && <Cloud className="h-3 w-3" />}
+              {(globalSaveState === "saved" || globalSaveState === "idle") && <SavedCheck key={saves} draw={saves > 0} />}
               <span className="hidden lg:inline">{saveLabel}</span>
             </span>
           </TooltipTrigger>
@@ -108,7 +114,7 @@ export default function CardBuilderHeader({
             <Button
               variant="outline"
               size="sm"
-              className="hidden lg:inline-flex h-9 shrink-0 gap-1.5 rounded-lg border-primary/30 text-primary hover:bg-primary/5 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              className={`hidden lg:inline-flex h-9 shrink-0 gap-1.5 rounded-lg border-primary/30 text-primary hover:bg-primary/5 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring ${press}`}
             >
               <Sparkles className="h-4 w-4" />
               Improve my card

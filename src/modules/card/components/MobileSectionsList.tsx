@@ -9,6 +9,8 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { CardSection } from "@/hooks/useCard";
+import { useReducedMotion } from "framer-motion";
+import { SectionIconTile } from "./editorFx";
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -18,14 +20,21 @@ function Row({ section, onOpen, onToggle }: {
   onToggle: (id: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
+  const calm = useReducedMotion();
   // Match what the customer sees on the card.
   const label = section.id === "quote_calculator" ? "Instant Quote" : section.label;
 
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1, zIndex: isDragging ? 10 : undefined }}
-      className="flex min-h-[52px] items-center gap-1 rounded-xl border border-border/60 bg-card pr-1"
+      style={{
+        transform: `${CSS.Transform.toString(transform) ?? ""}${isDragging && !calm ? " scale(1.03)" : ""}` || undefined,
+        transition, zIndex: isDragging ? 10 : undefined,
+      }}
+      data-section-row={section.id}
+      className={`relative flex min-h-[52px] items-center gap-1 rounded-xl border bg-card pr-1 transition-shadow duration-150 ${
+        isDragging ? "border-primary/40 shadow-xl" : "border-border/60"
+      }`}
     >
       <button
         type="button"
@@ -37,7 +46,8 @@ function Row({ section, onOpen, onToggle }: {
       >
         <GripVertical className="h-5 w-5" />
       </button>
-      <span className={`min-w-0 flex-1 truncate text-sm font-medium ${section.enabled ? "text-foreground" : "text-muted-foreground"}`}>
+      <SectionIconTile id={section.id} enabled={section.enabled} large />
+      <span className={`ml-1 min-w-0 flex-1 truncate text-sm font-medium ${section.enabled ? "text-foreground" : "text-muted-foreground"}`}>
         {label}
       </span>
       <span className="flex h-11 w-12 shrink-0 items-center justify-center">

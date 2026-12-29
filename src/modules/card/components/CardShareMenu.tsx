@@ -69,7 +69,7 @@ export default function CardShareMenu({ handle, name, published, onPublishToggle
   const trigger = (
     <Button
       size="sm"
-      className="h-11 lg:h-8 shrink-0 gap-1.5 rounded-lg px-3.5 text-xs font-semibold shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="h-11 lg:h-8 shrink-0 gap-1.5 rounded-lg px-3.5 text-xs font-semibold shadow-sm transition-transform duration-100 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       {...(isMobile ? { onClick: () => onSheetOpenChange(true) } : {})}
     >
       <Share2 className="h-4 w-4" /> Share

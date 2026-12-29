@@ -1,8 +1,4 @@
-import {
-  Star, Image, Briefcase, MessageSquare, CalendarCheck, FileText,
-  Megaphone, Share2, Phone, MapPin, Type, Layout,
-  GripVertical, Copy, Trash2, MoreHorizontal, ChevronRight,
-} from "lucide-react";
+import { GripVertical, Copy, Trash2, MoreHorizontal, ChevronRight } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,20 +13,15 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { CardSection } from "@/hooks/useCard";
-import { motion, AnimatePresence } from "framer-motion";
-
-const SECTION_ICONS: Record<string, typeof Star> = {
-  hero: Type, about: FileText, services: Briefcase, gallery: Image,
-  projects: Layout, testimonials: Star, booking: CalendarCheck,
-  contact: Phone, lead_form: FileText, promo: Megaphone,
-  social: Share2, map: MapPin,
-};
+import { motion, AnimatePresence, LayoutGroup, MotionConfig, useReducedMotion } from "framer-motion";
+import { SectionIconTile } from "./editorFx";
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onDelete }: {
+function SortableSection({ section, selected, calm, onEdit, onToggle, onDuplicate, onDelete }: {
   section: CardSection;
   selected: boolean;
+  calm: boolean;
   onEdit: (id: string) => void;
   onToggle: (id: string) => void;
   onDuplicate?: (id: string) => void;
@@ -39,9 +30,9 @@ function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onD
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
+    // The picked-up row grows a touch, unless less motion was asked for.
+    transform: `${CSS.Transform.toString(transform) ?? ""}${isDragging && !calm ? " scale(1.03)" : ""}` || undefined,
     transition,
-    opacity: isDragging ? 0.4 : 1,
     zIndex: isDragging ? 10 : undefined,
   };
 
@@ -55,20 +46,33 @@ function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onD
         ref={setNodeRef}
         style={style}
         data-section-row={section.id}
-        className={`group flex items-center gap-0.5 min-h-[40px] pl-0.5 pr-1 min-w-0 w-full rounded-xl border transition-colors duration-150 ${
-          selected
-            ? "border-primary/40 bg-primary/[0.06]"
-            : section.enabled
-              ? "border-transparent hover:bg-accent/40"
-              : "border-transparent bg-muted/30 hover:bg-muted/50"
+        data-dragging={isDragging ? "" : undefined}
+        className={`group relative flex items-center gap-0.5 min-h-[44px] pl-0.5 pr-1 min-w-0 w-full rounded-xl transition-[transform,box-shadow,background-color] duration-150 ${
+          isDragging
+            ? "bg-background shadow-xl ring-1 ring-primary/40"
+            : selected
+              ? ""
+              : `hover:-translate-y-px hover:shadow-md motion-reduce:hover:translate-y-0 ${section.enabled ? "hover:bg-muted/70" : "bg-muted/30 hover:bg-muted/60"}`
         }`}
       >
+        {/* Blue bar and tint that slide to whichever row is selected */}
+        {selected && (
+          <motion.span
+            layoutId="section-row-selected"
+            aria-hidden
+            data-row-selected
+            className="absolute inset-0 overflow-hidden rounded-xl bg-primary/[0.08] ring-1 ring-inset ring-primary/25"
+            transition={{ type: "spring", stiffness: 520, damping: 40 }}
+          >
+            <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-primary" />
+          </motion.span>
+        )}
         <Tip label="Drag to reorder" side="top">
           <button
             type="button"
             {...attributes}
             {...listeners}
-            className={`flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing touch-none transition-colors ${focusRing}`}
+            className={`relative flex h-8 w-6 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing touch-none transition-colors ${focusRing}`}
             aria-label={`Drag to reorder ${rowLabel}`}
           >
             <GripVertical className="h-3.5 w-3.5" />
@@ -77,12 +81,13 @@ function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onD
 
         <button
           type="button"
-          className={`flex-1 min-w-0 self-stretch rounded-md px-1 text-left ${focusRing}`}
+          className={`relative flex flex-1 min-w-0 items-center gap-2 self-stretch rounded-md px-1 text-left ${focusRing}`}
           onClick={() => onEdit(section.id)}
           aria-pressed={selected}
           aria-label={`Edit ${rowLabel}`}
         >
-          <span className={`text-[13px] font-medium block truncate whitespace-nowrap ${selected ? "text-primary" : section.enabled ? "text-foreground" : "text-muted-foreground"}`}>
+          <SectionIconTile id={section.id} enabled={section.enabled} />
+          <span className={`min-w-0 text-[13px] block truncate whitespace-nowrap ${selected ? "font-semibold text-foreground" : section.enabled ? "font-medium text-foreground" : "font-medium text-muted-foreground"}`}>
             {rowLabel}
           </span>
         </button>
@@ -93,7 +98,7 @@ function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onD
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className={`h-8 w-6 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent transition-colors ${focusRing}`}
+                  className={`relative h-8 w-6 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ${focusRing}`}
                   aria-label={`More options for ${rowLabel}`}
                 >
                   <MoreHorizontal className="h-3.5 w-3.5" />
@@ -118,7 +123,7 @@ function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onD
         <Switch
           checked={section.enabled}
           onCheckedChange={() => onToggle(section.id)}
-          className="scale-[0.8] shrink-0"
+          className="relative scale-[0.8] shrink-0"
           aria-label={section.enabled ? `Hide ${rowLabel}` : `Show ${rowLabel}`}
         />
 
@@ -126,7 +131,7 @@ function SortableSection({ section, selected, onEdit, onToggle, onDuplicate, onD
           <button
             type="button"
             onClick={() => onEdit(section.id)}
-            className={`h-8 w-6 shrink-0 rounded-md flex items-center justify-center transition-colors hover:bg-accent ${selected ? "text-primary" : "text-muted-foreground hover:text-foreground"} ${focusRing}`}
+            className={`relative h-8 w-6 shrink-0 rounded-md flex items-center justify-center transition-colors hover:bg-muted ${selected ? "text-primary" : "text-muted-foreground hover:text-foreground"} ${focusRing}`}
             aria-label={`Open ${rowLabel} settings`}
           >
             <ChevronRight className="h-4 w-4" />
@@ -153,6 +158,7 @@ export default function BuilderSectionLibrary({
   sections, setSections, toggleSection, setEditingSection, saveSections,
   onDuplicate, onDelete, selectedId,
 }: Props) {
+  const calm = !!useReducedMotion();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -171,6 +177,8 @@ export default function BuilderSectionLibrary({
   };
 
   return (
+    <MotionConfig reducedMotion="user">
+    <LayoutGroup id="card-editor-sections">
     <div className="space-y-0.5">
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
@@ -182,11 +190,12 @@ export default function BuilderSectionLibrary({
                   initial={{ opacity: 0, height: 0, scale: 0.95 }}
                   animate={{ opacity: 1, height: "auto", scale: 1 }}
                   exit={{ opacity: 0, height: 0, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: calm ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <SortableSection
                     section={section}
                     selected={selectedId === section.id}
+                    calm={calm}
                     onEdit={setEditingSection}
                     onToggle={toggleSection}
                     onDuplicate={onDuplicate}
@@ -199,5 +208,7 @@ export default function BuilderSectionLibrary({
         </SortableContext>
       </DndContext>
     </div>
+    </LayoutGroup>
+    </MotionConfig>
   );
 }

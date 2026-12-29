@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { ScoreRing } from "./editorFx";
 import type { CardSection } from "@/hooks/useCard";
 
 /* ── Types ── */
@@ -42,6 +42,15 @@ const priorityConfig = {
   medium: { dot: "bg-warning", border: "border-warning/20 bg-warning/5", badge: "bg-warning/10 text-warning" },
   low: { dot: "bg-primary", border: "border-primary/20 bg-primary/5", badge: "bg-primary/10 text-primary" },
 };
+
+/** What each tip is worth. The score is 100 minus the open tips, so fixing a tip adds exactly this many points. */
+export const ISSUE_POINTS = { high: 15, medium: 8, low: 4 } as const;
+
+/** The card score, 0 to 100, from the tips still open. */
+export function scoreCard(issues: { priority: keyof typeof ISSUE_POINTS }[]): number {
+  const penalty = issues.reduce((sum, i) => sum + ISSUE_POINTS[i.priority], 0);
+  return Math.max(0, Math.min(100, 100 - penalty));
+}
 
 /* ── Client-side analysis ── */
 export function analyzeCard(sections: CardSection[], profile: any, avatarUrl: string | null, coverUrl: string | null): LocalIssue[] {
@@ -203,11 +212,7 @@ export default function ImproveMyCard({
   }, [localIssues]);
 
   // Score: 100 - (issues * weight)
-  const score = useMemo(() => {
-    const weights = { high: 15, medium: 8, low: 4 };
-    const penalty = allSuggestions.reduce((sum, s) => sum + weights[s.priority], 0);
-    return Math.max(0, Math.min(100, 100 - penalty));
-  }, [allSuggestions]);
+  const score = useMemo(() => scoreCard(allSuggestions), [allSuggestions]);
 
   const handleApply = (item: LocalIssue & { source: string }) => {
     if (item.action?.enableSection && item.action.sectionId) {
@@ -251,11 +256,7 @@ export default function ImproveMyCard({
             {allSuggestions.length === 0 ? "Your card looks great!" : `${allSuggestions.length} improvement${allSuggestions.length !== 1 ? "s" : ""} found`}
           </p>
         </div>
-        {!expanded && (
-          <span className={`shrink-0 text-[11px] font-bold ${score >= 80 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive"}`}>
-            {score}/100
-          </span>
-        )}
+        {!expanded && <ScoreRing score={score} size={30} />}
         {expanded ? <ChevronUp className="h-3 w-3 text-muted-foreground" /> : <ChevronDown className="h-3 w-3 text-muted-foreground" />}
       </button>
 
@@ -269,18 +270,15 @@ export default function ImproveMyCard({
             className="overflow-hidden"
           >
             <div className="px-3 pb-3 space-y-2.5">
-              {/* Score bar */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] text-muted-foreground">Card Score</span>
-                  <span className={`text-[11px] font-bold ${score >= 80 ? "text-primary" : score >= 50 ? "text-warning" : "text-destructive"}`}>
-                    {score}/100
-                  </span>
+              {/* Score ring */}
+              <div className="flex items-center gap-3">
+                <ScoreRing score={score} size={64} />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground">Card score</p>
+                  <p className="text-[11px] leading-snug text-muted-foreground">
+                    {score === 100 ? "Your card is complete." : "Each tip below adds points."}
+                  </p>
                 </div>
-                <Progress
-                  value={score}
-                  className={`h-1.5 ${score >= 80 ? "[&>div]:bg-primary" : score >= 50 ? "[&>div]:bg-warning" : "[&>div]:bg-destructive"}`}
-                />
               </div>
 
               {/* Loading state */}
@@ -303,7 +301,16 @@ export default function ImproveMyCard({
                           <Icon className="h-2.5 w-2.5" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-[11px] font-medium leading-tight">{item.title}</p>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-[11px] font-medium leading-tight">{item.title}</p>
+                            <span
+                              className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-bold leading-none text-accent-foreground tabular-nums"
+                              aria-label={`Adds ${ISSUE_POINTS[item.priority]} points`}
+                              data-tip-points
+                            >
+                              +{ISSUE_POINTS[item.priority]}
+                            </span>
+                          </div>
                           <p className="text-[10px] text-muted-foreground mt-0.5 leading-snug">{item.description}</p>
                           {item.action && (
                             <Button
