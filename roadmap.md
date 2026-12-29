@@ -84,5 +84,5 @@
 
 # Thunder Bay local-first video
 - [x] Draft and independently review a punchy 45-second local-first story, with the free card as the call to action.
-- [ ] Owner approves storyboard and reuse of the all-pros soundtrack before rendering.
-- [ ] Render captioned video and cover, then check and share; waits on storyboard approval.
+- [x] Owner approves storyboard and reuse of the all-pros soundtrack before rendering.
+- [ ] Render captioned video and cover, then check and share; rendering started with the approved story and soundtrack.
