@@ -9,9 +9,14 @@ interface QRShareDialogProps {
   url: string;
   name?: string;
   size?: number;
+  /** Open state, when another control (the Share menu) opens this dialog. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Hide the built-in button when another control opens the dialog. */
+  hideTrigger?: boolean;
 }
 
-export default function QRShareDialog({ url, name = "Card", size = 200 }: QRShareDialogProps) {
+export default function QRShareDialog({ url, name = "Card", size = 200, open, onOpenChange, hideTrigger }: QRShareDialogProps) {
   const [copied, setCopied] = useState(false);
   const svgRef = useRef<HTMLDivElement>(null);
 
@@ -50,13 +55,13 @@ export default function QRShareDialog({ url, name = "Card", size = 200 }: QRShar
   }, [name, url]);
 
   return (
-    <Dialog modal={false}>
-      <DialogTrigger asChild>
+    <Dialog modal={false} open={open} onOpenChange={onOpenChange}>
+      {!hideTrigger && <DialogTrigger asChild>
         <button className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-foreground shadow-sm hover:bg-accent transition-colors w-full">
           <QrCode className="h-5 w-5 text-primary" />
           <span className="text-[10px] font-medium text-muted-foreground">QR Code</span>
         </button>
-      </DialogTrigger>
+      </DialogTrigger>}
       <DialogContent className="max-w-xs">
         <DialogHeader>
           <DialogTitle className="text-center">Share {name}'s Card</DialogTitle>

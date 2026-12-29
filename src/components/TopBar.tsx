@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import {
   Search, Plus, ExternalLink, Bell, UserPlus, Calendar,
@@ -27,6 +27,8 @@ export default function TopBar() {
   const [notifOpen, setNotifOpen] = useState(false);
   const { data: profile } = useProfileCache();
   const unreadCount = useUnreadCount();
+  // The card editor's Share menu already has "Preview as visitor".
+  const { pathname } = useLocation();
 
   const initials = profile?.name
     ? profile.name.split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase()
@@ -79,7 +81,7 @@ export default function TopBar() {
         </Tip>
 
         {/* View card */}
-        {profile?.handle && (
+        {profile?.handle && pathname !== "/app/card" && (
           <Tip label="View your public card">
             <Button variant="outline" size="sm" className="gap-1.5 hidden sm:flex h-9 rounded-lg text-[13px]" asChild>
               <a href={`/${profile.handle}`} target="_blank" rel="noreferrer">

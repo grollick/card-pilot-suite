@@ -34,6 +34,10 @@ interface CardAssistantProps {
   };
   sectionTargets: SectionTarget[];
   onCopyToSection: (sectionId: string, content: string) => void;
+  /** Set these when another control (the phone editor's Sections sheet) opens the assistant. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
 }
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/card-assistant`;
@@ -53,9 +57,11 @@ const SECTION_CONTENT_FIELD: Record<string, string> = {
   booking: "bookingHeading",
 };
 
-export default function CardAssistant({ context, sectionTargets, onCopyToSection }: CardAssistantProps) {
+export default function CardAssistant({ context, sectionTargets, onCopyToSection, open: openProp, onOpenChange, hideTrigger }: CardAssistantProps) {
   const isMobile = useIsMobile();
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (val: boolean) => { setInnerOpen(val); onOpenChange?.(val); };
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -209,7 +215,7 @@ export default function CardAssistant({ context, sectionTargets, onCopyToSection
     <>
       {/* Floating trigger button */}
       <AnimatePresence>
-        {!open && (
+        {!open && !hideTrigger && (
           <motion.div
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
@@ -219,6 +225,8 @@ export default function CardAssistant({ context, sectionTargets, onCopyToSection
             <Button
               onClick={() => setOpen(true)}
               size="lg"
+              aria-label="Open card assistant"
+              title="Card assistant"
               className="h-14 w-14 rounded-full shadow-lg"
             >
               <Sparkles className="h-6 w-6" />

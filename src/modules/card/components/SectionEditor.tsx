@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Plus, Trash2, GripVertical, Wand2, Loader2 } from "lucide-react";
 import { getSavedCalcPreset, type CalcPreset } from "./QuoteCalculator";
 import { buildPresetFromRows, rowsFromPreset, validatePriceRow, isPricedRow, MAX_PRICE_ROWS, DEFAULT_PRICE_NOTE, type PriceRow } from "@/modules/card/lib/priceList";
@@ -63,6 +63,10 @@ interface SectionEditorProps {
   userName?: string;
   company?: string;
   sectionEnabled?: boolean;
+  /** Render the fields in place (inside the phone editor's bottom sheet) instead of a side panel. */
+  inline?: boolean;
+  /** Told about every unsaved edit, so the preview can show it while typing. */
+  onDraftChange?: (content: SectionContent) => void;
 }
 
 const SOCIAL_PLATFORMS = [
@@ -153,8 +157,15 @@ export default function SectionEditor({
   userName = "",
   company = "",
   sectionEnabled = false,
+  inline = false,
+  onDraftChange,
 }: SectionEditorProps) {
   const [draft, setDraft] = useState<SectionContent>(content);
+
+  useEffect(() => {
+    onDraftChange?.(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
 
   const handleOpenChange = (val: boolean) => {
     if (val) setDraft(content);
@@ -180,14 +191,8 @@ export default function SectionEditor({
     setDraft((prev) => ({ ...prev, ...generated }));
   };
 
-  return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent className="overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>Edit {sectionLabel}</SheetTitle>
-        </SheetHeader>
-
-        <div className="space-y-4 mt-4">
+  const body = (
+        <div className={inline ? "space-y-4" : "space-y-4 mt-4"}>
           {/* AI Write Assist button */}
           <AIWriteButton
             sectionId={sectionId}
@@ -213,6 +218,17 @@ export default function SectionEditor({
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           </div>
         </div>
+  );
+
+  if (inline) return body;
+
+  return (
+    <Sheet open={open} onOpenChange={handleOpenChange}>
+      <SheetContent className="overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle>Edit {sectionLabel}</SheetTitle>
+        </SheetHeader>
+        {body}
       </SheetContent>
     </Sheet>
   );

@@ -5,9 +5,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 interface NFCShareDialogProps {
   url: string;
   name?: string;
+  /** Open state, when another control (the Share menu) opens this dialog. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Hide the built-in button when another control opens the dialog. */
+  hideTrigger?: boolean;
 }
 
-export default function NFCShareDialog({ url, name = "Card" }: NFCShareDialogProps) {
+export default function NFCShareDialog({ url, name = "Card", open, onOpenChange, hideTrigger }: NFCShareDialogProps) {
   const nfcSupported = typeof window !== "undefined" && "NDEFReader" in window;
 
   const handleNFCWrite = async () => {
@@ -22,13 +27,13 @@ export default function NFCShareDialog({ url, name = "Card" }: NFCShareDialogPro
   };
 
   return (
-    <Dialog modal={false}>
-      <DialogTrigger asChild>
+    <Dialog modal={false} open={open} onOpenChange={onOpenChange}>
+      {!hideTrigger && <DialogTrigger asChild>
         <button className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-foreground shadow-sm hover:bg-accent transition-colors w-full">
           <Nfc className="h-5 w-5 text-primary" />
           <span className="text-[10px] font-medium text-muted-foreground">NFC Tap</span>
         </button>
-      </DialogTrigger>
+      </DialogTrigger>}
       <DialogContent className="max-w-xs">
         <DialogHeader>
           <DialogTitle className="text-center">NFC Business Card</DialogTitle>

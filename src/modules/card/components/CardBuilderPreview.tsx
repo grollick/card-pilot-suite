@@ -63,6 +63,15 @@ interface Props {
   /** When provided externally, hides the built-in device toggle toolbar */
   previewDevice?: "phone" | "tablet";
   hideToolbar?: boolean;
+  /** Phone editor: the card fills the width, with no device frame, toolbar or reposition switch. */
+  frameless?: boolean;
+  /** Phone editor: called when the top of the card (name, photo, buttons) is tapped. */
+  onHeaderTap?: () => void;
+  /** The section whose settings are open, outlined on the card. */
+  activeSectionId?: string | null;
+  /** Reposition mode, when the switch lives outside the preview. */
+  repositionMode?: boolean;
+  onRepositionModeChange?: (on: boolean) => void;
 }
 
 const SOCIAL_ICONS: Record<string, React.ReactNode> = {
@@ -306,6 +315,8 @@ export default function CardBuilderPreview({
   identityPosition, onIdentityPositionChange,
   logoCustomPosition, onLogoCustomPositionChange,
   previewDevice: externalDevice, hideToolbar,
+  frameless = false, onHeaderTap, activeSectionId,
+  repositionMode: externalReposition, onRepositionModeChange,
 }: Props) {
   const [internalDevice, setInternalDevice] = useState<"phone" | "tablet">("phone");
   const previewDevice = externalDevice ?? internalDevice;
@@ -318,7 +329,14 @@ export default function CardBuilderPreview({
     enabled: false, // Don't fetch — just subscribe to existing cache
   });
   const liveIsOnDuty = (dutyData as any)?.is_on_duty ?? false;
-  const [repositionMode, setRepositionMode] = useState(false);
+  const [innerReposition, setInnerReposition] = useState(false);
+  const repositionMode = externalReposition ?? innerReposition;
+  const setRepositionMode = (on: boolean) => { setInnerReposition(on); onRepositionModeChange?.(on); };
+  const activeRing = "ring-2 ring-primary ring-offset-2 ring-offset-background rounded-xl";
+  const tapKey = (run: () => void) => (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(); }
+  };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const coverRef = useRef<HTMLDivElement>(null);
@@ -396,7 +414,7 @@ export default function CardBuilderPreview({
   return (
     <>
       {/* Toolbar — hidden when parent controls device */}
-      {!hideToolbar && (
+      {!hideToolbar && !frameless && (
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/50 p-0.5">
             {(["phone", "tablet"] as const).map((d) => (
@@ -419,7 +437,7 @@ export default function CardBuilderPreview({
           )}
         </div>
       )}
-      {(onIdentityPositionChange || onLogoCustomPositionChange) && (
+      {!frameless && (onIdentityPositionChange || onLogoCustomPositionChange) && (
         <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-1.5 mt-2">
           <Switch checked={repositionMode} onCheckedChange={setRepositionMode} id="reposition-toggle" />
           <label htmlFor="reposition-toggle" className="text-xs text-muted-foreground font-medium cursor-pointer select-none flex items-center gap-1.5">
@@ -429,20 +447,20 @@ export default function CardBuilderPreview({
       )}
 
       {/* Device Frame */}
-      <div className="flex items-start justify-center py-4 transition-all duration-300">
-        <div className={`relative mx-auto transition-all duration-300 ${previewDevice === "phone" ? "w-[300px]" : "w-[500px]"}`}>
-          {previewDevice === "phone" && <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30 w-[120px] h-[26px] bg-foreground/90 rounded-b-2xl" />}
-          {previewDevice === "tablet" && <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-[8px] h-[8px] bg-foreground/40 rounded-full" />}
-          <div className={`border-[6px] border-foreground/90 bg-foreground/90 shadow-xl overflow-hidden transition-all duration-300 ${
+      <div className={frameless ? "" : "flex items-start justify-center py-4 transition-all duration-300"}>
+        <div className={frameless ? "relative mx-auto w-full max-w-md" : `relative mx-auto transition-all duration-300 ${previewDevice === "phone" ? "w-[300px]" : "w-[500px]"}`}>
+          {!frameless && previewDevice === "phone" && <div className="absolute top-0 left-1/2 -translate-x-1/2 z-30 w-[120px] h-[26px] bg-foreground/90 rounded-b-2xl" />}
+          {!frameless && previewDevice === "tablet" && <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 w-[8px] h-[8px] bg-foreground/40 rounded-full" />}
+          <div className={frameless ? "" : `border-[6px] border-foreground/90 bg-foreground/90 shadow-xl overflow-hidden transition-all duration-300 ${
             previewDevice === "phone" ? "rounded-[2.5rem]" : "rounded-[1.5rem]"
           }`}>
-            <div className={`overflow-hidden bg-background relative pb-6 transition-all duration-300 ${
+            <div className={frameless ? "bg-background relative" : `overflow-hidden bg-background relative pb-6 transition-all duration-300 ${
               previewDevice === "phone" ? "rounded-[2rem]" : "rounded-[1rem]"
             }`}>
-              <div className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 z-30 h-[4px] rounded-full bg-foreground/30 ${
+              <div className={frameless ? "hidden" : `absolute bottom-1.5 left-1/2 -translate-x-1/2 z-30 h-[4px] rounded-full bg-foreground/30 ${
                 previewDevice === "phone" ? "w-[100px]" : "w-[140px]"
               }`} />
-              <div className="lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity">
+              <div className={frameless ? "" : "lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}>
                 <div className="relative theme-transition" style={{
                   background: currentThemeOverrides.gradientBg?.enabled
                     ? `linear-gradient(${currentThemeOverrides.gradientBg.direction}, ${previewTheme.palette.background}, ${currentThemeOverrides.gradientBg.color2})`
@@ -460,7 +478,12 @@ export default function CardBuilderPreview({
                   )}
 
                   {/* Top Section — shadowed tile matching other sections */}
-                  <div className="px-5 pt-5 relative z-[2]">
+                  <div
+                    className={`px-5 pt-5 relative z-[2] ${onHeaderTap ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" : ""}`}
+                    data-card-header
+                    {...(onHeaderTap ? { role: "button", tabIndex: 0, "aria-label": "Edit name, photo and buttons", onClick: onHeaderTap, onKeyDown: tapKey(onHeaderTap) } : {})}
+                  >
+                  <div className={onHeaderTap && activeSectionId === "hero" ? activeRing : ""}>
                   <CardSectionWrapper theme={previewTheme} index={0} metallicEffect={currentThemeOverrides.metallicEffect} className="overflow-hidden">
                     <div style={{ margin: `-${previewTheme.spacing.inner}px`, marginBottom: 0 }}>
                       <CardHeader
@@ -550,13 +573,19 @@ export default function CardBuilderPreview({
                       })()}
                   </CardSectionWrapper>
                   </div>
+                  </div>
 
                   <div className="px-5 pb-5 relative z-[2]">
                     {/* Section Previews — themed to match public card */}
                     {sections.filter((s) => s.enabled).map((section, idx) => (
                       <div key={section.id}
-                        className="mt-4 cursor-pointer group relative"
+                        data-card-section={section.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Edit ${section.id === "quote_calculator" ? "Instant Quote" : section.label}`}
+                        className={`mt-4 scroll-mt-3 cursor-pointer group relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-xl ${activeSectionId === section.id ? activeRing : ""}`}
                         onClick={() => setEditingSection(section.id)}
+                        onKeyDown={tapKey(() => setEditingSection(section.id))}
                       >
                         <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
                           <div className="bg-primary/90 text-primary-foreground rounded-full p-1 shadow-md">

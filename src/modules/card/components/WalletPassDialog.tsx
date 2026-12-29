@@ -8,9 +8,14 @@ import { toast } from "sonner";
 interface WalletPassDialogProps {
   handle: string;
   name?: string;
+  /** Open state, when another control (the Share menu) opens this dialog. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Hide the built-in button when another control opens the dialog. */
+  hideTrigger?: boolean;
 }
 
-export default function WalletPassDialog({ handle, name = "Card" }: WalletPassDialogProps) {
+export default function WalletPassDialog({ handle, name = "Card", open, onOpenChange, hideTrigger }: WalletPassDialogProps) {
   const [loading, setLoading] = useState(false);
 
   const handleGeneratePass = async (platform: "apple" | "google") => {
@@ -34,13 +39,13 @@ export default function WalletPassDialog({ handle, name = "Card" }: WalletPassDi
   };
 
   return (
-    <Dialog modal={false}>
-      <DialogTrigger asChild>
+    <Dialog modal={false} open={open} onOpenChange={onOpenChange}>
+      {!hideTrigger && <DialogTrigger asChild>
         <button className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-foreground shadow-sm hover:bg-accent transition-colors w-full">
           <Wallet className="h-5 w-5 text-primary" />
           <span className="text-[10px] font-medium text-muted-foreground">Wallet</span>
         </button>
-      </DialogTrigger>
+      </DialogTrigger>}
       <DialogContent className="max-w-xs">
         <DialogHeader>
           <DialogTitle className="text-center">Add to Wallet</DialogTitle>

@@ -666,3 +666,20 @@ body,
 #root {
   pointer-events: auto !important;
 }
+
+/* Card editor on phones: keep the floating camera clear of the bottom bar, and out of the way of an open sheet */
+body[data-card-editor-bar] [data-floating-camera] {
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
+body[data-card-editor-sheet] [data-floating-camera] {
+  display: none;
+}
+
+/* Bottom sheets appear without sliding for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  [data-vaul-drawer],
+  [data-vaul-overlay] {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
