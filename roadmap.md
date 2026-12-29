@@ -85,4 +85,4 @@
 # Thunder Bay local-first video
 - [x] Draft and independently review a punchy 45-second local-first story, with the free card as the call to action.
 - [x] Owner approves storyboard and reuse of the all-pros soundtrack before rendering.
-- [ ] Render captioned video and cover, then check and share; rendering started with the approved story and soundtrack.
+- [x] Captioned 45-second video and cover finished; format, full decode and sampled visuals checked and shared. Listening and Facebook playback remain unchecked. Nothing posted or put into a paid campaign.
