@@ -80,11 +80,12 @@ import PublicCard from "@/modules/public/pages/PublicCard";
 import CardBuilderPreview from "@/modules/card/components/CardBuilderPreview";
 import { TemplateCarousel, type TemplateCardData } from "@/modules/card/components/TemplatePicker";
 
-type Opts = { sections?: any[]; themeJson?: Record<string, any>; plan?: string; profile?: Record<string, any>; hasHours?: boolean };
+type Opts = { sections?: any[]; themeJson?: Record<string, any>; plan?: string; profile?: Record<string, any>; hasHours?: boolean; /** Text settings chosen after the template was applied. */ fonts?: Record<string, any> };
 
 function cardFor(tpl: WholeCardTemplate, o: Opts = {}) {
   const base = { ...BASE_THEME_JSON, ...(o.themeJson ?? {}) };
-  return { theme_json: { ...base, ...buildTemplateLook(tpl, base, { keepColours: false }) }, sections: applyTemplateSections(tpl, o.sections ?? FILLED) };
+  const look = buildTemplateLook(tpl, base, { keepColours: false });
+  return { theme_json: { ...base, ...look, ...(o.fonts ? { fonts: { ...look.fonts, ...o.fonts } } : {}) }, sections: applyTemplateSections(tpl, o.sections ?? FILLED) };
 }
 
 function renderPublic(tpl: WholeCardTemplate, o: Opts = {}) {
@@ -1077,5 +1078,174 @@ describe("Powered by guzzl.pro", () => {
       for (const bg of bgs) expect(contrastRatio(color, bg)).toBeGreaterThanOrEqual(4.5);
     }
     expect(poweredByColor([])).toBeUndefined();
+  });
+});
+
+
+// ── Text settings: one panel, every template, the same on the public card and in the editor ──
+import CardTextPanel from "@/modules/card/components/CardTextPanel";
+import { TEXT_SCALE, cardFontsOf, clearedLegacyText, scaleSize, textScalesOf } from "@/lib/cardText";
+
+describe("text settings", () => {
+  beforeEach(() => cleanup());
+  /** The part of the card a template draws: the v2 top, or the whole card for the first set. */
+  // The same wording the parity tests use, so no editor-only prompt shows.
+  const WORDING = { themeJson: { template_text: { work_truck: { tagline: "Thunder Bay and area" }, blueprint: { license: "TEST-0001" } }, template_settings: { cinematic: { video_url: "https://example.com/clip.mp4" } } } };
+  // The first set has no single top: compare every element's own styling and the words (ids differ from one render to the next).
+  const drawn = (root: HTMLElement) => topMarkup(root) ?? [...root.querySelectorAll<HTMLElement>("[style]")].map((n) => n.getAttribute("style")).join("|") + root.textContent;
+  const nameOf = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-v2-name], [data-text-kind="name"]') ?? root.querySelector<HTMLElement>("h1")!;
+  const SETTINGS: Array<[string, Record<string, any>]> = [
+    ["heading font", { primary: "Caveat" }],
+    ["body font", { secondary: "Karla" }],
+    ["name size", { nameScale: 1.4 }],
+    ["text size", { textScale: 1.25 }],
+    ["button size", { buttonScale: 1.3 }],
+    ["weight", { nameFontWeight: 900 }],
+    ["case", { nameTransform: "uppercase" }],
+  ];
+  const ALL = Object.assign({}, ...SETTINGS.map(([, v]) => v));
+
+  it.each(named([...CARD_TEMPLATES_V2, ...WHOLE_CARD_TEMPLATES]))("%s: every text setting changes the public card and the editor preview the same way", (_n, tpl) => {
+    const base = drawn(renderPublic(tpl, WORDING));
+    cleanup();
+    for (const [label, fonts] of SETTINGS) {
+      const pub = renderPublic(tpl, { ...WORDING, fonts });
+      // "case" is the one setting a template may already have (Luxe, Tape and others are upper case as drawn).
+      if (label === "case") expect(nameOf(pub).style.textTransform, label).toBe("uppercase");
+      else expect(drawn(pub), label).not.toBe(base);
+      if (label === "weight") expect(nameOf(pub).style.fontWeight).toBe("900");
+      cleanup();
+    }
+    // Normal case really is normal, even on a template drawn in capitals.
+    expect(nameOf(renderPublic(tpl, { ...WORDING, fonts: { nameTransform: "none" } })).style.textTransform).not.toBe("uppercase");
+    cleanup();
+
+    // Everything at once: the editor preview draws exactly what the public card does.
+    const pub = renderPublic(tpl, { ...WORDING, fonts: ALL });
+    const pubTop = topMarkup(pub);
+    const pubName = nameOf(pub).getAttribute("style");
+    const pubSize = nameOf(pub).getAttribute("data-v2-size");
+    const pubButton = pub.querySelector<HTMLElement>("[data-card-action]")?.getAttribute("style");
+    cleanup();
+    const pre = renderPreview(tpl, { ...WORDING, fonts: ALL });
+    if (pubTop) expect(topMarkup(pre)).toBe(pubTop);
+    expect(nameOf(pre).getAttribute("style")).toBe(pubName);
+    expect(nameOf(pre).getAttribute("data-v2-size")).toBe(pubSize);
+    if (pubButton) expect(pre.querySelector<HTMLElement>("[data-card-action]")?.getAttribute("style")).toBe(pubButton);
+    cleanup();
+
+    // "Template default" (and Reset to template): the template's own fonts and nothing else is the template's look again.
+    expect(drawn(renderPublic(tpl, { ...WORDING, fonts: { primary: tpl.fonts.primary, secondary: tpl.fonts.secondary } }))).toBe(base);
+  });
+
+  it.each(named(CARD_TEMPLATES_V2))("%s: the name starts from the scaled size and still never breaks inside a word at the largest size", (_n, tpl) => {
+    const LONG = "Alexandria Montgomery-Fitzgerald";
+    const plain = renderPublic(tpl, { profile: { name: LONG } });
+    const before = plain.querySelector("[data-v2-name]")?.getAttribute("data-v2-size");
+    cleanup();
+    const pub = renderPublic(tpl, { profile: { name: LONG }, fonts: { nameScale: TEXT_SCALE.max } });
+    const h1 = pub.querySelector<HTMLElement>("[data-v2-name]");
+    if (!h1) { expect(tpl.id).toBe("story"); return; }
+    // The size handed to the name fitter is the template's own size times the scale: its maximum.
+    expect(h1.getAttribute("data-v2-size")).not.toBe(before);
+    expect(h1.getAttribute("data-v2-size")).toMatch(/\* 1\.4\)$|^[\d.]+px$/);
+    const boxes = [...h1.querySelectorAll<HTMLElement>("[data-v2-word]")];
+    expect(boxes.length).toBeGreaterThan(0);
+    for (const b of boxes) expect(b.style.whiteSpace).toBe("nowrap");
+    expect(h1.style.overflowWrap).toBe("normal");
+    expect(h1.style.wordBreak).toBe("normal");
+  });
+
+  it("shrinks a name that is too wide at the largest size, never below the minimum", () => {
+    const big = scaleSize(56, TEXT_SCALE.max) as number;
+    expect(big).toBeCloseTo(78.4);
+    const fitted = fittedNameSize(big, 620, 346)!;
+    expect(fitted).toBeLessThan(big);
+    expect(fitted * (620 / big)).toBeLessThanOrEqual(346);
+    expect(fittedNameSize(big, 6000, 346)).toBe(NAME_MIN_PX);
+    expect(scaleSize("clamp(26px, 8.7cqw, 34px)", 1.2)).toBe("calc(clamp(26px, 8.7cqw, 34px) * 1.2)");
+    expect(scaleSize(26, 1)).toBe(26);
+  });
+
+  it("reads older cards' text keys, and a scale replaces the pixel size it came from", () => {
+    const old = { name_font_size: 33, name_font_weight: 300, name_italic: true, uppercase_name: true, name_letter_spacing: 2, fonts: { primary: "Sora", secondary: "Inter", buttonFontSize: 21 } };
+    const fonts = cardFontsOf(old)!;
+    expect(fonts).toMatchObject({ primary: "Sora", nameFontSize: 33, nameFontWeight: 300, nameItalic: true, nameTransform: "uppercase", nameLetterSpacing: 2 });
+    // The first layouts keep the pixel size; a template that draws its own sizes turns it into a scale, inside the limits.
+    expect(textScalesOf(fonts)).toEqual({ name: 1, text: 1, button: 1 });
+    expect(textScalesOf(fonts, true)).toEqual({ name: 1.4, text: 1, button: 1.4 });
+    expect(textScalesOf({ nameFontSize: 22 }, true).name).toBe(1);
+    // Once the pro picks a size in the Text panel, the old pixel size no longer counts.
+    const next = cardFontsOf({ ...old, ...clearedLegacyText(), fonts: { ...fonts, nameScale: 0.9, nameFontSize: 33 } })!;
+    expect(next.nameFontSize).toBeUndefined();
+    expect(textScalesOf(next, true).name).toBe(0.9);
+    expect(cardFontsOf({ fonts: { nameScale: 9 } })!.nameScale).toBe(TEXT_SCALE.max);
+    expect(cardFontsOf({})).toBeUndefined();
+  });
+
+  it("a card on the first layout, with no template, follows the name, text and button sizes too", () => {
+    const sizeOf = (fonts?: Record<string, any>) => {
+      publicData = {
+        profile: PROFILE, card: { theme_json: { ...BASE_THEME_JSON, ...(fonts ? { fonts } : {}) }, sections_json: FILLED, status: "published" },
+        stylePack: null, services: [], hasAvailability: true, availability: HOURS, recentViewCount: 0, isDemo: false,
+      };
+      const root = render(
+        <HelmetProvider><QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/test-pro"]}>
+          <Routes><Route path="/:handle" element={<PublicCard />} /></Routes>
+        </MemoryRouter></QueryClientProvider></HelmetProvider>,
+      ).container;
+      const out = { name: parseFloat(root.querySelector<HTMLElement>("h1")!.style.fontSize), html: root.innerHTML };
+      cleanup();
+      return out;
+    };
+    const base = sizeOf();
+    expect(sizeOf({ nameScale: 1.4 }).name).toBeCloseTo(base.name * 1.4, 1);
+    expect(sizeOf({ nameScale: 0.8 }).name).toBeCloseTo(base.name * 0.8, 1);
+    expect(sizeOf({ textScale: 1.2 }).html).not.toBe(base.html);
+    expect(sizeOf({ buttonScale: 1.2 }).html).not.toBe(base.html);
+  });
+
+  describe("the Text panel", () => {
+    const DEFAULTS = { primary: "Fraunces", secondary: "Inter" };
+    const open = (fonts: Record<string, any> = DEFAULTS) => {
+      const onChange = vi.fn();
+      const root = render(<CardTextPanel fonts={fonts} defaults={DEFAULTS} onChange={onChange} />).container;
+      return { root, onChange, last: () => onChange.mock.calls[onChange.mock.calls.length - 1][0] };
+    };
+
+    it("saves sizes as scales, the name's style and a pairing, all in the one fonts object", () => {
+      const { root, last } = open();
+      fireEvent.click(root.querySelector('[data-text-size="name-XL"]')!);
+      expect(last()).toEqual({ ...DEFAULTS, nameScale: 1.4 });
+      fireEvent.click(root.querySelector('[data-text-size="text-S"]')!);
+      expect(last()).toEqual({ ...DEFAULTS, textScale: 0.85 });
+      fireEvent.click(root.querySelector('[data-text-size="button-L"]')!);
+      expect(last()).toEqual({ ...DEFAULTS, buttonScale: 1.2 });
+      fireEvent.click(root.querySelector('[data-text-case="uppercase"]')!);
+      expect(last()).toEqual({ ...DEFAULTS, nameTransform: "uppercase" });
+      fireEvent.click(root.querySelector("[data-text-italic]")!);
+      expect(last()).toEqual({ ...DEFAULTS, nameItalic: true });
+      fireEvent.click(root.querySelector('[data-text-pair="playfair"]')!);
+      expect(last()).toEqual({ primary: "Playfair Display", secondary: "Lato" });
+      expect(root.querySelectorAll("[data-text-pair]").length).toBe(12);
+    });
+
+    it("shows the template's own fonts as Template default, and Reset to template clears only text settings", () => {
+      const fresh = open();
+      expect(fresh.root.querySelector('[data-text-font="heading"]')!.textContent).toContain("Template default (Fraunces)");
+      expect(fresh.root.querySelector('[data-text-font="body"]')!.textContent).toContain("Template default (Inter)");
+      expect(fresh.root.querySelector<HTMLButtonElement>("[data-text-reset]")!.disabled).toBe(true);
+      cleanup();
+
+      const { root, last } = open({ primary: "Caveat", secondary: "Karla", nameFont: "Oswald", nameScale: 1.3, buttonScale: 0.9, nameFontWeight: 900, nameTransform: "uppercase", nameItalic: true, buttonFont: "Rubik", nameFontSize: 40 });
+      expect(root.querySelector('[data-text-font="heading"]')!.textContent).toContain("Oswald");
+      expect(root.querySelector('[data-text-size-value="name"]')!.textContent).toBe("130%");
+      // M (100%) removes the scale rather than saving a 1.
+      fireEvent.click(root.querySelector('[data-text-size="name-M"]')!);
+      expect(last().nameScale).toBeUndefined();
+      expect(last().nameFontSize).toBeUndefined();
+      fireEvent.click(root.querySelector("[data-text-reset]")!);
+      expect(last()).toEqual(DEFAULTS);
+    });
   });
 });

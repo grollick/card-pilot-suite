@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Zap } from "lucide-react";
 import { legibleOn, mixHex, readableOn, isDarkHex } from "@/lib/cardTokens";
 import { MotionCanvas } from "./CardMotionCanvas";
-import { nameWords } from "./CardTemplateV2Parts";
+import { nameWords, withCardText } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 import type { CardTemplateV2Props } from "./CardTemplateV2";
 
@@ -82,7 +82,7 @@ const filled = (items: string[], atLeast = 6) => {
 };
 
 /** A strip that scrolls sideways for ever: the same run twice, moved by half its width. */
-function Marquee({ items, sep, sepColor, gap, back, style }: { items: string[]; sep: string; sepColor?: string; gap: number; back?: boolean; style?: Style }) {
+function MarqueeRaw({ items, sep, sepColor, gap, back, style }: { items: string[]; sep: string; sepColor?: string; gap: number; back?: boolean; style?: Style }) {
   const run = filled(items);
   const half = (hidden: boolean) => run.map((x, i) => (
     <React.Fragment key={`${hidden ? "b" : "a"}${i}`}>
@@ -98,7 +98,7 @@ function Marquee({ items, sep, sepColor, gap, back, style }: { items: string[]; 
 }
 
 /** Radar: the visitor's postal code or ZIP, handed to the quote request. */
-function CoveredPill({ onAsk, c, font }: { onAsk?: (code: string) => void; c: { field: string; line: string; ink: string; brand: string; onBrand: string }; font: string }) {
+function CoveredPillRaw({ onAsk, c, font }: { onAsk?: (code: string) => void; c: { field: string; line: string; ink: string; brand: string; onBrand: string }; font: string }) {
   const [code, setCode] = useState("");
   return (
     <form data-v2-covered-form onSubmit={(e) => { e.preventDefault(); if (onAsk && code.trim()) onAsk(code.trim()); }}
@@ -114,6 +114,9 @@ function CoveredPill({ onAsk, c, font }: { onAsk?: (code: string) => void; c: { 
     </form>
   );
 }
+
+const Marquee = withCardText(MarqueeRaw);
+const CoveredPill = withCardText(CoveredPillRaw);
 
 export function drawMotionTemplate(k: MotionKit): React.ReactElement {
   const { p, id, top, h1, para, btn, avatar, hint, part, photos, txt, on, callLabel, dot, rgba, c, F1, F2, name, company, profession, city, aboutText, services, gallery, acts, callAct, quoteAct } = k;
@@ -329,7 +332,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
               <div style={{ display: "grid", gridTemplateColumns: `repeat(${others.length > 1 ? 2 : 1}, minmax(0, 1fr))`, gap: 10 }}>
                 {others.map((a, i) => btn(a, i % 2 === 0
                   ? { height: 52, borderRadius: 999, background: surface, color: ink, fontFamily: F1, fontSize: 17, fontWeight: 600, padding: "0 8px" }
-                  : { height: 52, borderRadius: 999, background: mixHex(acc, surface, 0.8), color: accInk, fontFamily: F1, fontSize: 17, fontWeight: 600, padding: "0 8px" }, a.label))}
+                  : { height: 52, borderRadius: 999, background: mixHex(acc, surface, 0.8), color: legibleOn(accInk, mixHex(acc, surface, 0.8)), fontFamily: F1, fontSize: 17, fontWeight: 600, padding: "0 8px" }, a.label))}
               </div>
             )}
           </div>

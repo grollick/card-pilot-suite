@@ -5,6 +5,7 @@ import {
   getSectionStyles,
   isV2HeaderLayout,
 } from "@/lib/cardTokens";
+import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import type { MetallicEffect } from "@/modules/card/components/CardThemeEditor";
 import { METALLIC_GRADIENTS } from "@/modules/card/components/CardThemeEditor";
 
@@ -24,6 +25,8 @@ interface CardSectionWrapperProps {
  */
 export default function CardSectionWrapper({ theme, children, className = "", index = 0, metallicEffect }: CardSectionWrapperProps) {
   const hasMetallic = metallicEffect?.type && metallicEffect.type !== "none" && metallicEffect.applyToSections;
+  // The pro's text sizes apply to everything a section shows.
+  children = scaleTextTree(children, cardTextOf(theme.fonts, isV2HeaderLayout(theme.header.layout)));
 
   const sectionStyle: React.CSSProperties = {
     borderRadius: theme.radii.card,
@@ -142,3 +145,5 @@ function cardStyleMap(theme: ResolvedCardTheme): React.CSSProperties {
       return { background: palette.background };
   }
 }
+// Nested sections apply the text settings themselves, once.
+(CardSectionWrapper as any).textOwn = true;

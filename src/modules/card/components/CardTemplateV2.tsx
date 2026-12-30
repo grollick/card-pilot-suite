@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { type ResolvedCardTheme, contrastRatio, isDarkHex, legibleOn, mixHex, readableOn } from "@/lib/cardTokens";
 import { QRCodeSVG } from "qrcode.react";
+import { CardTextProvider, cardTextOf, nameStyleOf, scaleSize, scaleTextTree } from "@/lib/cardText";
 import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, type BrandShapeId } from "@/lib/cardTemplates";
 import GalleryLightbox from "./GalleryLightbox";
 import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
@@ -134,6 +135,13 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const deep = mixHex(brand, "#050B1A", 0.72);
   const F1 = stack(fonts.nameFont || fonts.primary, id === "ledger" || id === "luxe" ? "serif" : id === "magazine" ? "display" : "sans");
   const F2 = stack(fonts.secondary, id === "blueprint" ? "mono" : "sans");
+  // The pro's text settings: size scales, the name's own style, and fonts for single parts.
+  // A template says which of its strings are section headings and taglines as it draws them.
+  const cardText = cardTextOf(fonts, true);
+  cardText.headings = new Set<string>();
+  cardText.taglines = new Set<string>();
+  cardText.mark = true;
+  const nameStyle = nameStyleOf(fonts);
 
   // ── The pro's own content ──
   const sec = (sid: string) => p.sections.find((s) => s.id === sid);
@@ -148,10 +156,21 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const company = p.company && p.company.trim() && p.company.trim().toLowerCase() !== name.trim().toLowerCase() ? p.company.trim() : "";
   const profession = (p.profession ?? "").trim();
   const words = name.trim().split(/\s+/);
-  const dot = (...parts: Array<string | null | undefined>) => parts.filter(Boolean).join(" · ");
+  const dot = (...parts: Array<string | null | undefined>) => {
+    const line = parts.filter(Boolean).join(" · ");
+    if (profession && parts.includes(profession)) cardText.taglines!.add(line);
+    return line;
+  };
+  if (profession) cardText.taglines.add(profession);
 
   /** The pro's wording for a template field, else where the field says its starting text comes from. */
   const txt = (key: string): string => {
+    const out = txtOf(key);
+    if (out && /Heading$/.test(key)) cardText.headings!.add(out);
+    if (out && key === "tagline") cardText.taglines!.add(out);
+    return out;
+  };
+  const txtOf = (key: string): string => {
     const own = (p.text?.[key] ?? "").trim();
     if (own) return own;
     return templateStartingText(tpl?.textFields?.find((x) => x.key === key), { about: aboutText, city, name, services: services.map((x) => x.name ?? ""), company, profession });
@@ -168,9 +187,12 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     const I = ICONS[aid];
     return I ? <I size={size} color={color} strokeWidth={strokeWidth} aria-hidden /> : null;
   };
+  // With bigger button text a fixed-height button grows instead of cutting a two-line label.
+  const grow = (style: React.CSSProperties): React.CSSProperties =>
+    cardText.scales.button > 1 && typeof style.height === "number" && typeof style.width !== "number" ? { height: "auto", minHeight: Math.max(44, style.height) } : {};
   const btn = (a: CardAction, style: React.CSSProperties, children: React.ReactNode, label?: string) => (
     <button key={a.id} type="button" data-card-action={a.id} aria-label={label} title={label} onClick={p.onAction ? () => p.onAction!(a.id) : undefined}
-      style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, cursor: "pointer", border: "none", background: "transparent", padding: 0, margin: 0, color: "inherit", fontFamily: "inherit", fontSize: 15, fontWeight: 700, lineHeight: 1.15, textAlign: "center", boxSizing: "border-box", ...style }}>
+      style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, cursor: "pointer", border: "none", background: "transparent", padding: 0, margin: 0, color: "inherit", fontFamily: "inherit", fontSize: 15, fontWeight: 700, lineHeight: 1.15, textAlign: "center", boxSizing: "border-box", ...style, ...grow(style) }}>
       {children}
     </button>
   );
@@ -238,18 +260,18 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const slotParts = (slot: string): [string, string] => { const i = slot.lastIndexOf(", "); return i === -1 ? ["", slot] : [slot.slice(0, i), slot.slice(i + 2)]; };
   const top = (style: React.CSSProperties, children: React.ReactNode) => (
     <div ref={motion ? gate : undefined} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
-      {children}
+      <CardTextProvider value={cardText}>{scaleTextTree(children, cardText)}</CardTextProvider>
     </div>
   );
   // The colour is always set here: the app's own heading colour must not leak onto a card.
   // A word of the name never breaks in the middle: the name shrinks until its longest word fits (FitName).
   const h1 = (style: React.CSSProperties, children: React.ReactNode, label?: string) => (
-    <FitName label={label} watch={typeof children === "string" ? children : name} style={{ ...reset, fontFamily: F1, overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", color: dark ? "#FFFFFF" : strong, ...style }}>
+    <FitName label={label} watch={typeof children === "string" ? children : name} style={{ ...reset, fontFamily: F1, overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", color: dark ? "#FFFFFF" : strong, ...style, ...nameStyle, fontSize: scaleSize(style.fontSize as number | string | undefined, cardText.scales.name) }}>
       {typeof children === "string" ? nameWords(children) : children}
     </FitName>
   );
   const para = (style: React.CSSProperties, children: React.ReactNode) => <p style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
-  const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label);
+  const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => (cardText.headings!.add(label), para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label));
 
   if (motion) {
     return drawMotionTemplate({
@@ -1154,7 +1176,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
         </div>
       ) : null;
       return top({ color: "#FFFFFF" }, (
-        <StoryDeck slides={slides} label={name} bar={bar} auto={!p.editor && !p.still} headingFont={F1}
+        <StoryDeck slides={slides} label={name} bar={bar} auto={!p.editor && !p.still} headingFont={F1} titleStyle={nameStyle}
           fallbackBg={`linear-gradient(160deg, ${mixHex(brand, "#05080F", 0.55)}, #05080F)`}
           avatar={avatar(34, { border: "2px solid #FFFFFF" })} />
       ));
@@ -1248,7 +1270,9 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     default: {
       const sign = txt("sign") || (p.isOnDuty ? "On duty" : "");
       const blue = brand, orange = acc;
-      const signFont = stack(tpl?.extraFont ?? fonts.primary, "display");
+      // The template's sign font, unless the pro picked a heading font of their own.
+      const ownHeading = fonts.nameFont || (fonts.primary !== tpl?.fonts.primary ? fonts.primary : "");
+      const signFont = stack(ownHeading || tpl?.extraFont || fonts.primary, "display");
       return top({ color: mixHex(blue, "#FFFFFF", 0.7), overflow: "hidden", paddingTop: 22 }, <>
         <div aria-hidden style={{ position: "absolute", left: "50%", top: 120, width: 420, height: 420, marginLeft: -210, borderRadius: "50%", background: rgba(blue, 0.12), filter: "blur(60px)", pointerEvents: "none" }} />
         {sign

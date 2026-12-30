@@ -1,3 +1,4 @@
+import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ShieldCheck, BadgeCheck } from "lucide-react";
@@ -135,7 +136,7 @@ function renderName(name: string, bold?: boolean, uppercase?: boolean, firstName
  * cover | split | classic | hero
  * Cover images include a parallax scroll effect.
  */
-export default function CardHeader({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable, avatarOffset, avatarHandleProps, logoHandleProps, still = false }: CardHeaderProps) {
+function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable, avatarOffset, avatarHandleProps, logoHandleProps, still = false }: CardHeaderProps) {
   const { header, palette, radii, fonts } = theme;
   showCompany = showCompany && company?.trim().toLowerCase() !== name.trim().toLowerCase();
   const avatarBorderRadius = getAvatarRadius(header.avatarShape);
@@ -739,3 +740,9 @@ export default function CardHeader({ theme, name, boldLastName, uppercaseName, n
       );
   }
 }
+
+/** Draws the header with the pro's text sizes applied (a scale replaces an old pixel size, so nothing is scaled twice). */
+export default function CardHeader(props: Parameters<typeof CardHeaderRaw>[0]) {
+  return scaleTextTree(CardHeaderRaw(props), cardTextOf(props.theme.fonts)) as React.ReactElement;
+}
+CardHeader.textOwn = true;

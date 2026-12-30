@@ -1,3 +1,4 @@
+import { cardFontsOf } from "@/lib/cardText";
 /**
  * Maps style pack themeTokens JSON to concrete CSS values / class names
  * used by card rendering components.
@@ -304,6 +305,11 @@ export interface ResolvedFonts {
   bodyLineHeight?: number;
   nameTransform?: string;
   sectionHeadingTransform?: string;
+  /** Size scales (0.8 to 1.4): every layout keeps its own proportions and grows or shrinks. */
+  nameScale?: number;
+  textScale?: number;
+  buttonScale?: number;
+  nameItalic?: boolean;
 }
 
 export function getFonts(tokens: Record<string, any>, fontOverrides?: Record<string, any>): ResolvedFonts {
@@ -330,6 +336,10 @@ export function getFonts(tokens: Record<string, any>, fontOverrides?: Record<str
       bodyLineHeight: fontOverrides.bodyLineHeight,
       nameTransform: fontOverrides.nameTransform,
       sectionHeadingTransform: fontOverrides.sectionHeadingTransform,
+      nameScale: fontOverrides.nameScale,
+      textScale: fontOverrides.textScale,
+      buttonScale: fontOverrides.buttonScale,
+      nameItalic: fontOverrides.nameItalic,
     } : {}),
   };
 }
@@ -345,7 +355,8 @@ export function getGoogleFontsUrl(tokens: Record<string, any>, fonts?: Record<st
   if (baseFonts.secondary !== "Inter") needed.add(baseFonts.secondary);
   // Include per-element font overrides
   if (fonts) {
-    const overrideKeys = ["nameFont", "taglineFont", "sectionHeadingFont", "buttonFont"];
+    // extraFont: a template's one-off display font (Neon's sign).
+    const overrideKeys = ["nameFont", "taglineFont", "sectionHeadingFont", "buttonFont", "extraFont"];
     for (const key of overrideKeys) {
       const val = fonts[key];
       if (val && val !== "Inter") needed.add(val);
@@ -397,7 +408,8 @@ export function resolveThemeFromJson(
   const j = themeJson ?? {};
   const palette = j.palette ? { ...basePalette, ...j.palette } : basePalette;
   let merged: Record<string, any> = { ...(packTokens ?? {}) };
-  if (j.fonts) merged = { ...merged, fontPrimary: j.fonts.primary, fontSecondary: j.fonts.secondary };
+  const fonts = cardFontsOf(j);
+  if (fonts) merged = { ...merged, fontPrimary: fonts.primary ?? merged.fontPrimary, fontSecondary: fonts.secondary ?? merged.fontSecondary };
   const t = j.tokens;
   if (t) {
     if (t.button) merged = { ...merged, button: { ...(merged.button ?? {}), ...t.button } };
@@ -407,5 +419,5 @@ export function resolveThemeFromJson(
     if (t.shadow) merged = { ...merged, shadow: { ...(merged.shadow ?? {}), ...t.shadow } };
     if (t.radius) merged = { ...merged, radius: { ...(merged.radius ?? {}), ...t.radius } };
   }
-  return resolveCardTheme(merged, palette, j.fonts);
+  return resolveCardTheme(merged, palette, fonts);
 }

@@ -1,3 +1,4 @@
+import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React from "react";
 import { Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock } from "lucide-react";
 import {
@@ -44,7 +45,7 @@ interface CardActionsProps {
   layout?: ButtonLayout;
 }
 
-export function CardActions({ theme, actions, iconsOnly, onAction, onColor, layout: forced }: CardActionsProps) {
+function CardActionsRaw({ theme, actions, iconsOnly, onAction, onColor, layout: forced }: CardActionsProps) {
   if (!actions.length) return null;
   const { palette, fonts, radii } = theme;
   const wanted = forced ?? theme.button.layout ?? "row";
@@ -133,7 +134,7 @@ export function CardActions({ theme, actions, iconsOnly, onAction, onColor, layo
 
 // ─── Section heading ──────────────────────────────────────
 
-export function CardSectionHeading({ theme, label, icon }: { theme: ResolvedCardTheme; label: string; icon?: React.ReactNode }) {
+function CardSectionHeadingRaw({ theme, label, icon }: { theme: ResolvedCardTheme; label: string; icon?: React.ReactNode }) {
   const { palette, fonts } = theme;
   const variant = theme.section.headingStyle ?? "caps";
   const ink = readableText(palette.secondary, palette.background);
@@ -198,7 +199,7 @@ export interface CardTemplateHeroProps {
   editor?: boolean;
 }
 
-export default function CardTemplateHero(p: CardTemplateHeroProps) {
+function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
   const { theme, name, profession, city, avatarUrl, coverUrl, logoUrl } = p;
   const { palette, fonts, radii, header } = theme;
   const layout = header.layout;
@@ -214,6 +215,7 @@ export default function CardTemplateHero(p: CardTemplateHeroProps) {
     fontWeight: Math.max(minWeight, p.nameFontWeight ?? 700),
     fontStyle: p.nameItalic ? "italic" : undefined,
     letterSpacing: p.nameLetterSpacing ? `${p.nameLetterSpacing}px` : undefined,
+    textTransform: (fonts.nameTransform || undefined) as any,
     // Longhand margins only: mixing "margin" with "marginTop" loses values when a layout changes.
     lineHeight: 1.12, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0, color, overflowWrap: "anywhere",
   });
@@ -483,3 +485,19 @@ export function templateServiceNames(sections: Array<{ id: string; content?: any
   const items = sections.find((s) => s.id === "services")?.content?.items as { name?: string }[] | undefined;
   return (items ?? []).map((i) => (i?.name ?? "").trim()).filter(Boolean);
 }
+
+/** Draws the header with the pro's text sizes applied (a scale replaces an old pixel size, so nothing is scaled twice). */
+export default function CardTemplateHero(props: Parameters<typeof CardTemplateHeroRaw>[0]) {
+  return scaleTextTree(CardTemplateHeroRaw(props), cardTextOf(props.theme.fonts)) as React.ReactElement;
+}
+CardTemplateHero.textOwn = true;
+
+export function CardActions(props: Parameters<typeof CardActionsRaw>[0]) {
+  return scaleTextTree(CardActionsRaw(props), cardTextOf(props.theme.fonts)) as React.ReactElement | null;
+}
+CardActions.textOwn = true;
+
+export function CardSectionHeading(props: Parameters<typeof CardSectionHeadingRaw>[0]) {
+  return scaleTextTree(CardSectionHeadingRaw(props), cardTextOf(props.theme.fonts)) as React.ReactElement | null;
+}
+CardSectionHeading.textOwn = true;

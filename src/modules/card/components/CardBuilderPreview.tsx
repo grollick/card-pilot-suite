@@ -73,6 +73,8 @@ interface Props {
   frameless?: boolean;
   /** Phone editor: called when the top of the card (name, photo, buttons) is tapped. */
   onHeaderTap?: () => void;
+  /** Tapping the name or a section heading opens the Text settings at that part. */
+  onEditText?: (part: "name" | "heading") => void;
   /** The section whose settings are open, outlined on the card. */
   activeSectionId?: string | null;
   /** Reposition mode, when the switch lives outside the preview. */
@@ -112,7 +114,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
   // A card that chose a template writes its headings the template's way, as the public card does.
   const heading = (label: string, gap: number) => theme.section.headingStyle
     ? <CardSectionHeading theme={theme} label={label} />
-    : <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>{label}</p>;
+    : <p data-v2-heading style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>{label}</p>;
   // Editor only: an empty section shows what to add. The public card leaves an empty section out.
   const addHint = (label: string) => (
     <div data-editor-hint style={{
@@ -346,14 +348,14 @@ export default function CardBuilderPreview({
   identityPosition, onIdentityPositionChange,
   logoCustomPosition, onLogoCustomPositionChange,
   previewDevice: externalDevice, hideToolbar,
-  frameless = false, onHeaderTap, activeSectionId,
+  frameless = false, onHeaderTap, onEditText, activeSectionId,
   repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText, templateSettings,
 }: Props) {
   const calm = !!useReducedMotion();
 
   // Load the card's fonts, the same way the public card does, so both show the same type.
   const v2 = templateForLayout(previewTheme.header.layout);
-  const fontsUrl = getGoogleFontsUrl({ fontPrimary: previewTheme.fonts.primary, fontSecondary: previewTheme.fonts.secondary }, { ...(previewTheme.fonts as any), nameFont: previewTheme.fonts.nameFont ?? v2?.extraFont });
+  const fontsUrl = getGoogleFontsUrl({ fontPrimary: previewTheme.fonts.primary, fontSecondary: previewTheme.fonts.secondary }, { ...(previewTheme.fonts as any), extraFont: v2?.extraFont });
   useEffect(() => {
     if (!fontsUrl || document.querySelector(`link[href="${fontsUrl}"]`)) return;
     const link = document.createElement("link");
@@ -558,7 +560,15 @@ export default function CardBuilderPreview({
                 previewDevice === "phone" ? "w-[100px]" : "w-[140px]"
               }`} />
               <div className={frameless ? "relative" : "relative lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}>
-                <div ref={cardRef} className="relative theme-transition" style={{
+                <div ref={cardRef} className="relative theme-transition"
+                  onClickCapture={onEditText && !repositionMode ? (e) => {
+                    // The name and the headings open the Text settings, ahead of the part they sit in.
+                    const hit = (e.target as HTMLElement).closest?.("h1, [data-v2-name], [data-card-heading], [data-v2-heading]");
+                    if (!hit || (e.target as HTMLElement).closest("button, a, input, [data-editor-hint]")) return;
+                    e.preventDefault(); e.stopPropagation();
+                    onEditText(hit.matches("h1, [data-v2-name]") ? "name" : "heading");
+                  } : undefined}
+                  style={{
                   background: currentThemeOverrides.gradientBg?.enabled
                     ? `linear-gradient(${currentThemeOverrides.gradientBg.direction}, ${previewTheme.palette.background}, ${currentThemeOverrides.gradientBg.color2})`
                     : previewTheme.palette.background,
@@ -627,11 +637,11 @@ export default function CardBuilderPreview({
                       coverOffsetY={coverOffsetY}
                       coverFlipX={coverFlipX}
                       logoUrl={logoUrl}
-                      uppercaseName={uppercaseName}
-                      nameItalic={nameItalic}
-                      nameFontSize={nameFontSize}
-                      nameFontWeight={nameFontWeight}
-                      nameLetterSpacing={nameLetterSpacing}
+                      uppercaseName={previewTheme.fonts.nameTransform === "uppercase"}
+                      nameItalic={previewTheme.fonts.nameItalic === true}
+                      nameFontSize={previewTheme.fonts.nameFontSize ?? null}
+                      nameFontWeight={previewTheme.fonts.nameFontWeight ?? 700}
+                      nameLetterSpacing={previewTheme.fonts.nameLetterSpacing ?? 0}
                       isAvailable={liveIsOnDuty}
                       actions={ctaConfig.filter((c) => c.enabled && (c.id !== "book" || bookingOn))}
                       iconsOnly={ctaIconsOnly}
@@ -648,12 +658,12 @@ export default function CardBuilderPreview({
                         theme={previewTheme}
                         name={(editName ?? profile?.name) || "Your Name"}
                         boldLastName={boldLastName}
-                        uppercaseName={uppercaseName}
-                        nameLetterSpacing={nameLetterSpacing}
-                        nameFontWeight={nameFontWeight}
+                        uppercaseName={previewTheme.fonts.nameTransform === "uppercase"}
+                        nameLetterSpacing={previewTheme.fonts.nameLetterSpacing ?? 0}
+                        nameFontWeight={previewTheme.fonts.nameFontWeight ?? 700}
                         firstNameFontWeight={firstNameFontWeight}
-                        nameItalic={nameItalic}
-                        nameFontSize={nameFontSize}
+                        nameItalic={previewTheme.fonts.nameItalic === true}
+                        nameFontSize={previewTheme.fonts.nameFontSize ?? null}
                         nameLineHeight={nameLineHeight}
                         nameTextStroke={nameTextStroke}
                         nameTextStrokeWidth={nameTextStrokeWidth}

@@ -1,3 +1,4 @@
+import { scaleSize, textScalesOf } from "@/lib/cardText";
 import React from "react";
 import { motion } from "framer-motion";
 import { type ResolvedCardTheme, getButtonStyles } from "@/lib/cardTokens";
@@ -20,8 +21,10 @@ interface CardButtonProps {
  */
 export default function CardButton({ theme, children, onClick, href, className = "", fullWidth, metallicEffect }: CardButtonProps) {
   const btnTokens = { button: theme.button, radius: {}, shadow: {} };
+  const tokenStyle = getButtonStyles(btnTokens, theme.palette) as React.CSSProperties;
+  const buttonScale = textScalesOf(theme.fonts).button;
   const baseStyle: React.CSSProperties = {
-    ...getButtonStyles(btnTokens, theme.palette),
+    ...tokenStyle,
     borderRadius: theme.button.shape === "pill" ? "9999px" : theme.radii.button,
     boxShadow: theme.shadows.button,
     display: "inline-flex",
@@ -30,9 +33,11 @@ export default function CardButton({ theme, children, onClick, href, className =
     gap: 8,
     textDecoration: "none",
     fontFamily: `'${theme.fonts.buttonFont || theme.fonts.secondary}', sans-serif`,
-    fontSize: theme.fonts.buttonFontSize ?? undefined,
+    fontSize: scaleSize(theme.fonts.buttonFontSize ?? (tokenStyle.fontSize as number | string | undefined) ?? (buttonScale !== 1 ? 14 : undefined), buttonScale),
     fontWeight: theme.fonts.buttonFontWeight ?? undefined,
     cursor: "pointer",
+    // Always big enough to tap.
+    minHeight: 44,
     ...(fullWidth ? { width: "100%" } : {}),
   };
 
@@ -67,3 +72,4 @@ export default function CardButton({ theme, children, onClick, href, className =
     </motion.button>
   );
 }
+(CardButton as any).textOwn = true;

@@ -23,6 +23,9 @@ import CardPhotoTools from "@/modules/card/components/CardPhotoTools";
 import SectionEditor, { type SectionContent } from "@/modules/card/components/SectionEditor";
 import CardAssistant from "@/modules/card/components/CardAssistant";
 import CardThemeEditor from "@/modules/card/components/CardThemeEditor";
+import CardTextPanel, { type TextPart } from "@/modules/card/components/CardTextPanel";
+import { LEGACY_TEXT_KEYS, cardFontsOf, clearedLegacyText } from "@/lib/cardText";
+import { activeWholeTemplateId as wornWholeTemplateId, getWholeTemplate as wholeTemplateById } from "@/lib/cardTemplates";
 import CardBuilderHeader from "@/modules/card/components/CardBuilderHeader";
 import CardSwitcher from "@/modules/card/components/CardSwitcher";
 
@@ -59,10 +62,13 @@ const TEMPLATE_STYLE_PALETTES: Record<string, { primary: string; secondary: stri
 };
 
 /* ── Collapsible section wrapper ── */
-function PanelSection({ title, icon: Icon, children, defaultOpen = false, badge }: {
+function PanelSection({ title, icon: Icon, children, defaultOpen = false, badge, openKey }: {
   title: string; icon: typeof Layers; children: React.ReactNode; defaultOpen?: boolean; badge?: string;
+  /** Opens the section each time this changes (a tap on the card asked for it). */
+  openKey?: number;
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  useEffect(() => { if (openKey) setOpen(true); }, [openKey]);
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="w-full flex items-center justify-between py-2 px-1.5 group rounded-lg hover:bg-accent/30 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [[data-editor-sheet]_&]:min-h-[44px]">
@@ -109,6 +115,11 @@ export default function CardBuilder() {
   const [photoImportOpen, setPhotoImportOpen] = useState(false);
   const [contentImportOpen, setContentImportOpen] = useState(false);
   const [rightTab, setRightTab] = useState<"content" | "style">("content");
+  // The Text panel part a tap on the card asked for (the name, or a heading).
+  const [textFocus, setTextFocus] = useState<{ part: TextPart; n: number } | null>(null);
+  // Text settings as they were before each change, for the panel's Undo.
+  const textUndo = useRef<Array<{ at: number; what: string; fields: Record<string, any> }>>([]);
+  const [textUndoCount, setTextUndoCount] = useState(0);
   // Desktop: the left column shows either the sections list or the Templates panel.
   const [leftView, setLeftView] = useState<"sections" | "templates">("sections");
   // The template under the mouse, shown on the card without saving.
@@ -761,6 +772,7 @@ export default function CardBuilder() {
     lookChangeRef,
     templateText,
     templateSettings,
+    onEditText: (part: "name" | "heading") => openText(part === "name" ? "name" : "fonts"),
   };
 
   // ════════════════════════════════════════════════
@@ -878,6 +890,7 @@ export default function CardBuilder() {
             jobTitle={s.jobTitle} setJobTitle={s.setJobTitle}
             boldLastName={s.boldLastName} setBoldLastName={s.setBoldLastName}
             uppercaseName={s.uppercaseName} setUppercaseName={s.setUppercaseName}
+            onOpenText={() => openText("name")}
             professionName={s.professionName}
             identitySaveTimers={s.identitySaveTimers}
             identitySaveState={s.identitySaveState} setIdentitySaveState={s.setIdentitySaveState}
@@ -980,18 +993,44 @@ export default function CardBuilder() {
           </div>
   );
 
+  // ── Text: fonts, sizes and the name's style, all saved in theme_json.fonts ──
+  const textFonts = cardFontsOf(s.themeJson) ?? {};
+  // "Template default": the worn template's own fonts, or the style's when the card wears none.
+  const textTemplate = wornTemplate ?? wholeTemplateById(wornWholeTemplateId(s.themeJson));
+  const packTokens = s.stylePack?.theme_tokens as Record<string, any> | undefined;
+  const textDefaults = textTemplate?.fonts ?? { primary: packTokens?.fontPrimary ?? "Inter", secondary: packTokens?.fontSecondary ?? "Inter" };
+  const saveText = (next: Record<string, any>) => {
+    // One Undo step per change; dragging one slider is a single step.
+    const now = Date.now();
+    const what = Array.from(new Set([...Object.keys(textFonts), ...Object.keys(next)])).filter((k) => textFonts[k] !== next[k]).sort().join(",");
+    const last = textUndo.current[textUndo.current.length - 1];
+    if (!last || last.what !== what || now - last.at > 1200) {
+      textUndo.current.push({ at: now, what, fields: { fonts: s.themeJson?.fonts ?? null, ...Object.fromEntries(LEGACY_TEXT_KEYS.map((k) => [k, s.themeJson?.[k] ?? null])) } });
+      if (textUndo.current.length > 30) textUndo.current.shift();
+      setTextUndoCount(textUndo.current.length);
+    } else last.at = now;
+    s.saveThemeField({ fonts: next, ...clearedLegacyText() });
+  };
+  const undoText = () => {
+    const step = textUndo.current.pop();
+    setTextUndoCount(textUndo.current.length);
+    if (step) s.saveThemeField(step.fields);
+  };
+  /** Opens the Text panel at a part: from a tap on the name or a heading, or from Content. */
+  const openText = (part: TextPart) => {
+    s.setEditingSection(null);
+    if (isCompact) setPanel("style"); else setRightTab("style");
+    setTextFocus({ part, n: Date.now() });
+  };
   const typographyEl = (
-          <div className="rounded-xl border border-border/15 p-3.5 space-y-3 bg-gradient-to-b from-muted/10 to-transparent">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-muted-foreground/60">Heading</span>
-              <span className="font-semibold text-foreground/80" style={{ fontFamily: s.previewTheme.fonts.primary }}>{s.previewTheme.fonts.primary}</span>
-            </div>
-            <div className="h-px bg-border/10" />
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-muted-foreground/60">Body</span>
-              <span className="font-medium text-foreground/80" style={{ fontFamily: s.previewTheme.fonts.secondary }}>{s.previewTheme.fonts.secondary}</span>
-            </div>
-          </div>
+    <CardTextPanel
+      fonts={textFonts}
+      defaults={textDefaults}
+      onChange={saveText}
+      focus={textFocus}
+      onUndo={textUndoCount > 0 ? undoText : undefined}
+      onEditName={() => (isCompact ? s.setEditingSection("hero") : selectSection("hero"))}
+    />
   );
 
   const socialStyleEl = (
@@ -1184,7 +1223,7 @@ export default function CardBuilder() {
           {colorsEl}
         </PanelSection>
 
-        <PanelSection title="Typography" icon={Type}>
+        <PanelSection title="Text" icon={Type} openKey={textFocus?.n}>
           {typographyEl}
         </PanelSection>
 
@@ -1533,7 +1572,7 @@ export default function CardBuilder() {
                   <Sliders className="h-4 w-4" /> Full Theme Editor
                 </Button>
                 <PanelSection title="Colors" icon={Palette} defaultOpen>{colorsEl}</PanelSection>
-                <PanelSection title="Typography" icon={Type} defaultOpen>{typographyEl}</PanelSection>
+                <PanelSection title="Text" icon={Type} defaultOpen openKey={textFocus?.n}>{typographyEl}</PanelSection>
                 <PanelSection title="Photos" icon={Camera}>
                   {photoToolsEl}
                   {photoImportEl}
@@ -1577,6 +1616,7 @@ export default function CardBuilder() {
         stylePackTokens={(s.stylePack?.theme_tokens as Record<string, any>) ?? undefined}
         onSave={s.handleThemeSave}
         onPreview={s.handleThemePreview}
+        textDefaults={textDefaults}
       />
 
       <CardAssistant

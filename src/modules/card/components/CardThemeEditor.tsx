@@ -13,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import CardTextPanel from "@/modules/card/components/CardTextPanel";
 import {
   Sheet,
   SheetContent,
@@ -60,6 +61,11 @@ export interface CardFonts {
   /** Transform */
   nameTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
   sectionHeadingTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
+  /** Size scales (0.8 to 1.4) and italic, set in the Text panel. */
+  nameScale?: number;
+  textScale?: number;
+  buttonScale?: number;
+  nameItalic?: boolean;
 }
 
 export interface CardStyleTokens {
@@ -335,12 +341,14 @@ interface Props {
   stylePackFonts?: CardFonts;
   stylePackTokens?: Record<string, any>;
   onSave: (overrides: CardThemeOverrides) => void;
+  /** The worn template's own fonts: what "Template default" means in the Text panel. */
+  textDefaults?: { primary: string; secondary: string };
   onPreview?: (overrides: CardThemeOverrides) => void;
 }
 
 export default function CardThemeEditor({
   open, onOpenChange, currentOverrides,
-  stylePackPalettes, stylePackFonts, stylePackTokens, onSave, onPreview,
+  stylePackPalettes, stylePackFonts, stylePackTokens, onSave, onPreview, textDefaults,
 }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -348,7 +356,7 @@ export default function CardThemeEditor({
   const defaultFonts = stylePackFonts ?? { primary: "Inter", secondary: "Inter" };
 
   const [palette, _setPalette] = useState<CardPalette>(currentOverrides.palette ?? defaultPalette);
-  const [fonts, _setFonts] = useState<CardFonts>(currentOverrides.fonts ?? defaultFonts);
+  const [fonts, _setFonts] = useState<CardFonts>({ ...defaultFonts, ...(currentOverrides.fonts ?? {}) });
   const [tokens, _setTokens] = useState<CardStyleTokens>(currentOverrides.tokens ?? {});
   const [gradientBg, _setGradientBg] = useState<CardGradientBg>(currentOverrides.gradientBg ?? { enabled: false, color2: "#e0e7ff", direction: "to bottom right" });
   const [bgPattern, _setBgPattern] = useState<CardBgPattern>(currentOverrides.bgPattern ?? { type: "none", opacity: 0.08 });
@@ -468,7 +476,7 @@ export default function CardThemeEditor({
 
   useEffect(() => {
     const p = currentOverrides.palette ?? defaultPalette;
-    const f = currentOverrides.fonts ?? defaultFonts;
+    const f = { ...defaultFonts, ...(currentOverrides.fonts ?? {}) };
     const t = currentOverrides.tokens ?? {};
     const g = currentOverrides.gradientBg ?? { enabled: false, color2: "#e0e7ff", direction: "to bottom right" };
     const b = currentOverrides.bgPattern ?? { type: "none", opacity: 0.08 };
@@ -557,8 +565,10 @@ export default function CardThemeEditor({
   ];
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="overflow-y-auto sm:max-w-md w-full p-0">
+    // Changes show on the card as they are made, so closing the sheet any way keeps them.
+    <Sheet open={open} onOpenChange={(next) => { if (!next && open) handleSave(); else onOpenChange(next); }}>
+      {/* Desktop: no dark layer, so the card stays in view beside the sheet. */}
+      <SheetContent overlayClassName="md:bg-transparent" className="overflow-y-auto sm:max-w-md w-full p-0 md:shadow-2xl md:border-l md:border-border">
         {/* Header */}
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-5 py-4">
           <SheetHeader className="space-y-0">
@@ -1050,109 +1060,11 @@ export default function CardThemeEditor({
             {/* ── Typography Tab ── */}
             <TabsContent value="type" className="mt-3 space-y-5 max-h-[65vh] overflow-y-auto pr-1">
 
-              {/* ── Global Fonts ── */}
-              <div className="space-y-3">
-                <SectionLabel>Global Fonts</SectionLabel>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Heading</label>
-                    <Select value={fonts.primary} onValueChange={(v) => setFonts((f) => ({ ...f, primary: v }))}>
-                      <SelectTrigger className="h-8 text-[11px]"><SelectValue /></SelectTrigger>
-                      <SelectContent className="max-h-64">
-                        {FONT_CATEGORIES.map((cat) => (
-                          <div key={cat.label}>
-                            <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground/50">{cat.label}</div>
-                            {cat.fonts.map((font) => (
-                              <SelectItem key={font} value={font}>
-                                <span style={{ fontFamily: `'${font}', sans-serif` }} className="text-[11px]">{font}</span>
-                              </SelectItem>
-                            ))}
-                          </div>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Body</label>
-                    <Select value={fonts.secondary} onValueChange={(v) => setFonts((f) => ({ ...f, secondary: v }))}>
-                      <SelectTrigger className="h-8 text-[11px]"><SelectValue /></SelectTrigger>
-                      <SelectContent className="max-h-64">
-                        {FONT_CATEGORIES.map((cat) => (
-                          <div key={cat.label}>
-                            <div className="px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-muted-foreground/50">{cat.label}</div>
-                            {cat.fonts.map((font) => (
-                              <SelectItem key={font} value={font}>
-                                <span style={{ fontFamily: `'${font}', sans-serif` }} className="text-[11px]">{font}</span>
-                              </SelectItem>
-                            ))}
-                          </div>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
+              {/* The same Text panel as the Style tab: same values, same place (theme_json.fonts). */}
+              <CardTextPanel fonts={fonts as Record<string, any>} defaults={textDefaults ?? defaultFonts} onChange={(next) => setFonts(next as CardFonts)} />
 
               <div className="h-px bg-border/30" />
-
-              {/* ── Name / Title ── */}
-              <div className="space-y-2">
-                <SectionLabel>Name / Title</SectionLabel>
-                <div className="space-y-1">
-                  <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Font Override</label>
-                  <Select value={fonts.nameFont || "__inherit__"} onValueChange={(v) => setFonts((f) => ({ ...f, nameFont: v === "__inherit__" ? undefined : v }))}>
-                    <SelectTrigger className="h-8 text-[11px]"><SelectValue placeholder="Inherit from heading" /></SelectTrigger>
-                    <SelectContent className="max-h-64">
-                      <SelectItem value="__inherit__"><span className="text-muted-foreground text-[11px]">Inherit from heading</span></SelectItem>
-                      {FONT_OPTIONS.map((font) => (
-                        <SelectItem key={font} value={font}>
-                          <span style={{ fontFamily: `'${font}', sans-serif` }} className="text-[11px]">{font}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Size</label>
-                    <div className="flex items-center gap-1">
-                      <Slider value={[fonts.nameFontSize ?? 18]} onValueChange={([v]) => setFonts((f) => ({ ...f, nameFontSize: v }))} min={12} max={48} step={1} className="flex-1" />
-                      <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">{fonts.nameFontSize ?? 18}</span>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Weight</label>
-                    <Select value={String(fonts.nameFontWeight ?? 700)} onValueChange={(v) => setFonts((f) => ({ ...f, nameFontWeight: Number(v) }))}>
-                      <SelectTrigger className="h-7 text-[10px]"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {FONT_WEIGHT_OPTIONS.map((w) => (
-                          <SelectItem key={w.value} value={String(w.value)}><span className="text-[10px]">{w.label}</span></SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Case</label>
-                    <Select value={fonts.nameTransform ?? "none"} onValueChange={(v) => setFonts((f) => ({ ...f, nameTransform: v as any }))}>
-                      <SelectTrigger className="h-7 text-[10px]"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {TEXT_TRANSFORM_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}><span className="text-[10px]">{o.label}</span></SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Letter Spacing</label>
-                    <span className="text-[9px] text-muted-foreground tabular-nums">{fonts.nameLetterSpacing ?? 0}px</span>
-                  </div>
-                  <Slider value={[fonts.nameLetterSpacing ?? 0]} onValueChange={([v]) => setFonts((f) => ({ ...f, nameLetterSpacing: v }))} min={-2} max={12} step={0.5} />
-                </div>
-              </div>
-
-              <div className="h-px bg-border/30" />
+              <SectionLabel>More options</SectionLabel>
 
               {/* ── Tagline / Subtitle ── */}
               <div className="space-y-2">
@@ -1172,13 +1084,6 @@ export default function CardThemeEditor({
                   </Select>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Size</label>
-                    <div className="flex items-center gap-1">
-                      <Slider value={[fonts.taglineFontSize ?? 14]} onValueChange={([v]) => setFonts((f) => ({ ...f, taglineFontSize: v }))} min={10} max={32} step={1} className="flex-1" />
-                      <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">{fonts.taglineFontSize ?? 14}</span>
-                    </div>
-                  </div>
                   <div className="space-y-1">
                     <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Weight</label>
                     <Select value={String(fonts.taglineFontWeight ?? 400)} onValueChange={(v) => setFonts((f) => ({ ...f, taglineFontWeight: Number(v) }))}>
@@ -1221,13 +1126,6 @@ export default function CardThemeEditor({
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Size</label>
-                    <div className="flex items-center gap-1">
-                      <Slider value={[fonts.sectionHeadingFontSize ?? 16]} onValueChange={([v]) => setFonts((f) => ({ ...f, sectionHeadingFontSize: v }))} min={12} max={32} step={1} className="flex-1" />
-                      <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">{fonts.sectionHeadingFontSize ?? 16}</span>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
                     <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Weight</label>
                     <Select value={String(fonts.sectionHeadingFontWeight ?? 600)} onValueChange={(v) => setFonts((f) => ({ ...f, sectionHeadingFontWeight: Number(v) }))}>
                       <SelectTrigger className="h-7 text-[10px]"><SelectValue /></SelectTrigger>
@@ -1258,13 +1156,6 @@ export default function CardThemeEditor({
               <div className="space-y-2">
                 <SectionLabel>Body Text</SectionLabel>
                 <div className="grid grid-cols-3 gap-2">
-                  <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Size</label>
-                    <div className="flex items-center gap-1">
-                      <Slider value={[fonts.bodyFontSize ?? 14]} onValueChange={([v]) => setFonts((f) => ({ ...f, bodyFontSize: v }))} min={10} max={22} step={1} className="flex-1" />
-                      <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">{fonts.bodyFontSize ?? 14}</span>
-                    </div>
-                  </div>
                   <div className="space-y-1">
                     <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Weight</label>
                     <Select value={String(fonts.bodyFontWeight ?? 400)} onValueChange={(v) => setFonts((f) => ({ ...f, bodyFontWeight: Number(v) }))}>
@@ -1307,13 +1198,6 @@ export default function CardThemeEditor({
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Size</label>
-                    <div className="flex items-center gap-1">
-                      <Slider value={[fonts.buttonFontSize ?? 14]} onValueChange={([v]) => setFonts((f) => ({ ...f, buttonFontSize: v }))} min={10} max={22} step={1} className="flex-1" />
-                      <span className="text-[9px] text-muted-foreground tabular-nums w-6 text-right">{fonts.buttonFontSize ?? 14}</span>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
                     <label className="text-[9px] font-medium text-muted-foreground/60 uppercase tracking-wider">Weight</label>
                     <Select value={String(fonts.buttonFontWeight ?? 600)} onValueChange={(v) => setFonts((f) => ({ ...f, buttonFontWeight: Number(v) }))}>
                       <SelectTrigger className="h-7 text-[10px]"><SelectValue /></SelectTrigger>
@@ -1324,62 +1208,6 @@ export default function CardThemeEditor({
                       </SelectContent>
                     </Select>
                   </div>
-                </div>
-              </div>
-
-              <div className="h-px bg-border/30" />
-
-              {/* Font Preview */}
-              <div className="rounded-lg border border-border/40 p-4 space-y-2 bg-muted/20">
-                <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground/50 mb-2">Live Preview</p>
-                <p style={{
-                  fontFamily: `'${fonts.nameFont || fonts.primary}', sans-serif`,
-                  fontWeight: fonts.nameFontWeight ?? 700,
-                  fontSize: fonts.nameFontSize ?? 18,
-                  letterSpacing: fonts.nameLetterSpacing ? `${fonts.nameLetterSpacing}px` : undefined,
-                  textTransform: (fonts.nameTransform ?? "none") as any,
-                }}>
-                  Your Business Name
-                </p>
-                <p style={{
-                  fontFamily: `'${fonts.taglineFont || fonts.secondary}', sans-serif`,
-                  fontWeight: fonts.taglineFontWeight ?? 400,
-                  fontSize: fonts.taglineFontSize ?? 14,
-                  letterSpacing: fonts.taglineLetterSpacing ? `${fonts.taglineLetterSpacing}px` : undefined,
-                  color: "var(--muted-foreground)",
-                }}>
-                  Professional tagline goes here
-                </p>
-                <p style={{
-                  fontFamily: `'${fonts.sectionHeadingFont || fonts.primary}', sans-serif`,
-                  fontWeight: fonts.sectionHeadingFontWeight ?? 600,
-                  fontSize: fonts.sectionHeadingFontSize ?? 16,
-                  textTransform: (fonts.sectionHeadingTransform ?? "none") as any,
-                  marginTop: 8,
-                }}>
-                  Section Heading
-                </p>
-                <p style={{
-                  fontFamily: `'${fonts.secondary}', sans-serif`,
-                  fontWeight: fonts.bodyFontWeight ?? 400,
-                  fontSize: fonts.bodyFontSize ?? 14,
-                  lineHeight: fonts.bodyLineHeight ?? 1.6,
-                  color: "var(--muted-foreground)",
-                }}>
-                  Body text preview — The quick brown fox jumps over the lazy dog.
-                </p>
-                <div style={{
-                  display: "inline-block",
-                  padding: "6px 16px",
-                  borderRadius: 8,
-                  background: "var(--primary)",
-                  color: "white",
-                  fontFamily: `'${fonts.buttonFont || fonts.secondary}', sans-serif`,
-                  fontWeight: fonts.buttonFontWeight ?? 600,
-                  fontSize: fonts.buttonFontSize ?? 14,
-                  marginTop: 4,
-                }}>
-                  Button Text
                 </div>
               </div>
             </TabsContent>
@@ -1400,7 +1228,7 @@ export default function CardThemeEditor({
             <RotateCcw className="h-3 w-3 mr-1.5" /> Reset
           </Button>
           <Button size="sm" className="flex-1 h-9" onClick={handleSave}>
-            <Check className="h-3 w-3 mr-1.5" /> Apply Theme
+            <Check className="h-3 w-3 mr-1.5" /> Done
           </Button>
         </div>
       </SheetContent>

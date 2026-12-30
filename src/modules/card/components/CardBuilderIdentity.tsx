@@ -20,6 +20,8 @@ interface Props {
   setJobTitle: (v: string | null) => void;
   boldLastName: boolean;
   setBoldLastName: (v: boolean) => void;
+  /** Opens the Text panel in the Style tab. */
+  onOpenText?: () => void;
   uppercaseName: boolean;
   setUppercaseName: (v: boolean) => void;
   nameLetterSpacing: number;
@@ -68,7 +70,7 @@ function SaveIndicator({ state }: { state: "saving" | "saved" | null }) {
 export default function CardBuilderIdentity({
   profile, editName, setEditName, editCompany, setEditCompany,
   editJobTitle, setEditJobTitle, jobTitle, setJobTitle, boldLastName, setBoldLastName,
-  uppercaseName, setUppercaseName,
+  uppercaseName, setUppercaseName, onOpenText,
   nameLetterSpacing, setNameLetterSpacing,
   nameFontWeight, setNameFontWeight,
   firstNameFontWeight, setFirstNameFontWeight,
@@ -381,37 +383,17 @@ export default function CardBuilderIdentity({
           <ChevronDown className={`h-3 w-3 text-muted-foreground/50 transition-transform duration-200 ${advancedOpen ? "rotate-180" : ""}`} />
         </CollapsibleTrigger>
         <CollapsibleContent className="pt-2 space-y-2">
-          {/* Name styling */}
+          {/* Name size, weight, case, italic and letter spacing live in Style, under Text: one place for every template. */}
+          {onOpenText && (
+            <button type="button" data-open-text onClick={onOpenText}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-lg border border-border/40 px-3 text-left text-[12px] font-medium text-foreground hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Name size, weight and fonts
+              <span className="text-[11px] text-primary">Open Text settings</span>
+            </button>
+          )}
           <div className="flex items-center justify-between">
             <label className="text-[11px] text-muted-foreground">Bold last name</label>
             <Switch aria-label="Bold last name" checked={boldLastName} onCheckedChange={(v) => { setBoldLastName(v); saveThemeField({ bold_last_name: v }); }} className="scale-75 origin-right" />
-          </div>
-          <div className="flex items-center justify-between">
-            <label className="text-[11px] text-muted-foreground">Uppercase name</label>
-            <Switch aria-label="Uppercase name" checked={uppercaseName} onCheckedChange={(v) => { setUppercaseName(v); saveThemeField({ uppercase_name: v }); }} className="scale-75 origin-right" />
-          </div>
-          <div className="flex items-center justify-between">
-            <label className="text-[11px] text-muted-foreground">Italic name</label>
-            <Switch aria-label="Italic name" checked={nameItalic} onCheckedChange={(v) => { setNameItalic(v); saveThemeField({ name_italic: v }); }} className="scale-75 origin-right" />
-          </div>
-
-          <div className="mt-1.5">
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] text-muted-foreground">Name size</label>
-              <span className="text-[10px] text-muted-foreground tabular-nums">{nameFontSize ?? "Auto"}</span>
-            </div>
-            <Slider min={14} max={48} step={1} value={[nameFontSize ?? 22]} onValueChange={([v]) => { setNameFontSize(v); saveThemeField({ name_font_size: v }); }} className="w-full" />
-            {nameFontSize !== null && (
-              <button type="button" onClick={() => { setNameFontSize(null); saveThemeField({ name_font_size: null }); }} className="text-[10px] text-primary hover:underline mt-0.5">Reset</button>
-            )}
-          </div>
-
-          <div className="mt-1.5">
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] text-muted-foreground">Name weight</label>
-              <span className="text-[10px] text-muted-foreground tabular-nums">{nameFontWeight}</span>
-            </div>
-            <Slider min={100} max={900} step={100} value={[nameFontWeight]} onValueChange={([v]) => { setNameFontWeight(v); saveThemeField({ name_font_weight: v }); }} className="w-full" />
           </div>
 
           <div className="mt-1.5">
@@ -423,14 +405,6 @@ export default function CardBuilderIdentity({
             {firstNameFontWeight !== null && (
               <button type="button" onClick={() => { setFirstNameFontWeight(null); saveThemeField({ first_name_font_weight: null }); }} className="text-[10px] text-primary hover:underline mt-0.5">Reset</button>
             )}
-          </div>
-
-          <div className="mt-1.5">
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] text-muted-foreground">Letter spacing</label>
-              <span className="text-[10px] text-muted-foreground tabular-nums">{nameLetterSpacing > 0 ? `+${nameLetterSpacing}` : nameLetterSpacing}px</span>
-            </div>
-            <Slider min={-2} max={12} step={0.5} value={[nameLetterSpacing]} onValueChange={([v]) => { setNameLetterSpacing(v); saveThemeField({ name_letter_spacing: v }); }} className="w-full" />
           </div>
 
           <div className="mt-1.5">

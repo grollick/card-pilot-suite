@@ -16,6 +16,7 @@ import { useProfessionOptions } from "@/hooks/useCards";
 import { useGenerateCardContent } from "@/hooks/useGenerateContent";
 import { resolveCardTheme, type ResolvedCardTheme } from "@/lib/cardTokens";
 import { themeForPlan } from "@/lib/cardTemplates";
+import { cardFontsOf, clearedLegacyText } from "@/lib/cardText";
 import type { CtaItem } from "@/modules/card/components/CtaEditor";
 import { DEFAULT_CTA_CONFIG } from "@/modules/card/components/CtaEditor";
 import type { CardThemeOverrides } from "@/modules/card/components/CardThemeEditor";
@@ -233,6 +234,9 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
 
   // ── Save helpers ──
 
+  const themeSaveSeq = useRef(0);
+  const themeSaveCard = useRef<string | null | undefined>(undefined);
+  const themeSaveChain = useRef<Promise<void>>(Promise.resolve());
   const saveThemeField = useCallback(async (fields: Record<string, any>) => {
     // Apply locally FIRST for instant preview update
     setPendingThemeFields(prev => {
@@ -241,7 +245,19 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
       return next;
     });
 
+    // Saves go out one at a time, in the order they were made: a quick run of changes (a slider
+    // being dragged) can never finish out of order and leave an older value saved. A save that
+    // a newer one has already replaced is skipped, since the newer one carries everything unsaved.
+    const turn = ++themeSaveSeq.current;
+    const forCard = activeCardId;
+    themeSaveCard.current = forCard;
+    const waitFor = themeSaveChain.current;
+    let release!: () => void;
+    themeSaveChain.current = new Promise<void>((resolve) => { release = resolve; });
+    await waitFor;
     try {
+      // Only a newer save of the same card replaces this one.
+      if (turn !== themeSaveSeq.current && themeSaveCard.current === forCard) return;
       setGlobalSaveState("saving");
       const existing = (card?.theme_json as any) ?? {};
       const mergedTheme = {
@@ -263,8 +279,10 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
       setGlobalSaveState("error");
       clearTimeout(globalSaveTimer.current);
       globalSaveTimer.current = setTimeout(() => setGlobalSaveState("idle"), 4000);
+    } finally {
+      release();
     }
-  }, [card, upsertCard, qc]);
+  }, [card, upsertCard, qc, activeCardId]);
 
   const saveSections = useCallback(
     async (newSections: CardSection[], immediate = false, quiet = false) => {
@@ -448,7 +466,8 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
 
   const savedThemeOverrides: CardThemeOverrides = {
     palette: shownThemeJson.palette ?? undefined,
-    fonts: shownThemeJson.fonts ?? undefined,
+    // One reading of the text settings, old keys folded in (cardFontsOf).
+    fonts: (cardFontsOf(shownThemeJson) as any) ?? undefined,
     tokens: shownThemeJson.tokens ?? undefined,
     gradientBg: effectiveThemeJson.gradientBg ?? undefined,
     bgPattern: effectiveThemeJson.bgPattern ?? undefined,
@@ -468,12 +487,12 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
     // Use live preview overrides from theme editor when available, then pending fields
     const liveOverrides = themePreviewOverrides ?? {};
     const effectivePalette = (liveOverrides as any).palette ?? shownThemeJson.palette;
-    const effectiveFonts = (liveOverrides as any).fonts ?? shownThemeJson.fonts;
+    const effectiveFonts = cardFontsOf(shownThemeJson, (liveOverrides as any).fonts);
     const effectiveTokens = (liveOverrides as any).tokens ?? shownThemeJson.tokens;
 
     const palette = effectivePalette ? { ...basePalette, ...effectivePalette } : basePalette;
     let merged = { ...tokens };
-    if (effectiveFonts) merged = { ...merged, fontPrimary: effectiveFonts.primary, fontSecondary: effectiveFonts.secondary };
+    if (effectiveFonts) merged = { ...merged, fontPrimary: effectiveFonts.primary ?? merged.fontPrimary, fontSecondary: effectiveFonts.secondary ?? merged.fontSecondary };
     if (effectiveTokens) {
       const t = effectiveTokens;
       if (t.button) merged = { ...merged, button: { ...(merged.button ?? {}), ...t.button } };
@@ -500,6 +519,8 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
     const themeFields = {
       palette: overrides.palette,
       fonts: overrides.fonts,
+      // The sheet's fonts already hold the old text keys' values, so the old keys go.
+      ...(overrides.fonts ? clearedLegacyText() : {}),
       tokens: overrides.tokens,
       gradientBg: overrides.gradientBg,
       bgPattern: overrides.bgPattern,

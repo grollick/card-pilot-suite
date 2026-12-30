@@ -64,7 +64,7 @@ export function TemplateSlide({ template, data, keepColours, width, height, movi
     () => resolveThemeFromJson(data.packTokens, data.basePalette, { ...data.themeJson, ...look }),
     [look, data.packTokens, data.basePalette, data.themeJson],
   );
-  useFontLink(getGoogleFontsUrl({ fontPrimary: theme.fonts.primary, fontSecondary: theme.fonts.secondary }, template.extraFont ? { nameFont: template.extraFont } : undefined));
+  useFontLink(getGoogleFontsUrl({ fontPrimary: theme.fonts.primary, fontSecondary: theme.fonts.secondary }, { ...(theme.fonts as any), extraFont: template.extraFont }));
   const scale = width / CARD_W;
   // The slide shows the sections in the template's own order, without changing the card.
   const order = ["hero", ...template.sectionOrder];

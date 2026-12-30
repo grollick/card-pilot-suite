@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { ChevronsLeftRight, Play, X } from "lucide-react";
+import { useScaledText } from "@/lib/cardText";
 
 /**
  * The pieces of the second template set that hold a little state of their own: the cover
@@ -75,11 +76,18 @@ export function FitName({ style, label, watch, children }: { style: React.CSSPro
     ro?.observe(box);
     // A web font arriving changes how wide the words are.
     let live = true;
-    (document as any).fonts?.ready?.then?.(() => { if (live) fit(true); });
-    return () => { live = false; ro?.disconnect(); };
+    const fonts = (document as any).fonts;
+    const refit = () => { if (live) fit(true); };
+    fonts?.ready?.then?.(refit);
+    // A font can start loading after "ready" has already passed (its stylesheet arrived late).
+    fonts?.addEventListener?.("loadingdone", refit);
+    return () => { live = false; ro?.disconnect(); fonts?.removeEventListener?.("loadingdone", refit); };
   }, [size, watch, style.fontFamily, style.fontWeight, style.letterSpacing, style.textTransform]);
-  return <h1 ref={ref} aria-label={label} data-v2-name style={style}>{children}</h1>;
+  // data-v2-size: the size the name starts from (its largest), before any shrinking to fit.
+  return <h1 ref={ref} aria-label={label} data-v2-name data-v2-size={size || undefined} style={style}>{children}</h1>;
 }
+// Anything drawn inside the name follows the name's size setting.
+FitName.textKind = "name";
 
 /** A cover video plays only when it is welcome: not with reduced motion, not on Save-Data or a 2G connection. */
 export function canPlayCoverVideo(): boolean {
@@ -107,7 +115,7 @@ export function CoverVideo({ src, poster, still }: { src: string; poster?: strin
 }
 
 /** Cinematic: the row that opens the video full screen, with sound and controls. */
-export function WatchRow({ src, thumb, title, note, disabled, ink, muted, bg }: {
+function WatchRowRaw({ src, thumb, title, note, disabled, ink, muted, bg }: {
   src: string; thumb?: string | null; title: string; note: string; disabled?: boolean; ink: string; muted: string; bg: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -141,7 +149,7 @@ export function WatchRow({ src, thumb, title, note, disabled, ink, muted, bg }: 
 export interface ComparePair { before: string; after: string; title?: string; description?: string }
 
 /** Before and After: one slider for the chosen job, its title, and the other jobs as thumbnails that open in the same slider. */
-export function CompareSlider({ pairs, kicker, moreHeading, headingFont, c, children }: {
+function CompareSliderRaw({ pairs, kicker, moreHeading, headingFont, c, children }: {
   pairs: ComparePair[]; kicker: string; moreHeading: string; headingFont: string;
   c: { brand: string; onBrand: string; brandInk: string; deep: string; strong: string; muted: string; line: string };
   /** Drawn between the job's title and the other jobs: the pro's name and buttons. */
@@ -231,7 +239,9 @@ export interface StorySlide {
 }
 
 /** Story: full-height slides with progress bars. Tap right or left, or use the arrow keys; hold to pause. */
-export function StoryDeck({ slides, avatar, label, bar, auto, headingFont, fallbackBg }: {
+function StoryDeckRaw({ slides, avatar, label, bar, auto, headingFont, fallbackBg, titleStyle }: {
+  /** The pro's own name style (weight, case, italic, spacing). */
+  titleStyle?: React.CSSProperties;
   slides: StorySlide[]; avatar: React.ReactNode; label: string; bar: React.ReactNode;
   /** Moves on by itself every few seconds. Off in the editor and in picker slides; CSS switches it off with reduced motion. */
   auto: boolean; headingFont: string; fallbackBg: string;
@@ -288,7 +298,7 @@ export function StoryDeck({ slides, avatar, label, bar, auto, headingFont, fallb
       <button type="button" data-v2-story-next aria-label="Next slide" className="v2-story-tap" style={{ ...zone, right: 0 }} onClick={tap(1)} {...hold} />
       <div aria-live="polite" style={{ position: "absolute", left: 22, right: 22, bottom: 116, pointerEvents: "none", maxHeight: "34%", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
         {slide.kicker && <p style={{ ...reset, fontSize: 13, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: slide.kickerColor ?? "#BFDBFE" }}>{slide.kicker}</p>}
-        {slide.title && <h2 style={{ ...reset, marginTop: slide.kicker ? 6 : 0, fontFamily: headingFont, fontSize: "clamp(28px, 9.5cqw, 40px)", lineHeight: 1.02, fontWeight: 800, letterSpacing: "-0.02em", color: "#FFFFFF", overflowWrap: "anywhere" }}>{slide.title}</h2>}
+        {slide.title && <h2 data-text-kind="name" style={{ ...reset, marginTop: slide.kicker ? 6 : 0, fontFamily: headingFont, fontSize: "clamp(28px, 9.5cqw, 40px)", lineHeight: 1.02, fontWeight: 800, letterSpacing: "-0.02em", color: "#FFFFFF", overflowWrap: "anywhere", ...titleStyle }}>{slide.title}</h2>}
         {slide.chips && slide.chips.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
             {slide.chips.map((x, k) => <span key={k} style={{ background: "rgba(255,255,255,0.18)", fontSize: 15, fontWeight: 600, padding: "9px 14px", borderRadius: 999 }}>{x}</span>)}
@@ -303,7 +313,7 @@ export function StoryDeck({ slides, avatar, label, bar, auto, headingFont, fallb
 }
 
 /** Live: the foot of the map card. "Am I covered?" asks for a postal code or ZIP and hands it to the quote request. */
-export function CoveredAsk({ left, onAsk, canAsk, ink, line, strong, brand, onBrand }: {
+function CoveredAskRaw({ left, onAsk, canAsk, ink, line, strong, brand, onBrand }: {
   left: React.ReactNode; onAsk?: (code: string) => void; canAsk: boolean; ink: string; line: string; strong: string; brand: string; onBrand: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -330,3 +340,19 @@ export function CoveredAsk({ left, onAsk, canAsk, ink, line, strong, brand, onBr
     </div>
   );
 }
+
+/**
+ * These pieces draw their own text, so each applies the card's text sizes and fonts to what it
+ * returns (the template's own pass stops at a component).
+ */
+function withCardText<P>(Raw: (props: P) => React.ReactElement | null) {
+  const Scaled = (props: P) => useScaledText()(Raw(props));
+  Scaled.displayName = Raw.name.replace(/Raw$/, "");
+  Scaled.textOwn = true;
+  return Scaled;
+}
+export const WatchRow = withCardText(WatchRowRaw);
+export const CompareSlider = withCardText(CompareSliderRaw);
+export const StoryDeck = withCardText(StoryDeckRaw);
+export const CoveredAsk = withCardText(CoveredAskRaw);
+export { withCardText };

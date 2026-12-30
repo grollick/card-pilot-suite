@@ -191,6 +191,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
+    minHeight: 44,
     padding: "10px 12px",
     borderRadius: radii.button,
     background: palette.primary,

@@ -71,6 +71,7 @@ import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
+import { cardFontsOf } from "@/lib/cardText";
 import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, walletButtonsFor } from "@/lib/cardTemplates";
 import { tierAtLeast } from "@/lib/planTiers";
 import { Helmet } from "react-helmet-async";
@@ -223,8 +224,10 @@ export default function PublicCard() {
       : basePalette;
     // Merge custom fonts into tokens
     let mergedTokens = { ...tokens };
-    if (themeJson.fonts) {
-      mergedTokens = { ...mergedTokens, fontPrimary: themeJson.fonts.primary, fontSecondary: themeJson.fonts.secondary };
+    // One reading of the card's text settings, old keys included (cardFontsOf).
+    const cardFonts = cardFontsOf(themeJson);
+    if (cardFonts) {
+      mergedTokens = { ...mergedTokens, fontPrimary: cardFonts.primary ?? mergedTokens.fontPrimary, fontSecondary: cardFonts.secondary ?? mergedTokens.fontSecondary };
     }
     // Merge card style token overrides
     if (themeJson.tokens) {
@@ -236,7 +239,7 @@ export default function PublicCard() {
       if (t.shadow) mergedTokens = { ...mergedTokens, shadow: { ...(mergedTokens.shadow ?? {}), ...t.shadow } };
       if (t.radius) mergedTokens = { ...mergedTokens, radius: { ...(mergedTokens.radius ?? {}), ...t.radius } };
     }
-    return resolveCardTheme(mergedTokens, palette, themeJson.fonts);
+    return resolveCardTheme(mergedTokens, palette, cardFonts);
   }, [data?.stylePack, cardThemeJson]);
 
   // Booking First template: the next open times, shown right under the name.
@@ -251,10 +254,10 @@ export default function PublicCard() {
     const tokens = (data?.stylePack?.theme_tokens as Record<string, any>) ?? {};
     const themeJson = cardThemeJson;
     const mergedTokens = themeJson.fonts
-      ? { ...tokens, fontPrimary: themeJson.fonts.primary, fontSecondary: themeJson.fonts.secondary }
+      ? { ...tokens, fontPrimary: themeJson.fonts.primary ?? tokens.fontPrimary, fontSecondary: themeJson.fonts.secondary ?? tokens.fontSecondary }
       : tokens;
     const extra = templateForLayout(themeJson.tokens?.header?.layout)?.extraFont;
-    return getGoogleFontsUrl(mergedTokens, extra ? { ...(themeJson.fonts ?? {}), nameFont: themeJson.fonts?.nameFont ?? extra } : themeJson.fonts);
+    return getGoogleFontsUrl(mergedTokens, { ...(themeJson.fonts ?? {}), extraFont: extra });
   }, [data?.stylePack, cardThemeJson]);
 
   useEffect(() => {
@@ -686,11 +689,11 @@ export default function PublicCard() {
                   coverOffsetY={typeof themeJson.cover_offset_y === "number" ? themeJson.cover_offset_y : 0}
                   coverFlipX={themeJson.cover_flip_x === true}
                   logoUrl={(themeJson.logo_url as string) || null}
-                  uppercaseName={themeJson.uppercase_name === true}
-                  nameItalic={themeJson.name_italic === true}
-                  nameFontSize={typeof themeJson.name_font_size === "number" ? themeJson.name_font_size : null}
-                  nameFontWeight={typeof themeJson.name_font_weight === "number" ? themeJson.name_font_weight : 700}
-                  nameLetterSpacing={typeof themeJson.name_letter_spacing === "number" ? themeJson.name_letter_spacing : 0}
+                  uppercaseName={theme.fonts.nameTransform === "uppercase"}
+                  nameItalic={theme.fonts.nameItalic === true}
+                  nameFontSize={theme.fonts.nameFontSize ?? null}
+                  nameFontWeight={theme.fonts.nameFontWeight ?? 700}
+                  nameLetterSpacing={theme.fonts.nameLetterSpacing ?? 0}
                   isAvailable={profile.is_on_duty === true}
                   actions={enabledCtas}
                   iconsOnly={ctaIconsOnly}
@@ -803,12 +806,12 @@ export default function PublicCard() {
                     theme={theme}
                     name={profile.name || "Your Name"}
                     boldLastName={themeJson.bold_last_name === true}
-                    uppercaseName={themeJson.uppercase_name === true}
-                    nameLetterSpacing={typeof themeJson.name_letter_spacing === "number" ? themeJson.name_letter_spacing : 0}
-                    nameFontWeight={typeof themeJson.name_font_weight === "number" ? themeJson.name_font_weight : 700}
+                    uppercaseName={theme.fonts.nameTransform === "uppercase"}
+                    nameLetterSpacing={theme.fonts.nameLetterSpacing ?? 0}
+                    nameFontWeight={theme.fonts.nameFontWeight ?? 700}
                     firstNameFontWeight={typeof themeJson.first_name_font_weight === "number" ? themeJson.first_name_font_weight : null}
-                    nameItalic={themeJson.name_italic === true}
-                    nameFontSize={typeof themeJson.name_font_size === "number" ? themeJson.name_font_size : null}
+                    nameItalic={theme.fonts.nameItalic === true}
+                    nameFontSize={theme.fonts.nameFontSize ?? null}
                     subtitleFontSize={typeof themeJson.subtitle_font_size === "number" ? themeJson.subtitle_font_size : null}
                     subtitleItalic={themeJson.subtitle_italic === true}
                     subtitleSpacing={typeof themeJson.subtitle_spacing === "number" ? themeJson.subtitle_spacing : null}
@@ -1685,6 +1688,7 @@ export default function PublicCard() {
               fontSize: 14,
               fontWeight: 500,
               fontFamily: `'${fonts.secondary}', sans-serif`,
+              minHeight: 44,
               cursor: "pointer",
               transition: "all 0.2s ease",
             }}
