@@ -122,6 +122,8 @@ export default function CardBuilder() {
   const [templateTextDraft, setTemplateTextDraft] = useState<{ id: string; values: Record<string, string> } | null>(null);
   const templateTextTimer = useRef<number>();
   const leftPanelRef = useRef<ImperativePanelHandle>(null);
+  const rightPanelRef = useRef<ImperativePanelHandle>(null);
+  const rightBefore = useRef<number | null>(null);
   // null until the pro touches the switch: then it starts on when they have their own colours.
   const [keepColoursChoice, setKeepColoursChoice] = useState<boolean | null>(null);
   const [editorNonce, setEditorNonce] = useState(0);
@@ -476,7 +478,19 @@ export default function CardBuilder() {
   useEffect(() => {
     const editorWidth = Math.max(600, window.innerWidth - 256);
     const usual = Math.min(34, Math.max(22, Math.ceil((260 / editorWidth) * 100)));
-    try { leftPanelRef.current?.resize(leftView === "templates" ? Math.max(30, usual) : usual); } catch { /* panel not laid out yet */ }
+    // About 440px while Templates is open: room for the slides on each side, the arrows beside them and the chips on one row.
+    const wide = Math.min(46, Math.max(30, usual, Math.ceil((440 / editorWidth) * 100)));
+    try {
+      if (leftView === "templates") {
+        rightBefore.current = rightPanelRef.current?.getSize() ?? null;
+        leftPanelRef.current?.resize(wide);
+      } else {
+        leftPanelRef.current?.resize(usual);
+        // The settings panel gets back the width it lent.
+        if (rightBefore.current != null) rightPanelRef.current?.resize(rightBefore.current);
+        rightBefore.current = null;
+      }
+    } catch { /* panel not laid out yet */ }
   }, [leftView]);
   // The Keep my colours switch changes what a hovered template looks like straight away.
   useEffect(() => {
@@ -772,7 +786,7 @@ export default function CardBuilder() {
         </button>
         <h2 className="text-sm font-semibold text-foreground">Templates</h2>
       </div>
-      <TemplateCarousel {...templatePickerProps} />
+      <TemplateCarousel {...templatePickerProps} roomy />
     </div>
   );
 
@@ -1240,7 +1254,7 @@ export default function CardBuilder() {
       <div className="hidden lg:flex flex-1 min-h-0">
         <ResizablePanelGroup direction="horizontal" className="h-full">
           {/* Left Panel — Section Library */}
-          <ResizablePanel ref={leftPanelRef} defaultSize={leftPanelPct} minSize={Math.min(leftPanelPct, 30)} maxSize={Math.max(30, leftPanelPct)}>
+          <ResizablePanel ref={leftPanelRef} defaultSize={leftPanelPct} minSize={Math.min(leftPanelPct, 30)} maxSize={Math.max(46, leftPanelPct)}>
             <div className="h-full flex flex-col bg-background/80 backdrop-blur-sm">
               <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <div className="p-2 space-y-1 min-w-0">
@@ -1310,7 +1324,7 @@ export default function CardBuilder() {
           <ResizableHandle className="w-[3px] bg-transparent hover:bg-primary/15 transition-colors duration-200 data-[resize-handle-active]:bg-primary/30 relative after:absolute after:inset-y-0 after:-left-px after:w-px after:bg-border/10" />
 
           {/* Right Panel — Design Controls */}
-          <ResizablePanel defaultSize={33} minSize={24} maxSize={42}>
+          <ResizablePanel ref={rightPanelRef} defaultSize={33} minSize={24} maxSize={42}>
             <div className="h-full flex flex-col bg-background/80 backdrop-blur-sm">
               <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/15 shrink-0 min-h-[56px]">
                 <div className="h-7 w-7 shrink-0 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 flex items-center justify-center shadow-sm ring-1 ring-primary/10">

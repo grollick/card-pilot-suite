@@ -380,28 +380,20 @@ export default function CardBuilderPreview({
   };
   for (const sec of sections) if (sec.enabled) signatures[`s:${sec.id}`] = JSON.stringify(sec.content ?? null);
   const { glow, clearGlow } = useEditGlow(signatures);
+  const [lookN, setLookN] = useState(0);
 
-  // ── A new preset or template: the old look fades out over the new one (about 250ms) ──
+  // ── A new preset or template: the old look goes at once and the new one fades in (about 170ms). ──
+  // The two are never on screen together, so their text cannot overlap. With reduced motion it is an instant swap.
   const cardRef = useRef<HTMLDivElement>(null);
+  const lookFade = useRef<{ stop: () => void } | null>(null);
   useEffect(() => {
     if (!lookChangeRef) return;
     lookChangeRef.current = () => {
       const el = cardRef.current;
-      const host = el?.parentElement;
-      if (calm || !el || !host) return;
-      host.querySelectorAll("[data-look-ghost]").forEach((old) => old.remove());
-      const ghost = el.cloneNode(true) as HTMLElement;
-      ghost.setAttribute("aria-hidden", "true");
-      ghost.setAttribute("data-look-ghost", "");
-      ghost.setAttribute("inert", "");
-      // The copy is a picture only: it must not be found, focused or clicked.
-      ghost.querySelectorAll("[data-card-section],[data-card-header],[id]").forEach((n) => {
-        n.removeAttribute("data-card-section"); n.removeAttribute("data-card-header"); n.removeAttribute("id");
-      });
-      Object.assign(ghost.style, { position: "absolute", top: "0", left: "0", width: "100%", zIndex: "25", pointerEvents: "none" });
-      host.appendChild(ghost);
-      const done = () => ghost.remove();
-      animate(ghost, { opacity: 0 }, { duration: 0.25, ease: "easeOut" }).then(done, done);
+      setLookN((n) => n + 1);
+      if (calm || !el) return;
+      lookFade.current?.stop();
+      lookFade.current = animate(el, { opacity: [0, 1] }, { duration: 0.17, ease: "easeOut" });
     };
     return () => { lookChangeRef.current = null; };
   }, [lookChangeRef, calm]);
@@ -755,7 +747,8 @@ export default function CardBuilderPreview({
                   <div className="px-5 pb-5 relative z-[2]">
                     {/* Section Previews — themed to match public card */}
                     {/* Switching a section on or off unfolds or folds it, instead of popping */}
-                    <AnimatePresence initial={false}>
+                    {/* A new look redraws the list at once: sections the old template showed do not linger while they fold away. */}
+                    <AnimatePresence key={lookN} initial={false}>
                     {sections.filter((s) => s.enabled && !(s.id === "hero" && v2) && !ownedByTemplate(s.id)).map((section, idx) => (
                       <FoldAway key={section.id} className="pt-4">
                       <div

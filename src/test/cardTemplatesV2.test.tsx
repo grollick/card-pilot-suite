@@ -10,7 +10,8 @@ import {
   BRAND_FONT_PAIRS, BRAND_SHAPES, COVER_VIDEO_LIMITS, STORY_MAX_SLIDES, WALLET_PASS_SUPPORT, MOTION_TEMPLATE_IDS, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { MOTION_LIMITS, particleCount } from "@/modules/card/components/CardMotionCanvas";
-import { KINETIC_MAX_SECONDS, typingStep } from "@/modules/card/components/CardTemplateV2Motion";
+import { KINETIC_MAX_SECONDS, typingStep, wholeItems } from "@/modules/card/components/CardTemplateV2Motion";
+import { FitName, fittedNameSize, nameWords, NAME_MIN_PX } from "@/modules/card/components/CardTemplateV2Parts";
 import fs from "node:fs";
 import CardTemplateV2 from "@/modules/card/components/CardTemplateV2";
 import TemplateSettingsPanel, { coverVideoProblem, cardAssetPath } from "@/modules/card/components/TemplateSettingsPanel";
@@ -371,7 +372,8 @@ describe("the carousel picker", () => {
     const { onApply, onPreview } = show(true);
     expect(screen.getByText("Pick a look. You can change the words, photos and colours anytime.")).toBeTruthy();
     const first = centre();
-    expect(onPreview).toHaveBeenLastCalledWith(first);
+    // Until the pro moves the carousel, the big card keeps showing their own card.
+    expect(onPreview).toHaveBeenLastCalledWith(null);
     expect(document.querySelectorAll("[data-template-thumb]").length).toBeLessThanOrEqual(5);
     expect(document.querySelector("[data-centre] [data-v2-top]")!.textContent).toContain("Test Pro");
 
@@ -392,7 +394,10 @@ describe("the carousel picker", () => {
     show(false);
     fireEvent.click(screen.getByRole("button", { name: "Motion" }));
     expect(tplOf(centre()!).kind).toBe("motion");
-    expect(document.querySelector("[data-centre] [data-template-motion]")!.textContent).toContain("Motion");
+    // The Pro and Motion labels sit beside the template's name, never on the slide.
+    expect(document.querySelector("[data-template-name] [data-template-motion]")!.textContent).toContain("Motion");
+    expect(document.querySelector("[data-template-name] [data-template-pro]")!.textContent).toContain("Pro");
+    expect(document.querySelector("[data-template-slide] [data-template-motion], [data-template-slide] [data-template-pro]")).toBeNull();
     expect(screen.getByRole("button", { name: "Unlock with Pro" })).toBeTruthy();
     // Only the middle slide moves; the slides beside it are still pictures.
     expect(document.querySelector("[data-centre] [data-v2-top]")!.hasAttribute("data-v2-still")).toBe(false);
@@ -784,7 +789,9 @@ describe("Motion templates", () => {
       expect(particleCount(mode, 4000, 4000)).toBeLessThanOrEqual(MOTION_LIMITS[mode]);
       expect(particleCount(mode, 390, 844)).toBeGreaterThan(0);
     }
-    expect(particleCount("snow", 390, 844)).toBe(34);
+    // A phone-sized card gets the full 40 flakes; the editor's smaller frame still gets plenty.
+    expect(particleCount("snow", 390, 844)).toBe(40);
+    expect(particleCount("snow", 300, 770)).toBeGreaterThanOrEqual(30);
     expect(MOTION_LIMITS.snow).toBeLessThanOrEqual(40);
   });
 
@@ -899,5 +906,133 @@ describe("Motion templates", () => {
     expect(contrastRatio("#FFFFFF", mixHex("#FFFFFF", snow, 0.66))).toBeGreaterThanOrEqual(4.5);
     // Stack: a caption starts where the fade over the photo is already dark.
     expect(contrastRatio("#FFFFFF", mixHex("#FFFFFF", tplOf("stack").palette.background, 0.94))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("templates v2 polish", () => {
+  beforeEach(() => { cleanup(); localStorage.clear(); });
+  const LONG = "Alexandria Montgomery-Fitzgerald";
+
+  it.each(named(CARD_TEMPLATES_V2))("%s: a long name can only wrap between words, never inside one", (_n, tpl) => {
+    const { theme_json, sections } = cardFor(tpl);
+    const root = render(
+      <CardTemplateV2 theme={resolveThemeFromJson(null, PALETTE, theme_json)} name={LONG} profession="Plumber" city="Thunder Bay"
+        avatarUrl={PROFILE.avatar_url} coverUrl={BASE_THEME_JSON.cover_url} actions={CTAS as any} sections={sections} text={templateTextOf(theme_json, tpl.id)} />,
+    ).container;
+    const h1 = root.querySelector<HTMLElement>("h1")!;
+    expect(h1.textContent!.replace(/\s+/g, " ")).toContain(tpl.id === "story" ? "Alexandria" : LONG.replace(/\s+/g, " "));
+    if (tpl.id === "story") return; // Story's bar is one small line that ends in "…"; the name is not a display heading there.
+    // Every word, and each side of a hyphen, is its own box that cannot break.
+    const boxes = [...h1.querySelectorAll<HTMLElement>("[data-v2-word]")];
+    expect(boxes.map((b) => b.textContent!.replace(/\.$/, ""))).toEqual(["Alexandria", "Montgomery-", "Fitzgerald"]);
+    for (const b of boxes) {
+      expect(b.style.whiteSpace).toBe("nowrap");
+      expect(b.style.display).toBe("inline-block");
+    }
+    // No letter of the name sits outside those boxes, and the heading never allows a break inside a word.
+    const outside = h1.cloneNode(true) as HTMLElement;
+    outside.querySelectorAll("[data-v2-word]").forEach((n) => n.remove());
+    expect(outside.textContent!.trim()).toBe("");
+    expect(["anywhere", "break-word"]).not.toContain(h1.style.overflowWrap);
+    expect(h1.style.wordBreak).not.toBe("break-all");
+  });
+
+  it("the name shrinks until its longest word fits, and never below the minimum", () => {
+    expect(fittedNameSize(76, 300, 400)).toBeNull();
+    const fitted = fittedNameSize(76, 500, 250)!;
+    expect(fitted).toBeLessThan(38.1);
+    expect(fitted * (500 / 76)).toBeLessThanOrEqual(250);
+    expect(fittedNameSize(30, 4000, 100)).toBe(NAME_MIN_PX);
+
+    // In a card: a word 420px wide in 210px of room halves the name's size.
+    const spyParent = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(210);
+    const spyWord = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(420);
+    try {
+      const again = render(<div><FitName style={{ fontSize: 40 }} watch="x">{nameWords("Fitzgerald")}</FitName></div>).container.querySelector("h1")!;
+      expect(parseFloat(again.style.fontSize)).toBeCloseTo(19.6, 1);
+    } finally { spyParent.mockRestore(); spyWord.mockRestore(); }
+  });
+
+  it("Terminal lists whole services only, with … when some are left out", () => {
+    expect(wholeItems(["Drain cleaning", "Leak repair"], 52)).toBe("Drain cleaning · Leak repair");
+    expect(wholeItems(["Google Business Profile setup", "Local search help", "Website care"], 52)).toBe("Google Business Profile setup · Local search help …");
+    expect(wholeItems(["A very long service name that goes on and on for far too long to fit"], 30)).toBe("A very long service name that …");
+    for (const out of [wholeItems(["Google Business Profile setup", "Search ads"], 20), wholeItems(["Supercalifragilistic service"], 10)]) {
+      expect(out).not.toMatch(/[a-z]…|\w …\w/i);
+    }
+  });
+
+  it("Radar's field has a placeholder that fits, and Holo never leaves a button alone beside a gap", () => {
+    const draw = (id: string, actions: any[]) => {
+      const { theme_json, sections } = cardFor(tplOf(id));
+      return render(<CardTemplateV2 theme={resolveThemeFromJson(null, PALETTE, theme_json)} name="Test Pro" actions={actions} sections={sections} onCovered={vi.fn()} />).container;
+    };
+    expect(draw("radar", CTAS).querySelector<HTMLInputElement>("[data-v2-covered-form] input")!.placeholder).toBe("ZIP or postal code");
+    cleanup();
+    // Call plus four more: an even two by two.
+    const four = [...draw("holo", CTAS).querySelectorAll<HTMLElement>("[data-card-actions] > div > button")];
+    expect(four).toHaveLength(4);
+    expect(four[0].parentElement!.style.gridTemplateColumns).toContain("repeat(2");
+    expect(four.every((b) => !b.style.gridColumn)).toBe(true);
+    cleanup();
+    // Call plus three more: the last one takes the full width.
+    const three = [...draw("holo", CTAS.slice(0, 4)).querySelectorAll<HTMLElement>("[data-card-actions] > div > button")];
+    expect(three).toHaveLength(3);
+    expect(three[2].style.gridColumn).toBe("1 / -1");
+  });
+
+  describe("the carousel", () => {
+    const data: TemplateCardData = {
+      name: "Test Pro", profession: "Plumber", company: "Test Plumbing Co", city: "Thunder Bay",
+      avatarUrl: PROFILE.avatar_url, coverUrl: BASE_THEME_JSON.cover_url, logoUrl: null,
+      actions: CTAS, iconsOnly: false, sections: FILLED, themeJson: BASE_THEME_JSON, packTokens: null, basePalette: PALETTE,
+    };
+    const show = (props: Record<string, any> = {}) => {
+      const onPreview = vi.fn();
+      render(<TemplateCarousel data={data} activeId={null} suggestedIds={["work_truck", "storefront"]} keepColours={false} onKeepColoursChange={vi.fn()} hasPro onApply={vi.fn()} onPreview={onPreview} {...props} />);
+      return onPreview;
+    };
+    const centre = () => document.querySelector("[data-centre]")!.getAttribute("data-template-slide");
+
+    it("turning by itself never changes the big card; once the pro moves it, the big card follows", () => {
+      vi.useFakeTimers();
+      try {
+        const onPreview = show();
+        const first = centre();
+        act(() => { vi.advanceTimersByTime(4100); });
+        expect(centre()).not.toBe(first);
+        act(() => { vi.advanceTimersByTime(4100); });
+        // Two turns on its own: the big card was only ever told to show the pro's own card.
+        expect(onPreview.mock.calls.every(([id]) => id === null)).toBe(true);
+        fireEvent.click(screen.getByRole("button", { name: "Next template" }));
+        expect(onPreview).toHaveBeenLastCalledWith(centre());
+      } finally { vi.useRealTimers(); }
+    });
+
+    it("shows a count instead of dots when there are more than eight templates", () => {
+      show();
+      expect(document.querySelector("[data-template-count]")!.textContent).toMatch(/^\d+ of 32$/);
+      expect(screen.queryByRole("group", { name: "Choose a template" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Next template" }));
+      const n = Number(document.querySelector("[data-template-count]")!.textContent!.split(" ")[0]);
+      fireEvent.click(screen.getByRole("button", { name: "Next template" }));
+      expect(document.querySelector("[data-template-count]")!.textContent).toBe(`${n + 1} of 32`);
+      // Eight or fewer: dots again.
+      fireEvent.click(screen.getByRole("button", { name: "Free" }));
+      expect(document.querySelector("[data-template-count]")).toBeNull();
+      expect(screen.getByRole("group", { name: "Choose a template" }).querySelectorAll("button")).toHaveLength(8);
+    });
+
+    it("desktop panel: the chips stay on one row, the arrows sit beside the slides, and the name and button stay at the bottom", () => {
+      show({ roomy: true });
+      expect(document.querySelector("[data-template-filters]")!.className).toContain("flex-nowrap");
+      const track = document.querySelector("[data-template-carousel]")!;
+      expect(track.contains(screen.getByRole("button", { name: "Next template" }))).toBe(false);
+      expect(track.contains(screen.getByRole("button", { name: "Previous template" }))).toBe(false);
+      const footer = document.querySelector("[data-template-footer]")!;
+      expect(footer.className).toContain("sticky");
+      expect(footer.querySelector("[data-template-name]")).not.toBeNull();
+      expect(footer.querySelector("[data-template-apply]")).not.toBeNull();
+    });
   });
 });

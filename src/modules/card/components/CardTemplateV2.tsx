@@ -7,7 +7,7 @@ import { type ResolvedCardTheme, contrastRatio, isDarkHex, legibleOn, mixHex, re
 import { QRCodeSVG } from "qrcode.react";
 import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, type BrandShapeId } from "@/lib/cardTemplates";
 import GalleryLightbox from "./GalleryLightbox";
-import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
+import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 import { useMotionGate } from "./CardMotionCanvas";
 import { drawMotionTemplate } from "./CardTemplateV2Motion";
@@ -242,7 +242,12 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     </div>
   );
   // The colour is always set here: the app's own heading colour must not leak onto a card.
-  const h1 = (style: React.CSSProperties, children: React.ReactNode, label?: string) => <h1 aria-label={label} style={{ ...reset, fontFamily: F1, overflowWrap: "anywhere", color: dark ? "#FFFFFF" : strong, ...style }}>{children}</h1>;
+  // A word of the name never breaks in the middle: the name shrinks until its longest word fits (FitName).
+  const h1 = (style: React.CSSProperties, children: React.ReactNode, label?: string) => (
+    <FitName label={label} watch={typeof children === "string" ? children : name} style={{ ...reset, fontFamily: F1, overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", color: dark ? "#FFFFFF" : strong, ...style }}>
+      {typeof children === "string" ? nameWords(children) : children}
+    </FitName>
+  );
   const para = (style: React.CSSProperties, children: React.ReactNode) => <p style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
   const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label);
 
@@ -424,7 +429,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
           {avatar(48, { borderRadius: 10 })}
           {company && <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: muted }}>{company}</span>}
         </div>
-        {h1({ marginTop: 34, fontSize: "clamp(40px, 14.4cqw, 56px)", lineHeight: 0.98, fontWeight: 600, letterSpacing: "-0.03em" }, <>{name}<span aria-hidden style={{ color: brandInk }}>.</span></>)}
+        {h1({ marginTop: 34, fontSize: "clamp(40px, 14.4cqw, 56px)", lineHeight: 0.98, fontWeight: 600, letterSpacing: "-0.03em" }, nameWords(name, <span aria-hidden style={{ color: brandInk }}>.</span>))}
         {on("about") && (aboutText || p.editor) && part("about", aboutText
           ? para({ fontSize: 16, lineHeight: 1.5, color: text }, aboutText)
           : hint("Add a line or two about your work"), { marginTop: 16 })}
@@ -906,7 +911,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
             <div data-photo-fade className="v2-rise" style={{ background: `linear-gradient(180deg, ${rgba(bg, 0)} 0px, ${rgba(bg, 0.88)} 72px, ${bg} 100%)`, padding: "84px 24px 0" }}>
               {company && para({ fontSize: 13, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: sky }, company)}
               {h1({ marginTop: 8, fontSize: "clamp(36px, 12.8cqw, 50px)", lineHeight: 0.95, fontWeight: 800, letterSpacing: "-0.035em", color: "#FFFFFF" },
-                words.length === 2 ? <>{words[0]}{" "}<br />{words[1]}</> : name)}
+                words.length === 2 ? <>{nameWords(words[0])}{" "}<br />{nameWords(words[1])}</> : name)}
               {on("about") && (aboutText || p.editor) && part("about", aboutText
                 ? para({ fontSize: 15, lineHeight: 1.5, color: text, maxWidth: 320 }, aboutText)
                 : hint("Add a line or two about your work"), { marginTop: 12 })}

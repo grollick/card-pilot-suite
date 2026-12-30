@@ -129,13 +129,15 @@ export interface TemplateCarouselProps {
   templates?: WholeCardTemplate[];
   /** The tallest a slide may be. A phone sheet passes less, so the button under the carousel stays in reach; the slide then shows the top of the card. */
   maxSlideHeight?: number;
+  /** The desktop Templates panel: arrows sit beside the slides, not on them, and the name and button stay in view at the bottom. */
+  roomy?: boolean;
 }
 
 /**
  * The Templates picker: a carousel where the slide in the middle is in focus and also
  * shows on the big card. Swipe or drag, arrow buttons, Left and Right keys, and dots.
  */
-export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, onKeepColoursChange, hasPro, onApply, onPreview, templates = CARD_TEMPLATES_V2, maxSlideHeight = 440 }: TemplateCarouselProps) {
+export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, onKeepColoursChange, hasPro, onApply, onPreview, templates = CARD_TEMPLATES_V2, maxSlideHeight = 440, roomy = false }: TemplateCarouselProps) {
   const calm = !!useReducedMotion();
   const [filter, setFilter] = useState<Filter>("all");
   const hasMotion = templates.some((t) => t.kind === "motion");
@@ -159,14 +161,28 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const slideW = Math.round(Math.max(132, Math.min(210, boxW * 0.52)));
-  const slideH = Math.min(maxSlideHeight, Math.round((CARD_H * slideW) / CARD_W));
-  const step = Math.round(slideW * 0.78);
+  // Desktop panel: the slide is as tall as the window allows, so the button under it never drops out of view.
+  const [winH, setWinH] = useState(() => (typeof window === "undefined" ? 900 : window.innerHeight));
+  useEffect(() => {
+    if (!roomy) return;
+    const read = () => setWinH(window.innerHeight);
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, [roomy]);
+  const maxH = roomy ? Math.min(maxSlideHeight, Math.max(220, winH - 500)) : maxSlideHeight;
+  const slideW = Math.round(Math.max(132, Math.min(210, boxW * (roomy ? 0.56 : 0.52))));
+  const slideH = Math.min(maxH, Math.round((CARD_H * slideW) / CARD_W));
+  // Desktop panel: the slides on each side stay whole inside the track, tucked behind the middle one.
+  const step = Math.round(roomy ? Math.max(40, Math.min(slideW * 0.78, (boxW - slideW * 0.8) / 2)) : slideW * 0.78);
 
   // ── Turning by itself, until the pro touches it; then never again ──
   const [touched, setTouched] = useState(wasTouched);
+  // The big card follows the middle slide only once the pro has moved the carousel themselves, this time it is open.
+  // Until then it keeps showing their own card, however the carousel turns.
+  const [engaged, setEngaged] = useState(false);
   const touch = useCallback(() => {
     setTouched(true);
+    setEngaged(true);
     try { localStorage.setItem(TOUCHED_KEY, "1"); } catch { /* private mode: it just turns again next time */ }
   }, []);
   useEffect(() => {
@@ -183,8 +199,8 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
     // The template in the middle was just taken off the card (Undo): show the card as it is, until the pro moves on.
     const undone = !!current && lastActive.current === current.id && activeId !== current.id;
     lastActive.current = activeId;
-    previewRef.current?.(current && current.id !== activeId && !undone ? current.id : null);
-  }, [current, activeId]);
+    previewRef.current?.(engaged && current && current.id !== activeId && !undone ? current.id : null);
+  }, [current, activeId, engaged]);
   useEffect(() => () => previewRef.current?.(null), []);
 
   const go = (to: number) => { touch(); setIndex(Math.max(0, Math.min(list.length - 1, to))); };
@@ -222,17 +238,28 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
   const locked = !!current && isProTemplate(current) && !hasPro;
   const inUse = !!current && current.id === activeId;
   const chips: Array<[Filter, string]> = [["all", "All"], ["free", "Free"], ["pro", "Pro"], ...(hasMotion ? [["motion", "Motion"] as [Filter, string]] : [])];
-  const arrow = "absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/95 text-foreground shadow-md transition-opacity hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0";
+  const arrow = (roomy ? "relative shrink-0" : "absolute top-1/2 z-20 -translate-y-1/2") + " flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background/95 text-foreground shadow-md transition-opacity hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0";
+
+  const prevBtn = (
+    <button type="button" aria-label="Previous template" disabled={at === 0} onClick={() => go(at - 1)} onPointerDown={(e) => e.stopPropagation()} className={`${arrow}${roomy ? "" : " left-1"}`}>
+      <ChevronLeft className="h-5 w-5" />
+    </button>
+  );
+  const nextBtn = (
+    <button type="button" aria-label="Next template" disabled={at >= list.length - 1} onClick={() => go(at + 1)} onPointerDown={(e) => e.stopPropagation()} className={`${arrow}${roomy ? "" : " right-1"}`}>
+      <ChevronRight className="h-5 w-5" />
+    </button>
+  );
 
   return (
     <div data-template-picker className="space-y-3">
       <p className="px-1 text-[13px] leading-snug text-muted-foreground">Pick a look. You can change the words, photos and colours anytime.</p>
 
-      <div className="flex flex-wrap gap-1.5 px-1" role="group" aria-label="Show templates">
+      <div className="flex flex-nowrap gap-1.5 px-1" role="group" aria-label="Show templates" data-template-filters>
         {chips.map(([f, label]) => (
           <button
             key={f} type="button" data-template-filter={f} aria-pressed={filter === f} onClick={() => pick(f)}
-            className={`min-h-[44px] rounded-full border px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`min-h-[44px] min-w-[44px] shrink-0 whitespace-nowrap rounded-full border px-3 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               filter === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"
             }`}
           >
@@ -241,6 +268,8 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
         ))}
       </div>
 
+      <div className={roomy ? "flex items-center gap-1" : "relative"}>
+      {roomy && prevBtn}
       <div
         ref={boxRef}
         role="group"
@@ -250,7 +279,7 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
         onKeyDown={onKey}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         data-template-carousel
-        className="relative w-full select-none overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative min-w-0 flex-1 select-none overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ height: slideH + 16, touchAction: "pan-y" }}
       >
         {list.map((t, i) => {
@@ -278,16 +307,6 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
               {far <= 2
                 ? <TemplateSlide template={t} data={data} keepColours={keepColours} width={slideW} height={slideH} moving={d === 0} />
                 : <div className="rounded-[18px] border border-border bg-muted" style={{ width: slideW, height: slideH }} />}
-              {isProTemplate(t) && (
-                <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[hsl(var(--brand-orange))] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow">
-                  {!hasPro && <Lock className="h-3 w-3" aria-hidden />} Pro
-                </span>
-              )}
-              {t.kind === "motion" && (
-                <span data-template-motion className="absolute right-2 top-9 flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-primary-foreground shadow">
-                  <Wand2 className="h-3 w-3" aria-hidden /> Motion
-                </span>
-              )}
               {t.id === activeId && (
                 <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow" aria-hidden>
                   <Check className="h-3.5 w-3.5" />
@@ -296,14 +315,14 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
             </div>
           );
         })}
-        <button type="button" aria-label="Previous template" disabled={at === 0} onClick={() => go(at - 1)} onPointerDown={(e) => e.stopPropagation()} className={`${arrow} left-1`}>
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <button type="button" aria-label="Next template" disabled={at >= list.length - 1} onClick={() => go(at + 1)} onPointerDown={(e) => e.stopPropagation()} className={`${arrow} right-1`}>
-          <ChevronRight className="h-5 w-5" />
-        </button>
+      </div>
+      {roomy ? nextBtn : <>{prevBtn}{nextBtn}</>}
       </div>
 
+      {/* A few templates: a dot each. Many: a plain count, since that many dots are too small to tap. */}
+      {list.length > 8 ? (
+        <p data-template-count className="text-center text-xs font-medium tabular-nums text-muted-foreground" aria-live="polite">{at + 1} of {list.length}</p>
+      ) : (
       <div className="flex justify-center" role="group" aria-label="Choose a template">
         {list.map((t, i) => (
           <button
@@ -315,12 +334,24 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
           </button>
         ))}
       </div>
+      )}
 
+      <div className={roomy ? "sticky bottom-0 z-30 -mx-2 space-y-3 border-t border-border/60 bg-background px-2 pb-2 pt-3" : "space-y-3"} data-template-footer>
       {current && (
         <div className="px-1 text-center" aria-live="polite">
-          <p className="flex items-center justify-center gap-1.5 text-[15px] font-semibold text-foreground" data-template-name>
+          <p className="flex flex-wrap items-center justify-center gap-1.5 text-[15px] font-semibold text-foreground" data-template-name>
             {current.name}
-            {locked && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Needs Pro" />}
+            {/* The Pro and Motion labels sit here, beside the name, so they never cover the card in the slide. */}
+            {isProTemplate(current) && (
+              <span data-template-pro className="flex items-center gap-1 rounded-full bg-[hsl(var(--brand-orange))] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                {locked && <Lock className="h-3 w-3" aria-label="Needs Pro" />} Pro
+              </span>
+            )}
+            {current.kind === "motion" && (
+              <span data-template-motion className="flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
+                <Wand2 className="h-3 w-3" aria-hidden /> Motion
+              </span>
+            )}
           </p>
           <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{current.description}</p>
           {suggestedIds.includes(current.id) && (
@@ -340,6 +371,7 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
         {locked && <Lock className="h-4 w-4" aria-hidden />}
         {inUse ? "This is your template" : locked ? "Unlock with Pro" : "Use this template"}
       </Button>
+      </div>
 
       <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
         <span className="min-w-0">

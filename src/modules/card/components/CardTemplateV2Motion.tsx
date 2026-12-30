@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Zap } from "lucide-react";
 import { legibleOn, mixHex, readableOn, isDarkHex } from "@/lib/cardTokens";
 import { MotionCanvas } from "./CardMotionCanvas";
+import { nameWords } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 import type { CardTemplateV2Props } from "./CardTemplateV2";
 
@@ -54,6 +55,24 @@ export function typingStep(total: number, each = 0.035, limit = KINETIC_MAX_SECO
   return total <= 1 ? 0 : Math.min(each, limit / total);
 }
 
+/**
+ * As many whole items as fit in the room, joined, with "…" when some are left out.
+ * An item is never cut in the middle of a word; one that is too long alone is cut after a whole word.
+ */
+export function wholeItems(items: string[], room: number, sep = " · "): string {
+  let out = "";
+  for (let i = 0; i < items.length; i++) {
+    const next = out ? out + sep + items[i] : items[i];
+    if (next.length <= room) { out = next; continue; }
+    if (out) return `${out} …`;
+    const words = items[i].split(/\s+/);
+    let cut = words[0];
+    for (let w = 1; w < words.length && `${cut} ${words[w]}`.length <= room; w++) cut += ` ${words[w]}`;
+    return `${cut}${cut.length < items[i].length || items.length > 1 ? " …" : ""}`;
+  }
+  return out;
+}
+
 /** Enough copies of a short list to fill a scrolling strip. */
 const filled = (items: string[], atLeast = 6) => {
   if (!items.length) return items;
@@ -83,14 +102,15 @@ function CoveredPill({ onAsk, c, font }: { onAsk?: (code: string) => void; c: { 
   const [code, setCode] = useState("");
   return (
     <form data-v2-covered-form onSubmit={(e) => { e.preventDefault(); if (onAsk && code.trim()) onAsk(code.trim()); }}
-      style={{ display: "flex", alignItems: "center", gap: 8, margin: "18px 22px 0", minHeight: 52, padding: "0 6px 0 16px", borderRadius: 999, background: c.field, border: `1px solid ${c.line}`, boxSizing: "border-box" }}>
-      <label style={{ flex: 1, minWidth: 0, display: "flex" }}>
+      style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 8px", margin: "18px 22px 0", minHeight: 52, padding: "3px 6px 3px 16px", borderRadius: 26, background: c.field, border: `1px solid ${c.line}`, boxSizing: "border-box" }}>
+      {/* On a narrow card the button drops under the field, so the placeholder is never cut off. */}
+      <label style={{ flex: "1 1 150px", minWidth: 0, display: "flex" }}>
         <span style={srOnly}>Your postal code or ZIP</span>
-        <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={10} autoComplete="postal-code" placeholder="Postal code or ZIP"
+        <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={10} autoComplete="postal-code" placeholder="ZIP or postal code"
           style={{ flex: 1, minWidth: 0, width: "100%", height: 44, border: 0, background: "transparent", color: c.ink, fontFamily: font, fontSize: 16, outline: "none" }} />
       </label>
       <button type="submit" data-v2-covered
-        style={{ flex: "none", height: 44, minHeight: 44, padding: "0 16px", border: "none", borderRadius: 999, background: c.brand, color: c.onBrand, fontFamily: font, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Am I covered?</button>
+        style={{ flex: "1 0 auto", height: 44, minHeight: 44, padding: "0 16px", border: "none", borderRadius: 999, background: c.brand, color: c.onBrand, fontFamily: font, fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Am I covered?</button>
     </form>
   );
 }
@@ -167,9 +187,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
 
     // ─── Kinetic: the name hops in letter by letter, services roll in a slot and along a slanted strip ───
     case "kinetic": {
-      const shown = words.length > 2 ? [words[0], words.slice(1).join(" ")] : words;
-      const longest = Math.max(1, ...shown.map((w) => w.length));
-      const letters = shown.join("").length;
+      const letters = words.join("").length;
       const each = typingStep(letters, 0.08, KINETIC_MAX_SECONDS - 0.9);
       let n = 0;
       const slot = serviceNames.slice(0, 4);
@@ -180,12 +198,10 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
           {avatar(42)}
           {(company || profession) && <span style={{ fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{company || profession}</span>}
         </div>
-        {h1({ margin: "36px 22px 0", fontSize: `clamp(34px, ${Math.min(19.5, 132 / longest).toFixed(1)}cqw, 76px)`, lineHeight: 0.95, fontWeight: 800, letterSpacing: "-0.04em" },
+        {h1({ margin: "36px 22px 0", fontSize: "clamp(34px, 19.5cqw, 76px)", lineHeight: 0.95, fontWeight: 800, letterSpacing: "-0.04em" },
           lines((w, i) => (
             <span aria-hidden style={{ color: i > 0 ? brandInk : undefined }}>
-              {[...w].map((ch, j) => ch === " "
-                ? <React.Fragment key={j}> </React.Fragment>
-                : <span key={j} className="v2m-hop" style={{ display: "inline-block", animationDelay: `${(n++ * each).toFixed(2)}s` }}>{ch}</span>)}
+              {nameWords(w, undefined, (part) => [...part].map((ch, j) => <span key={j} className="v2m-hop" style={{ display: "inline-block", animationDelay: `${(n++ * each).toFixed(2)}s` }}>{ch}</span>))}
             </span>
           )), name)}
         {slot.length > 0 && (
@@ -243,7 +259,8 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
             <Marquee back items={tapeB} sep="/" gap={22} style={{ ...tapeFont, fontSize: 15 }} />
           </div>
         </div>
-        <div style={{ position: "relative", padding: "14px 22px 0", display: "flex", alignItems: "center", gap: 16 }}>
+        {/* On a narrow card the name drops under the photo instead of being squeezed beside it. */}
+        <div style={{ position: "relative", padding: "14px 22px 0", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px 16px" }}>
           <div style={{ position: "relative", width: 132, height: 132, flex: "none" }}>
             <svg aria-hidden className="v2m-turn-slow" width="132" height="132" viewBox="0 0 132 132" style={{ position: "absolute", inset: 0 }}>
               {[...ring].map((ch, i) => (
@@ -252,8 +269,8 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
             </svg>
             {avatar(84, { position: "absolute", left: 24, top: 24, border: `3px solid ${brand}` })}
           </div>
-          <div style={{ minWidth: 0 }}>
-            {h1({ fontSize: "clamp(26px, 9.2cqw, 36px)", lineHeight: 0.98, fontWeight: 400, textTransform: "uppercase" }, lines((w) => w))}
+          <div style={{ minWidth: 0, flex: "1 1 150px" }}>
+            {h1({ fontSize: "clamp(26px, 9.2cqw, 36px)", lineHeight: 0.98, fontWeight: 400, textTransform: "uppercase" }, lines((w) => nameWords(w)))}
             {dot(company, city) && para({ marginTop: 8, fontSize: 14, color: text }, dot(company, city))}
           </div>
         </div>
@@ -381,7 +398,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
       const kicker = txt("kicker");
       return top({ background: `linear-gradient(180deg, ${bg} 0%, ${mixHex(bg, brand, 0.16)} 55%, ${mixHex(bg, brand, 0.3)} 100%)`, color: "#FFFFFF", overflow: "hidden" }, <>
         <MotionCanvas mode="snow" still={p.still} color="#FFFFFF" />
-        <div style={{ position: "relative", margin: "62px 20px 0", padding: "0 20px 22px", borderRadius: 28, background: frost, border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", textAlign: "center" }}>
+        <div style={{ position: "relative", margin: "62px 20px 0", padding: "0 20px 22px", borderRadius: 28, background: frost, border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(1px)", WebkitBackdropFilter: "blur(1px)", textAlign: "center" }}>
           <div style={{ display: "flex", justifyContent: "center", marginTop: -40 }}>
             {avatar(108, { border: "4px solid #FFFFFF", boxShadow: "0 10px 24px rgba(0,0,0,0.35)" })}
           </div>
@@ -516,7 +533,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
       const rows: Array<{ t: string; color: string; duty?: boolean }> = [
         { t: "$ whoami", color: prompt },
         { t: [name, profession.toLowerCase()].filter(Boolean).join(", "), color: "#F8FAFC" },
-        ...(serviceNames.length ? [{ t: "$ services --list", color: prompt }, { t: serviceNames.slice(0, 3).join(" · ").toLowerCase(), color: "#F8FAFC" }] : []),
+        ...(serviceNames.length ? [{ t: "$ services --list", color: prompt }, { t: wholeItems(serviceNames, 52).toLowerCase(), color: "#F8FAFC" }] : []),
         ...(status ? [{ t: "$ availability", color: prompt }, { t: status, color: orange, duty: !!p.isOnDuty }] : []),
       ];
       const total = rows.reduce((n, r) => n + r.t.length, 0);
@@ -536,7 +553,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
         </div>
         <div data-v2-typed={total} style={{ marginTop: 26, padding: 18, border: `1px solid ${line}`, borderRadius: 12, background: mixHex(bg, "#000000", 0.55), minHeight: 190, boxSizing: "border-box" }}>
           {rows.map((r, i) => (
-            <p key={i} data-card-duty={r.duty ? "" : undefined} style={{ position: "relative", margin: "0 0 10px", minHeight: 22, fontSize: 15, lineHeight: "22px", color: r.color, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            <p key={i} data-card-duty={r.duty ? "" : undefined} style={{ position: "relative", margin: "0 0 10px", minHeight: 22, fontSize: 15, lineHeight: "22px", color: r.color, whiteSpace: "pre-wrap", overflowWrap: "break-word" }}>
               <span style={srOnly}>{r.t}</span>
               <span aria-hidden data-v2-typing>{[...r.t].map((ch, j) => <span key={j} className="v2m-char" style={{ animationDelay: `${(n++ * each).toFixed(3)}s` }}>{ch}</span>)}</span>
             </p>
@@ -591,8 +608,9 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
           <div data-card-actions="v2" style={{ padding: "18px 22px 0", display: "flex", flexDirection: "column", gap: 10 }}>
             {callAct && btn(callAct, { height: 56, borderRadius: 16, background: `linear-gradient(90deg, ${brand}, ${acc})`, color: "#FFFFFF", fontSize: 17 }, callLabel(callAct))}
             {others.length > 0 && (
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(others.length, 3)}, minmax(0, 1fr))`, gap: 10 }}>
-                {others.map((a) => btn(a, { height: 50, borderRadius: 14, border: `1px solid ${mixHex(brand, bg, 0.35)}`, color: "#FFFFFF", fontSize: 15, fontWeight: 600, padding: "0 4px" }, a.label))}
+              <div style={{ display: "grid", gridTemplateColumns: `repeat(${others.length > 1 ? 2 : 1}, minmax(0, 1fr))`, gap: 10 }}>
+                {/* Two to a row; an odd one out takes the full width, so no button sits alone beside a gap. */}
+                {others.map((a, i) => btn(a, { height: 50, borderRadius: 14, border: `1px solid ${mixHex(brand, bg, 0.35)}`, color: "#FFFFFF", fontSize: 15, fontWeight: 600, padding: "0 4px", gridColumn: others.length % 2 === 1 && i === others.length - 1 ? "1 / -1" : undefined }, a.label))}
               </div>
             )}
           </div>

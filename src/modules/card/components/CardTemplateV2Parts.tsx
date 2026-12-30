@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { ChevronsLeftRight, Play, X } from "lucide-react";
 
 /**
@@ -11,6 +11,75 @@ import { ChevronsLeftRight, Play, X } from "lucide-react";
 const reset: React.CSSProperties = { marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 };
 const plainBtn: React.CSSProperties = { border: "none", background: "transparent", padding: 0, margin: 0, color: "inherit", fontFamily: "inherit", cursor: "pointer", boxSizing: "border-box" };
 const srOnly: React.CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+
+/** The smallest a display name is ever shrunk to. */
+export const NAME_MIN_PX = 16;
+
+const wordBox: React.CSSProperties = { display: "inline-block", whiteSpace: "nowrap" };
+
+/**
+ * A name as words that can never break in the middle: each word (and each part of a hyphenated
+ * word) is its own unbreakable box, so a line can only end between words or after a hyphen.
+ * `tail` rides with the last word (Ledger's full stop).
+ */
+export function nameWords(text: string, tail?: React.ReactNode, each?: (part: string, index: number) => React.ReactNode): React.ReactNode {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  let n = 0;
+  return words.map((word, i) => {
+    const parts = word.split(/(?<=-)(?=.)/);
+    return (
+      <React.Fragment key={i}>
+        {i > 0 && " "}
+        {parts.map((part, j) => {
+          const last = i === words.length - 1 && j === parts.length - 1;
+          return <span key={j} data-v2-word style={wordBox}>{each ? each(part, n++) : part}{last && tail}</span>;
+        })}
+      </React.Fragment>
+    );
+  });
+}
+
+/** The size a name must drop to so its widest word fits the room, never under the minimum. Null when it already fits. */
+export function fittedNameSize(now: number, widest: number, room: number, min = NAME_MIN_PX): number | null {
+  if (!room || !widest || widest <= room) return null;
+  return Math.max(min, Math.floor(now * (room / widest) * 0.98 * 10) / 10);
+}
+
+/**
+ * A template's big name. It is drawn at the template's own size; when the longest word is wider
+ * than the room it has, the whole name is made smaller until that word fits on one line.
+ */
+export function FitName({ style, label, watch, children }: { style: React.CSSProperties; label?: string; /** The text shown, so a new name is fitted again. */ watch?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const size = typeof style.fontSize === "number" ? `${style.fontSize}px` : String(style.fontSize ?? "");
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    let lastRoom = -1;
+    const fit = (force?: boolean) => {
+      const cs = getComputedStyle(box);
+      const own = getComputedStyle(el);
+      const num = (v: string) => parseFloat(v) || 0;
+      const room = Math.min(el.clientWidth || Infinity, box.clientWidth - num(cs.paddingLeft) - num(cs.paddingRight) - num(own.marginLeft) - num(own.marginRight));
+      if (!Number.isFinite(room) || room <= 0 || (!force && room === lastRoom)) return;
+      lastRoom = room;
+      el.style.fontSize = size;
+      let widest = 0;
+      el.querySelectorAll<HTMLElement>("[data-v2-word]").forEach((w) => { widest = Math.max(widest, w.offsetWidth); });
+      const next = fittedNameSize(parseFloat(getComputedStyle(el).fontSize), widest, room);
+      if (next) el.style.fontSize = `${next}px`;
+    };
+    fit(true);
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => fit()) : null;
+    ro?.observe(box);
+    // A web font arriving changes how wide the words are.
+    let live = true;
+    (document as any).fonts?.ready?.then?.(() => { if (live) fit(true); });
+    return () => { live = false; ro?.disconnect(); };
+  }, [size, watch, style.fontFamily, style.fontWeight, style.letterSpacing, style.textTransform]);
+  return <h1 ref={ref} aria-label={label} data-v2-name style={style}>{children}</h1>;
+}
 
 /** A cover video plays only when it is welcome: not with reduced motion, not on Save-Data or a 2G connection. */
 export function canPlayCoverVideo(): boolean {

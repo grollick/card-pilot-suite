@@ -28,7 +28,7 @@ type Wire = { pts: Array<[number, number]>; len: number; at: number };
 
 /** How many particles a card of this size gets: fewer on a small card, never more than the cap. */
 export function particleCount(mode: MotionCanvasMode, w: number, h: number): number {
-  if (mode === "snow") return Math.max(0, Math.min(MOTION_LIMITS.snow, Math.round((w * h) / 9700)));
+  if (mode === "snow") return Math.max(0, Math.min(MOTION_LIMITS.snow, Math.round((w * h) / 6500)));
   if (mode === "bubbles") return Math.max(0, Math.min(MOTION_LIMITS.bubbles, Math.round(w / 28)));
   return MOTION_LIMITS.spark;
 }
@@ -92,7 +92,7 @@ export function MotionCanvas({ mode, still, color, dim }: {
       const n = particleCount(mode, w, h);
       if (mode === "spark") { wires = wiresFor(w, h); return; }
       dots = Array.from({ length: n }, () => mode === "snow"
-        ? { x: rnd() * w, y: rnd() * h, r: 1 + rnd() * 2.2, o: 0.35 + rnd() * 0.55, v: 45 + rnd() * 60, ph: rnd() * 6.28 }
+        ? { x: rnd() * w, y: rnd() * h, r: 1.8 + rnd() * 2.4, o: 0.65 + rnd() * 0.35, v: 45 + rnd() * 60, ph: rnd() * 6.28 }
         : { x: (0.06 + rnd() * 0.88) * w, y: rnd(), r: 4 + rnd() * 9, o: 1, v: 0.07 + rnd() * 0.08, ph: rnd() * 6.28 });
     };
 
