@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { imageSizeOf } from "@/lib/photoSizes";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -55,6 +57,8 @@ export default function BrandKitSettings() {
   const [secondaryColor, setSecondaryColor] = useState("#1E3A8A");
   const [fontFamily, setFontFamily] = useState("Inter");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [logoPx, setLogoPx] = useState<{ w: number; h: number } | null>(null);
+  const [logoVector, setLogoVector] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -90,6 +94,8 @@ export default function BrandKitSettings() {
         .from("card-assets")
         .getPublicUrl(path);
 
+      setLogoVector(/\.svg$/i.test(file.name) || file.type === "image/svg+xml");
+      setLogoPx(await imageSizeOf(file));
       setLogoUrl(urlData.publicUrl);
       toast.success("Logo uploaded");
     } catch (err: any) {
@@ -218,7 +224,7 @@ export default function BrandKitSettings() {
             Upload Logo
           </Button>
         )}
-        <p className="text-xs text-muted-foreground">PNG or SVG recommended. Max 2 MB.</p>
+        <PhotoSizeHint spot="logo" size={logoUrl ? logoPx : null} vector={logoVector} />
       </div>
 
       <Button onClick={handleSave} disabled={saving} className="shadow-glow">

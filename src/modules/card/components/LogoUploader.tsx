@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { LOGO_ACCEPT, LOGO_TYPES_TEXT, uploadCardLogo } from "@/lib/logoUpload";
 import { logoPositionsFor } from "@/lib/cardLogo";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { imageSizeOf } from "@/lib/photoSizes";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -97,6 +99,9 @@ export default function LogoUploader({
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  // The size of the logo uploaded in this visit, for the gentle "a bit small" note (an SVG is sharp at any size).
+  const [logoPx, setLogoPx] = useState<{ w: number; h: number } | null>(null);
+  const [logoVector, setLogoVector] = useState(false);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -104,7 +109,10 @@ export default function LogoUploader({
     setUploading(true);
     try {
       // Checks the type and size, and turns phone formats (HEIC, AVIF) into one every browser shows.
-      onLogoChange(await uploadCardLogo(file, user.id));
+      const url = await uploadCardLogo(file, user.id);
+      setLogoVector(/\.svg$/i.test(file.name) || file.type === "image/svg+xml");
+      setLogoPx(await imageSizeOf(file));
+      onLogoChange(url);
       toast.success("Logo added to your card");
     } catch (err: any) {
       toast.error(err?.message || "The logo didn't upload. Try again.");
@@ -134,6 +142,7 @@ export default function LogoUploader({
               </Button>
             </div>
           </div>
+          <PhotoSizeHint spot="logo" size={logoPx} vector={logoVector} />
 
           {/* Position selector */}
           {templatePositions && templatePositions.length === 0 && (
@@ -296,7 +305,8 @@ export default function LogoUploader({
             {uploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ImagePlus className="h-4 w-4 mr-2" />}
             {uploading ? "Uploading…" : "Upload logo"}
           </Button>
-          <p className="text-[10px] leading-snug text-muted-foreground">{LOGO_TYPES_TEXT}, up to 25 MB.</p>
+          <PhotoSizeHint spot="logo" />
+          <p className="text-[11px] leading-snug text-muted-foreground">Also takes {LOGO_TYPES_TEXT}, up to 25 MB.</p>
         </>
       )}
     </div>

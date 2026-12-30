@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { photoAdvice, photoCheck } from "@/lib/photoSizes";
 
 export interface SectionContent {
   // About
@@ -67,6 +69,8 @@ interface SectionEditorProps {
   inline?: boolean;
   /** Told about every unsaved edit, so the preview can show it while typing. */
   onDraftChange?: (content: SectionContent) => void;
+  /** The template the card wears, for the picture size hints. */
+  photoTemplateId?: string | null;
 }
 
 const SOCIAL_PLATFORMS = [
@@ -159,6 +163,7 @@ export default function SectionEditor({
   sectionEnabled = false,
   inline = false,
   onDraftChange,
+  photoTemplateId = null,
 }: SectionEditorProps) {
   const [draft, setDraft] = useState<SectionContent>(content);
 
@@ -206,11 +211,11 @@ export default function SectionEditor({
           {sectionId === "about" && <AboutEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "services" && <ServicesEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "testimonials" && <TestimonialsEditor draft={draft} setDraft={setDraft} />}
-          {sectionId === "gallery" && <GalleryEditor draft={draft} setDraft={setDraft} />}
+          {sectionId === "gallery" && <GalleryEditor draft={draft} setDraft={setDraft} photoTemplateId={photoTemplateId} />}
           {sectionId === "social" && <SocialEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "contact" && <ContactEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "booking" && <BookingEditor draft={draft} setDraft={setDraft} />}
-          {sectionId === "projects" && <ProjectsEditor draft={draft} setDraft={setDraft} />}
+          {sectionId === "projects" && <ProjectsEditor draft={draft} setDraft={setDraft} photoTemplateId={photoTemplateId} />}
           {sectionId === "video_intro" && <VideoIntroEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "quote_calculator" && <QuoteCalculatorEditor draft={draft} setDraft={setDraft} sectionEnabled={sectionEnabled} />}
           <div className="flex gap-2 pt-4 border-t border-border">
@@ -375,8 +380,11 @@ function TestimonialsEditor({ draft, setDraft }: { draft: SectionContent; setDra
   );
 }
 
-function GalleryEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (d: SectionContent) => void }) {
+function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: SectionContent; setDraft: (d: SectionContent) => void; photoTemplateId?: string | null }) {
   const images = draft.images || [];
+  // Each picture's real size, read once its preview loads, for the gentle "a bit small" and "will be cropped" notes.
+  const [sizes, setSizes] = useState<Record<string, { w: number; h: number }>>({});
+  const advice = photoAdvice("gallery", photoTemplateId);
 
   const addImage = () => {
     setDraft({ ...draft, images: [...images, { url: "", caption: "" }] });
@@ -394,6 +402,7 @@ function GalleryEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">Add image URLs for your gallery. You can paste links from Instagram, your portfolio, or any image host.</p>
+      <PhotoSizeHint spot="gallery" templateId={photoTemplateId} />
       {images.map((img, idx) => (
         <div key={idx} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
@@ -413,8 +422,13 @@ function GalleryEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (
             onChange={(e) => updateImage(idx, "caption", e.target.value)}
           />
           {img.url && (
-            <img src={img.url} alt={img.caption || ""} className="w-full h-24 object-cover rounded-md" />
+            <img src={img.url} alt={img.caption || ""} className="w-full h-24 object-cover rounded-md"
+              onLoad={(e) => { const el = e.currentTarget; if (el.naturalWidth > 0) setSizes((m) => ({ ...m, [img.url]: { w: el.naturalWidth, h: el.naturalHeight } })); }} />
           )}
+          {img.url && (() => {
+            const check = photoCheck(advice, sizes[img.url]);
+            return check.small || check.crop ? <PhotoSizeHint spot="gallery" templateId={photoTemplateId} size={sizes[img.url]} hideHint /> : null;
+          })()}
         </div>
       ))}
       <Button variant="outline" size="sm" className="w-full" onClick={addImage}>
@@ -514,7 +528,7 @@ function BookingEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (
   );
 }
 
-function ProjectsEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (d: SectionContent) => void }) {
+function ProjectsEditor({ draft, setDraft, photoTemplateId = null }: { draft: SectionContent; setDraft: (d: SectionContent) => void; photoTemplateId?: string | null }) {
   return (
     <div className="space-y-3">
       <div>
@@ -547,6 +561,10 @@ function ProjectsEditor({ draft, setDraft }: { draft: SectionContent; setDraft: 
       <p className="text-xs text-muted-foreground">
         Projects are managed from the Projects page under Customers → Projects. Public projects will automatically appear on your card.
       </p>
+      <div className="space-y-1">
+        <p className="text-[11px] leading-snug text-muted-foreground">Before and after photos:</p>
+        <PhotoSizeHint spot="compare" templateId={photoTemplateId} />
+      </div>
     </div>
   );
 }

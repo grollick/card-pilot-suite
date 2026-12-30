@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { videoSizeOf } from "@/lib/photoSizes";
 import {
   BRAND_FONT_PAIRS, BRAND_SHAPES, COVER_VIDEO_LIMITS, STORY_MAX_SLIDES, brandShapeOf, storySlidesOf, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
@@ -52,6 +54,7 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
   const { user } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [videoPx, setVideoPx] = useState<{ w: number; h: number } | null>(null);
 
   if (template.id === "cinematic") {
     const video = typeof settings.video_url === "string" ? settings.video_url : "";
@@ -68,6 +71,7 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
         const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, cacheControl: "31536000" });
         if (error) throw error;
         const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
+        setVideoPx(await videoSizeOf(file));
         onSettings({ video_url: data.publicUrl });
         if (video) await removeFile(video);
         toast.success("Video added to your cover.");
@@ -81,7 +85,7 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
     return (
       <div data-template-settings="cinematic" className="space-y-2">
         <p className="text-xs leading-snug text-muted-foreground">
-          Optional cover video: MP4 or WebM, up to 30 seconds and 25 MB. It plays silently behind your name. Visitors on a slow connection, or with reduced motion on, see your cover photo instead.
+          Optional cover video. It plays silently behind your name. Visitors on a slow connection, or with reduced motion on, see your cover photo instead.
         </p>
         {video && <video src={video} muted playsInline controls preload="metadata" className="aspect-video w-full rounded-lg bg-black" />}
         <input ref={fileRef} type="file" accept="video/mp4,video/webm" className="sr-only" aria-label="Cover video file" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
@@ -92,11 +96,12 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
           </Button>
           {video && (
             <Button type="button" variant="outline" className="h-11" disabled={busy} aria-label="Remove cover video"
-              onClick={async () => { onSettings({ video_url: null }); await removeFile(video); toast.success("Video removed. Your cover photo shows again."); }}>
+              onClick={async () => { setVideoPx(null); onSettings({ video_url: null }); await removeFile(video); toast.success("Video removed. Your cover photo shows again."); }}>
               <Trash2 className="h-4 w-4" aria-hidden />
             </Button>
           )}
         </div>
+        <PhotoSizeHint spot="coverVideo" templateId="cinematic" size={videoPx} />
       </div>
     );
   }
@@ -123,7 +128,12 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
         <div>
           <p className="text-xs font-medium text-foreground">Pattern</p>
           {hasLogo
-            ? <p className="mt-1 text-xs leading-snug text-muted-foreground">The pattern is made from your logo. Remove the logo to pick a shape instead.</p>
+            ? (
+              <div className="mt-1 space-y-1">
+                <p className="text-xs leading-snug text-muted-foreground">The pattern is made from your logo. Remove the logo to pick a shape instead.</p>
+                <PhotoSizeHint spot="logo" />
+              </div>
+            )
             : (
               <div role="group" aria-label="Pattern shape" className="mt-1.5 grid grid-cols-4 gap-1.5">
                 {BRAND_SHAPES.map((x) => (
@@ -132,6 +142,12 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
                 ))}
               </div>
             )}
+          {!hasLogo && (
+            <div className="mt-1.5 space-y-1">
+              <p className="text-[11px] leading-snug text-muted-foreground">Or add a logo, and the pattern is made from it.</p>
+              <PhotoSizeHint spot="logo" />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -153,6 +169,10 @@ export default function TemplateSettingsPanel({ template, settings, fonts, hasLo
         <p className="text-xs leading-snug text-muted-foreground">
           Your slides, in order, up to {STORY_MAX_SLIDES}. Each one is built from your card: change its words under Template wording, and its photos and services in their own sections.
         </p>
+        <div data-story-photo-hint className="space-y-1">
+          <p className="text-[11px] leading-snug text-muted-foreground">Slides fill the whole card, so tall pictures fit best. Cover photo and the first two gallery photos:</p>
+          <PhotoSizeHint spot="cover" templateId="story" />
+        </div>
         <ul className="space-y-1.5">
           {slides.map((x, i) => (
             <li key={x.id} data-story-slide={x.id} className="flex min-h-[48px] items-center gap-1 rounded-lg border border-border bg-card px-2">

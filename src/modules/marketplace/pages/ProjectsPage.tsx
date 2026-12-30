@@ -11,7 +11,9 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import { useProjects, useCreateProject, useDeleteProject, type Project } from "@/hooks/useProjects";
-import { useProfile } from "@/hooks/useCard";
+import { useCard, useProfile } from "@/hooks/useCard";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { imageSizeOf, photoTemplateIdOf } from "@/lib/photoSizes";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
@@ -19,6 +21,9 @@ import GuzzlLogo from "@/components/brand/GuzzlLogo";
 export default function ProjectsPage() {
   const { data: projects = [], isLoading } = useProjects();
   const { data: profile } = useProfile();
+  const { data: card } = useCard();
+  const photoTemplateId = photoTemplateIdOf((card as any)?.theme_json);
+  const [picked, setPicked] = useState<{ before: { w: number; h: number } | null; after: { w: number; h: number } | null }>({ before: null, after: null });
   const createProject = useCreateProject();
   const deleteProject = useDeleteProject();
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -36,6 +41,8 @@ export default function ProjectsPage() {
     if (error) { toast.error("Upload failed"); setUploading(null); return; }
     const { data: urlData } = supabase.storage.from("card-assets").getPublicUrl(path);
     setForm(f => ({ ...f, [`${type}_image_url`]: urlData.publicUrl }));
+    const px = await imageSizeOf(file);
+    setPicked(p => ({ ...p, [type]: px }));
     setUploading(null);
   };
 
@@ -53,6 +60,7 @@ export default function ProjectsPage() {
     toast.success("Project created!");
     setDialogOpen(false);
     setForm({ title: "", description: "", location: "", services_used: "", before_image_url: "", after_image_url: "", is_public: true });
+    setPicked({ before: null, after: null });
   };
 
   const handleShare = (project: Project) => {
@@ -137,6 +145,7 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               </div>
+              <PhotoSizeHint spot="compare" templateId={photoTemplateId} size={picked.before && form.before_image_url ? picked.before : picked.after && form.after_image_url ? picked.after : null} />
               <div className="space-y-2">
                 <Label>Services Used</Label>
                 <Input value={form.services_used} onChange={e => setForm(f => ({ ...f, services_used: e.target.value }))} placeholder="Painting, Tiling, Plumbing" />

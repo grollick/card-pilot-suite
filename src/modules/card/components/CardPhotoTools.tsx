@@ -10,6 +10,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import CoverPositioner from "./CoverPositioner";
 import LogoUploader from "./LogoUploader";
 import ImageCropDialog from "./ImageCropDialog";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { imageSizeOf, photoAdvice } from "@/lib/photoSizes";
 
 const BG_PRESETS = [
   { label: "None", value: "transparent" },
@@ -58,6 +60,10 @@ interface CardPhotoToolsProps {
   onLogoVerticalAlignChange?: (val: "top" | "center" | "bottom") => void;
   /** The new template the card wears, if any (the logo settings follow it). */
   logoTemplateId?: string | null;
+  /** The template the card wears, for the picture size hints ("modern" for the full-width layout, null for none). */
+  photoTemplateId?: string | null;
+  /** Starts dragging the photo on the card, on the layouts that allow it. */
+  onRepositionPhoto?: () => void;
   avatarShape?: "circle" | "rounded" | "square";
   onAvatarShapeChange?: (shape: "circle" | "rounded" | "square") => void;
   avatarBorderWidth?: number;
@@ -109,6 +115,8 @@ export default function CardPhotoTools({
   logoVerticalAlign = "center",
   onLogoVerticalAlignChange,
   logoTemplateId = null,
+  photoTemplateId = null,
+  onRepositionPhoto,
   avatarShape = "circle",
   onAvatarShapeChange,
   avatarBorderWidth = 3,
@@ -187,6 +195,7 @@ export default function CardPhotoTools({
     if (!user) return;
     setUploading(true);
     try {
+      setAvatarPx(await imageSizeOf(blob));
       const file = new File([blob], "avatar.png", { type: "image/png" });
       const path = `${user.id}/avatar.png`;
       const url = await uploadFile(file, path);
@@ -217,6 +226,7 @@ export default function CardPhotoTools({
     if (!user) return;
     setUploading(true);
     try {
+      setCoverPx(await imageSizeOf(blob));
       const file = new File([blob], "cover.png", { type: "image/png" });
       const path = `${user.id}/cover.png`;
       const url = await uploadFile(file, path);
@@ -228,6 +238,18 @@ export default function CardPhotoTools({
       setUploading(false);
     }
   }, [user, onCoverChange]);
+
+  // The size of the picture uploaded in this visit, for the gentle "a bit small" and "will be cropped" notes.
+  const [avatarPx, setAvatarPx] = useState<{ w: number; h: number } | null>(null);
+  const [coverPx, setCoverPx] = useState<{ w: number; h: number } | null>(null);
+  const coverPositionRef = useRef<HTMLDivElement>(null);
+  const showCoverPosition = () => {
+    const el = coverPositionRef.current;
+    el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    el?.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true });
+  };
+  const avatarBest = photoAdvice("avatar", photoTemplateId);
+  const coverBest = photoAdvice("cover", photoTemplateId);
 
   const handleRemoveBackground = async () => {
     if (!avatarUrl || !user) return;
@@ -333,6 +355,7 @@ export default function CardPhotoTools({
             <Camera className="h-4 w-4" />
           </Button>
         </div>
+        <PhotoSizeHint spot="avatar" templateId={photoTemplateId} size={avatarPx} onReposition={onRepositionPhoto} />
       </div>
 
       {/* Remove Background + Rotation */}
@@ -599,6 +622,7 @@ export default function CardPhotoTools({
             <Camera className="h-4 w-4" />
           </Button>
         </div>
+        <PhotoSizeHint spot="cover" templateId={photoTemplateId} size={coverPx} onReposition={coverUrl ? showCoverPosition : undefined} />
       </div>
 
       {/* AI Backdrop Generator */}
@@ -616,7 +640,7 @@ export default function CardPhotoTools({
         </div>
         {coverUrl && (
           <div className="flex items-center gap-2">
-            <div className="flex-1">
+            <div className="flex-1" ref={coverPositionRef} data-cover-position>
               <CoverPositioner
                 coverUrl={coverUrl}
                 offsetY={coverOffsetY}
@@ -663,6 +687,7 @@ export default function CardPhotoTools({
         onClose={() => setCropSrc(null)}
         onCropComplete={handleCroppedUpload}
         aspect={1}
+        best={avatarBest.shown && avatarBest.ratio !== 1 ? { aspect: avatarBest.ratio, label: `Best fit (${avatarBest.shape})` } : null}
         title="Crop Profile Photo"
       />
 
@@ -673,6 +698,7 @@ export default function CardPhotoTools({
         onClose={() => setCoverCropSrc(null)}
         onCropComplete={handleCroppedCoverUpload}
         aspect={16 / 9}
+        best={coverBest.shown ? { aspect: coverBest.ratio, label: `Best fit (${coverBest.shape})` } : null}
         title="Crop Cover Photo"
       />
     </div>

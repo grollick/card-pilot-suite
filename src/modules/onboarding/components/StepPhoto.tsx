@@ -1,7 +1,9 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, ImagePlus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OnboardingStepWrapper from "./OnboardingStepWrapper";
+import PhotoSizeHint from "@/components/PhotoSizeHint";
+import { imageSizeOf } from "@/lib/photoSizes";
 
 interface Props {
   photoUrl: string | null;
@@ -20,8 +22,13 @@ export default function StepPhoto({ photoUrl, initial, uploading, onPick, onNext
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (file) onPick(file);
+    if (!file) return;
+    onPick(file);
+    // Advice only: the picture is used either way.
+    setPicked(null);
+    imageSizeOf(file).then(setPicked);
   };
+  const [picked, setPicked] = useState<{ w: number; h: number } | null>(null);
 
   return (
     <OnboardingStepWrapper stepKey="photo">
@@ -52,6 +59,8 @@ export default function StepPhoto({ photoUrl, initial, uploading, onPick, onNext
           {uploading ? "Adding your picture…" : photoUrl ? "Tap to change it" : "Tap to add your photo or logo"}
         </span>
       </button>
+
+      <PhotoSizeHint spot="avatar" size={picked} className="text-center" />
 
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="h-11 gap-1.5" disabled={uploading} onClick={() => cameraRef.current?.click()}>

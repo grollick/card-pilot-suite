@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import PhotoImportDialog, { type ImportedProject } from "@/modules/card/components/PhotoImportDialog";
 import ContentImportDialog, { type ImportResult } from "@/modules/card/components/ContentImportDialog";
 import CardPhotoTools from "@/modules/card/components/CardPhotoTools";
+import { photoTemplateIdOf } from "@/lib/photoSizes";
 import LogoUploader from "@/modules/card/components/LogoUploader";
 import SectionEditor, { type SectionContent } from "@/modules/card/components/SectionEditor";
 import CardAssistant from "@/modules/card/components/CardAssistant";
@@ -892,6 +893,8 @@ export default function CardBuilder() {
   const logoTemplateId = templateForLayout(s.previewTheme.header.layout)?.id
     // The six older templates that place the logo themselves; Classic and Bold Banner keep the full controls.
     ?? (s.previewTheme.header.layout in OLDER_LAYOUT_LOGO ? s.previewTheme.header.layout : null);
+  // The template whose picture boxes the size hints follow (the saved look, not a hovered one).
+  const photoTemplateId = photoTemplateIdOf(s.themeJson);
   const logoEl = (
     <LogoUploader
       bare focusKey={logoFocus} templateId={logoTemplateId}
@@ -967,6 +970,8 @@ export default function CardBuilder() {
           logoNameGap={s.logoNameGap} onLogoNameGapChange={s.handleLogoNameGapChange}
           logoVerticalAlign={s.logoVerticalAlign} onLogoVerticalAlignChange={s.handleLogoVerticalAlignChange}
           logoTemplateId={logoTemplateId}
+          photoTemplateId={photoTemplateId}
+          onRepositionPhoto={canReposition ? () => { s.setEditingSection("hero"); setRepositionMode(true); } : undefined}
           {...avatarThemeProps}
         />
   );
@@ -1162,6 +1167,7 @@ export default function CardBuilder() {
       userName={s.profile?.name ?? ""}
       company={s.profile?.company ?? ""}
       sectionEnabled={!!(sec as any).enabled}
+      photoTemplateId={photoTemplateId}
     />
   );
   const sectionFields = editingSec ? fieldsFor(editingSec) : null;

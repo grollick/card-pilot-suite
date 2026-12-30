@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Cropper, { Area } from "react-easy-crop";
 import {
   Dialog,
@@ -42,6 +42,8 @@ interface ImageCropDialogProps {
   onCropComplete: (blob: Blob) => void;
   aspect?: number;
   title?: string;
+  /** The shape the card's template shows this picture in, offered first when it is not one of the usual shapes. */
+  best?: { aspect: number; label: string } | null;
 }
 
 async function getCroppedBlob(imageSrc: string, crop: Area): Promise<Blob> {
@@ -75,14 +77,21 @@ export default function ImageCropDialog({
   onCropComplete,
   aspect: _initialAspect = 1,
   title = "Crop Photo",
+  best = null,
 }: ImageCropDialogProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
   const [processing, setProcessing] = useState(false);
   const isWide = _initialAspect > 1.1;
-  const presets = isWide ? COVER_PRESETS : PROFILE_PRESETS;
+  const usual = isWide ? COVER_PRESETS : PROFILE_PRESETS;
+  const presets: PresetItem[] = best && Math.abs((usual[0].aspect ?? 0) - best.aspect) > 0.02
+    ? [{ label: best.label, value: "best", aspect: best.aspect, shape: "rect", icon: RectangleHorizontal }, ...usual]
+    : usual;
   const [activePreset, setActivePreset] = useState(presets[0].value);
+  // Each time it opens, start from the first shape (the template's own when there is one).
+  const firstPreset = presets[0].value;
+  useEffect(() => { if (open) setActivePreset(firstPreset); }, [open, firstPreset]);
   const [customW, setCustomW] = useState("16");
   const [customH, setCustomH] = useState("9");
 
