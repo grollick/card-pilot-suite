@@ -26,6 +26,7 @@ import CardAssistant from "@/modules/card/components/CardAssistant";
 import CardThemeEditor from "@/modules/card/components/CardThemeEditor";
 import CardTextPanel, { type TextPart } from "@/modules/card/components/CardTextPanel";
 import { LEGACY_TEXT_KEYS, cardFontsOf, clearedLegacyText } from "@/lib/cardText";
+import { OLDER_LAYOUT_LOGO } from "@/lib/cardLogo";
 import { activeWholeTemplateId as wornWholeTemplateId, getWholeTemplate as wholeTemplateById } from "@/lib/cardTemplates";
 import CardBuilderHeader from "@/modules/card/components/CardBuilderHeader";
 import CardSwitcher from "@/modules/card/components/CardSwitcher";
@@ -888,7 +889,9 @@ export default function CardBuilder() {
 
   // ── Settings blocks shared by the desktop panel and the phone sheets ──
   // The logo settings: under Company in "Your Details" (also the hero settings) and in Style > Photos, same values.
-  const logoTemplateId = templateForLayout(s.previewTheme.header.layout)?.id ?? null;
+  const logoTemplateId = templateForLayout(s.previewTheme.header.layout)?.id
+    // The six older templates that place the logo themselves; Classic and Bold Banner keep the full controls.
+    ?? (s.previewTheme.header.layout in OLDER_LAYOUT_LOGO ? s.previewTheme.header.layout : null);
   const logoEl = (
     <LogoUploader
       bare focusKey={logoFocus} templateId={logoTemplateId}

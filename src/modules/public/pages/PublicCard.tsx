@@ -677,6 +677,7 @@ export default function PublicCard() {
                   coverOffsetY={typeof themeJson.cover_offset_y === "number" ? themeJson.cover_offset_y : 0}
                   coverFlipX={themeJson.cover_flip_x === true}
                   logoUrl={(themeJson.logo_url as string) || null}
+                  logo={logoSettingsOf(themeJson)}
                   uppercaseName={theme.fonts.nameTransform === "uppercase"}
                   nameItalic={theme.fonts.nameItalic === true}
                   nameFontSize={theme.fonts.nameFontSize ?? null}

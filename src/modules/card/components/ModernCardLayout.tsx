@@ -28,6 +28,8 @@ import QuoteCalculator, { getSavedCalcPreset } from "@/modules/card/components/Q
 import GalleryLightbox from "@/modules/card/components/GalleryLightbox";
 import ScanToSaveWidget from "@/modules/card/components/ScanToSaveWidget";
 import ReviewForm from "@/modules/public/components/ReviewForm";
+import CardLogoMark from "@/modules/card/components/CardLogoMark";
+import { logoSettingsOf, logoSpotFor } from "@/lib/cardLogo";
 import type { ResolvedCardTheme } from "@/lib/cardTokens";
 import type { CardSection } from "@/hooks/useCard";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
@@ -159,6 +161,9 @@ export default function ModernCardLayout({
   const [showBooking, setShowBooking] = useState(false);
   const { palette } = theme;
   const coverUrl = themeJson.cover_url as string | undefined;
+  const logoUrl = (themeJson.logo_url as string) || null;
+  const logoCfg = logoSettingsOf(themeJson);
+  const logoSpot = logoSpotFor("modern", logoCfg.position);
   const displayJobTitle = (themeJson.job_title as string) || professionName;
 
   // Resolve hero background for profession-based cover
@@ -233,6 +238,12 @@ export default function ModernCardLayout({
               <div className="absolute inset-0" style={{ background: resolvedHero.overlay }} />
             )}
 
+            {/* Company logo: a top corner of the cover, clear of the badges and the photo at its bottom edge. */}
+            {(logoSpot === "left" || logoSpot === "right") && (
+              <CardLogoMark url={logoUrl} settings={logoCfg} base={40} wide={2} spot={logoSpot} alt={profile.company ? `${profile.company} logo` : "Logo"} glowColor={palette.primary}
+                style={{ position: "absolute", top: 12, [logoSpot]: 12, zIndex: 10 }} />
+            )}
+
             {/* Trust badges in cover — certificate-style overlay */}
             <div className="absolute bottom-2 right-2 flex items-center gap-2 z-10">
               {getVerificationLevel(profile) !== "basic" && (
@@ -280,6 +291,11 @@ export default function ModernCardLayout({
             </div>
 
             <div className="pt-10">
+              {logoSpot === "name" && logoUrl && (
+                <div data-logo-row style={{ display: "flex", lineHeight: 0, marginBottom: 8 }}>
+                  <CardLogoMark url={logoUrl} settings={logoCfg} base={30} spot="name" alt={profile.company ? `${profile.company} logo` : "Logo"} glowColor={palette.primary} />
+                </div>
+              )}
               <h1 className="text-xl font-extrabold text-foreground">{profile.name || "Your Name"}</h1>
               {profile.company?.trim().toLowerCase() !== profile.name?.trim().toLowerCase() && <p className="text-sm text-muted-foreground font-medium">{profile.company}</p>}
               <p className="text-sm mt-1 font-medium" style={{ color: palette.primary }}>

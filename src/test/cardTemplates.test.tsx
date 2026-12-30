@@ -9,6 +9,8 @@ import {
 } from "@/lib/cardTemplates";
 import { resolveThemeFromJson, contrastRatio, readableOn } from "@/lib/cardTokens";
 import { DEFAULT_SECTIONS } from "@/hooks/useCard";
+import { OLDER_LAYOUT_LOGO, logoSettingsOf, logoSpotFor } from "@/lib/cardLogo";
+import { fireEvent } from "@testing-library/react";
 
 // jsdom has no IntersectionObserver; the card's sections use one to fade in.
 class QuietObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
@@ -68,14 +70,15 @@ vi.mock("@/integrations/supabase/client", () => {
 import PublicCard from "@/modules/public/pages/PublicCard";
 import CardBuilderPreview from "@/modules/card/components/CardBuilderPreview";
 
-function cardFor(tpl: WholeCardTemplate) {
-  const theme_json = { ...BASE_THEME_JSON, ...buildTemplateLook(tpl, BASE_THEME_JSON, { keepColours: false }) };
+type Extra = Record<string, any>;
+function cardFor(tpl: WholeCardTemplate, extra: Extra = {}) {
+  const theme_json: Record<string, any> = { ...BASE_THEME_JSON, ...buildTemplateLook(tpl, BASE_THEME_JSON, { keepColours: false }), ...extra };
   const sections = applyTemplateSections(tpl, FILLED_SECTIONS);
   return { theme_json, sections };
 }
 
-function renderPublic(tpl: WholeCardTemplate) {
-  const { theme_json, sections } = cardFor(tpl);
+function renderPublic(tpl: WholeCardTemplate, extra: Extra = {}) {
+  const { theme_json, sections } = cardFor(tpl, extra);
   publicData = {
     profile: PROFILE, card: { theme_json, sections_json: sections, status: "published" },
     stylePack: null, services: [], hasAvailability: true, recentViewCount: 0, isDemo: false,
@@ -91,8 +94,9 @@ function renderPublic(tpl: WholeCardTemplate) {
   );
 }
 
-function renderPreview(tpl: WholeCardTemplate) {
-  const { theme_json, sections } = cardFor(tpl);
+function renderPreview(tpl: WholeCardTemplate, extra: Extra = {}, onEditLogo?: () => void) {
+  const { theme_json, sections } = cardFor(tpl, extra);
+  const lg = logoSettingsOf(theme_json);
   const qc = new QueryClient();
   qc.setQueryData(["estimate-duty-status"], { is_on_duty: true });
   return render(
@@ -104,7 +108,8 @@ function renderPreview(tpl: WholeCardTemplate) {
         sections={sections as any}
         coverUrl={theme_json.cover_url} coverOffsetY={0} coverFlipX={false} coverHeight={144}
         avatarUrl={PROFILE.avatar_url} avatarBgColor="transparent" avatarRotation={0}
-        logoUrl={theme_json.logo_url} logoFrostedBg logoPosition="top-right" logoSize="medium" logoOpacity={100} logoPadding={4}
+        logoUrl={theme_json.logo_url ?? null} logoFrostedBg={lg.frosted} logoPosition={lg.position} logoSize={lg.size} logoOpacity={lg.opacity} logoGlow={lg.glow} logoPadding={4}
+        onEditLogo={onEditLogo}
         ctaConfig={CTAS} ctaIconsOnly={false}
         editName={null} editCompany={null} displayJobTitle="Plumber"
         onAvatarChange={vi.fn()} setEditingSection={vi.fn()}
@@ -293,5 +298,131 @@ describe("applying a template", () => {
     const overWhite = Math.round(255 * (1 - 0.62));
     const hex = `#${overWhite.toString(16).padStart(2, "0").repeat(3)}`;
     expect(contrastRatio("#FFFFFF", hex)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("company logo on the six older templates and the full-width layout", () => {
+  beforeEach(() => cleanup());
+  const SIX = ["split_pro", "photo", "minimal", "compact", "mosaic", "oncall"];
+  const older = WHOLE_CARD_TEMPLATES.filter((t) => SIX.includes(t.tokens.header.layout));
+  const logos = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>("[data-template-hero] [data-card-logo]")];
+
+  it("each of the six has one spot on record", () => {
+    expect(older.map((t) => t.tokens.header.layout).sort()).toEqual([...SIX].sort());
+    for (const layout of [...SIX, "modern"]) expect(OLDER_LAYOUT_LOGO[layout], layout).toBeTruthy();
+  });
+
+  it.each(older.map((t) => [t.name, t] as const))("%s: the logo shows once, the same on the public card and in the editor, and nothing shows without one", (_n, tpl) => {
+    const layout = tpl.tokens.header.layout;
+    const pub = renderPublic(tpl).container;
+    const found = logos(pub);
+    expect(found).toHaveLength(1);
+    expect(found[0].querySelector("img")!.getAttribute("src")).toBe(BASE_THEME_JSON.logo_url);
+    expect(found[0].getAttribute("data-logo-spot")).toBe(logoSpotFor(layout, "top-right"));
+    const pubHtml = found[0].outerHTML;
+    cleanup();
+    const pre = logos(renderPreview(tpl).container);
+    expect(pre).toHaveLength(1);
+    expect(pre[0].outerHTML).toBe(pubHtml);
+    cleanup();
+
+    const bare = renderPublic(tpl, { logo_url: null }).container;
+    expect(bare.querySelector("[data-card-logo]")).toBeNull();
+    expect(bare.querySelector("[data-logo-hint]")).toBeNull();
+    expect(bare.querySelector("[data-logo-row]")).toBeNull();
+  });
+
+  it.each(older.map((t) => [t.name, t] as const))("%s: the logo never sits on the name, the photo or a button, at any size or position", (_n, tpl) => {
+    const layout = tpl.tokens.header.layout;
+    for (const logo_position of ["top-left", "top-right", "beside-name"]) {
+      for (const logo_size of ["small", "xxl"]) {
+        const [logo] = logos(renderPublic(tpl, { logo_position, logo_size }).container);
+        const tag = `${layout} ${logo_position} ${logo_size}`;
+        expect(logo, tag).toBeTruthy();
+        expect(logo.closest("h1, button, a, [data-card-avatar], [data-card-actions]"), tag).toBeNull();
+        expect(logo.querySelector("h1, button"), tag).toBeNull();
+        // Never wider than under half the card, so a wide logo cannot push the name out.
+        expect(logo.style.maxWidth, tag).toMatch(/46%/);
+        if (layout === "mosaic") {
+          // The one corner badge: over the photos at the top, on the side the pro chose.
+          expect(logo.style.position, tag).toBe("absolute");
+          expect(logo.style.top, tag).toBe("12px");
+          expect(logo.style[logo_position === "top-left" ? "left" : "right"], tag).toBe("12px");
+        } else {
+          // Everywhere else it takes its own room in the layout.
+          expect(logo.style.position, tag).not.toBe("absolute");
+          expect(logo.style.position, tag).not.toBe("fixed");
+        }
+        cleanup();
+      }
+    }
+  });
+
+  it.each(older.map((t) => [t.name, t] as const))("%s: size, opacity and the white backing follow the pro's settings", (_n, tpl) => {
+    const read = (extra: Extra) => { const el = logos(renderPublic(tpl, extra).container)[0]; const out = { h: parseFloat(el.style.height), bg: el.style.background, op: el.style.opacity }; cleanup(); return out; };
+    const small = read({ logo_size: "small" }), mid = read({}), big = read({ logo_size: "xxl" });
+    expect(small.h).toBeLessThan(mid.h);
+    expect(big.h).toBeGreaterThan(mid.h);
+    expect(mid.bg).toContain("255");
+    expect(read({ logo_frosted_bg: false }).bg).toBe("transparent");
+    expect(read({ logo_opacity: 50 }).op).toBe("0.5");
+  });
+
+  it.each(older.map((t) => [t.name, t] as const))("%s: in the editor the logo, or \"Add your logo\", opens the logo settings", (_n, tpl) => {
+    const open = vi.fn();
+    const withLogo = renderPreview(tpl, {}, open).container;
+    fireEvent.click(logos(withLogo)[0]);
+    expect(open).toHaveBeenCalledTimes(1);
+    cleanup();
+    const none = renderPreview(tpl, { logo_url: null }, open).container;
+    expect(none.querySelector("[data-card-logo]")).toBeNull();
+    const hint = none.querySelector<HTMLElement>("[data-template-hero] [data-logo-hint]")!;
+    expect(hint.textContent).toContain("Add your logo");
+    fireEvent.click(hint);
+    expect(open).toHaveBeenCalledTimes(2);
+  });
+
+  describe("full-width layout", () => {
+    const modern = (extra: Extra = {}) => {
+      publicData = {
+        profile: PROFILE, card: { theme_json: { ...BASE_THEME_JSON, ...extra }, sections_json: FILLED_SECTIONS, status: "published" },
+        stylePack: null, services: [], hasAvailability: true, recentViewCount: 0, isDemo: false,
+      };
+      return render(
+        <HelmetProvider><QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={["/example-pro"]}><Routes><Route path="/:handle" element={<PublicCard />} /></Routes></MemoryRouter>
+        </QueryClientProvider></HelmetProvider>,
+      ).container;
+    };
+    const all = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>("[data-card-logo]")];
+
+    it("shows the logo once in the chosen top corner of the cover, with the pro's size", () => {
+      const right = all(modern());
+      expect(right).toHaveLength(1);
+      expect(right[0].getAttribute("data-logo-spot")).toBe("right");
+      expect(right[0].style.right).toBe("12px");
+      expect(right[0].closest("h1, button, a")).toBeNull();
+      const mid = parseFloat(right[0].style.height);
+      cleanup();
+      const left = all(modern({ logo_position: "top-left", logo_size: "xxl", logo_opacity: 60 }));
+      expect(left).toHaveLength(1);
+      expect(left[0].style.left).toBe("12px");
+      expect(parseFloat(left[0].style.height)).toBeGreaterThan(mid);
+      expect(left[0].style.opacity).toBe("0.6");
+    });
+
+    it("by the name: on a line of its own above the name", () => {
+      const [logo] = all(modern({ logo_position: "beside-name" }));
+      expect(logo.getAttribute("data-logo-spot")).toBe("name");
+      expect(logo.style.position).not.toBe("absolute");
+      expect(logo.parentElement!.hasAttribute("data-logo-row")).toBe(true);
+      expect(logo.closest("h1")).toBeNull();
+    });
+
+    it("shows nothing without a logo", () => {
+      const root = modern({ logo_url: null });
+      expect(root.querySelector("[data-card-logo]")).toBeNull();
+      expect(root.querySelector("[data-logo-hint]")).toBeNull();
+    });
   });
 });

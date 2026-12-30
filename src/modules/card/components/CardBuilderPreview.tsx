@@ -631,6 +631,8 @@ export default function CardBuilderPreview({
                       coverOffsetY={coverOffsetY}
                       coverFlipX={coverFlipX}
                       logoUrl={logoUrl}
+                      logo={{ position: logoPosition as any, size: logoSize as any, opacity: logoOpacity, frosted: logoFrostedBg, glow: logoGlow }}
+                      onEditLogo={onEditLogo}
                       uppercaseName={previewTheme.fonts.nameTransform === "uppercase"}
                       nameItalic={previewTheme.fonts.nameItalic === true}
                       nameFontSize={previewTheme.fonts.nameFontSize ?? null}

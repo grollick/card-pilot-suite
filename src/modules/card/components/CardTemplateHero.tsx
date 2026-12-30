@@ -1,5 +1,7 @@
 import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React from "react";
+import CardLogoMark from "./CardLogoMark";
+import { logoSpotFor, type CardLogoSettings } from "@/lib/cardLogo";
 import { Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock, Instagram, Facebook, Linkedin, Twitter, Youtube } from "lucide-react";
 import {
   type ResolvedCardTheme,
@@ -233,6 +235,10 @@ export interface CardTemplateHeroProps {
   coverOffsetY?: number;
   coverFlipX?: boolean;
   logoUrl?: string | null;
+  /** The saved logo settings (size, corner, opacity, white backing, glow). */
+  logo?: Partial<CardLogoSettings>;
+  /** Editor only: opens the logo settings from the logo, or from "Add your logo". */
+  onEditLogo?: () => void;
   uppercaseName?: boolean;
   nameItalic?: boolean;
   nameFontSize?: number | null;
@@ -328,6 +334,20 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
     </div>
   );
 
+  // ── The company logo ──
+  // Each layout has one spot for it (cardLogo.ts); the size, corner, opacity and white backing are the pro's.
+  const logoSpot = logoSpotFor(layout, p.logo?.position);
+  const logoMark = (base: number, ink: string, o: { style?: React.CSSProperties; hintStyle?: React.CSSProperties; wide?: number } = {}) => (logoUrl || (p.editor && p.onEditLogo)) ? (
+    <CardLogoMark url={logoUrl} settings={p.logo} base={base} spot={logoSpot} alt={company ? `${company} logo` : "Logo"} glowColor={palette.primary}
+      onEdit={p.editor ? p.onEditLogo : undefined} ink={ink} {...o} />
+  ) : null;
+  /** The logo on a line of its own, so nothing can sit under it. */
+  const logoRow = (base: number, ink: string, style: React.CSSProperties = {}, hintStyle?: React.CSSProperties) => {
+    const mark = logoMark(base, ink, { hintStyle });
+    return mark ? <div data-logo-row style={{ display: "flex", lineHeight: 0, ...style }}>{mark}</div> : null;
+  };
+  const onPhoto: React.CSSProperties = { background: "rgba(5,11,26,0.55)" };
+
   switch (layout) {
     // ─── Split Pro: slim cover strip, square photo left, text right, full-width buttons ───
     case "split_pro":
@@ -335,6 +355,7 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
         <div data-template-hero="split_pro" style={{ ...tile, border: `1px solid ${palette.secondary}33` }}>
           {cover({ width: "100%", height: 56 })}
           <div style={{ padding: 16 }}>
+            {logoRow(30, strong, { marginBottom: 12 })}
             <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
               {avatar(76, { shape: "square" })}
               <div style={{ minWidth: 0 }}>
@@ -354,10 +375,12 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
     case "photo": {
       return (
         <div data-template-hero="photo" style={{ ...tile, boxShadow: theme.shadows.card }}>
-          <div style={{ position: "relative", minHeight: 360, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+          <div style={{ position: "relative", minHeight: 360, display: "flex", flexDirection: "column", justifyContent: logoMark(40, "#FFFFFF") ? "space-between" : "flex-end" }}>
             {cover({ position: "absolute", inset: 0, width: "100%", height: "100%" })}
             {/* From 42% down the fade is at least 62% black, so white text passes AA even on a white photo. The text never starts higher than that. */}
             <div aria-hidden data-photo-fade style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.30) 25%, rgba(0,0,0,0.62) 42%, rgba(0,0,0,0.85) 70%, rgba(0,0,0,0.92) 100%)" }} />
+            {/* The logo has the top of the photo to itself, in the flow, so a tall name pushes the card taller rather than up under it. */}
+            {logoRow(40, "#FFFFFF", { position: "relative", padding: "14px 14px 0", justifyContent: logoSpot === "left" ? "flex-start" : "flex-end" }, onPhoto)}
             <div style={{ position: "relative", padding: "20px 18px 18px" }}>
               {p.isAvailable && <div style={{ display: "flex", marginBottom: 10 }}>{dutyBadge("#FFFFFF")}</div>}
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -403,7 +426,10 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
     case "minimal":
       return (
         <div data-template-hero="minimal" style={{ padding: "12px 0 8px" }}>
-          {avatar(48)}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            {avatar(48)}
+            {logoMark(30, strong)}
+          </div>
           <h1 style={{ ...nameStyle(26, strong), marginTop: 18 }}>{displayName}</h1>
           {profession && <p style={subStyle(text, 15)}>{profession}</p>}
           {company && <p style={subStyle(text, 14)}>{company}</p>}
@@ -417,6 +443,7 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
     case "compact":
       return (
         <div data-template-hero="compact" style={{ ...tile, boxShadow: theme.shadows.card, padding: 16 }}>
+          {logoRow(30, strong, { marginBottom: 12 })}
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             {avatar(56)}
             <div style={{ minWidth: 0, flex: 1 }}>
@@ -465,7 +492,9 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
       const photos = (p.photos ?? []).filter(Boolean).slice(0, 3);
       const cell: React.CSSProperties = { width: "100%", height: "100%", objectFit: "cover", display: "block" };
       return (
-        <div data-template-hero="mosaic" style={{ ...tile, boxShadow: theme.shadows.card }}>
+        <div data-template-hero="mosaic" style={{ ...tile, boxShadow: theme.shadows.card, position: "relative" }}>
+          {/* Top corner of the photos; the round photo sits at their bottom edge, well below. */}
+          {logoMark(40, "#FFFFFF", { wide: 2, style: { position: "absolute", top: 12, [logoSpot === "left" ? "left" : "right"]: 12, zIndex: 2 }, hintStyle: onPhoto })}
           {photos.length === 3 ? (
             <div data-mosaic style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gridTemplateRows: "1fr 1fr", gap: 3, height: 190 }}>
               <img src={photos[0]} alt="" loading="lazy" style={{ ...cell, gridRow: "1 / span 2" }} />
@@ -501,7 +530,12 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
       const services = (p.services ?? []).filter(Boolean).slice(0, 4);
       return (
         <div data-template-hero="oncall" style={{ ...tile, border: `1px solid ${palette.secondary}33`, padding: 16 }}>
-          {p.isAvailable && <div style={{ display: "flex", marginBottom: 12 }}>{dutyBadge(palette.primary, true)}</div>}
+          {(p.isAvailable || logoMark(30, strong)) && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
+              {p.isAvailable ? dutyBadge(palette.primary, true) : <span />}
+              {logoMark(30, strong)}
+            </div>
+          )}
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             {avatar(56)}
             <div style={{ minWidth: 0 }}>

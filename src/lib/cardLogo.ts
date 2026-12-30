@@ -84,9 +84,25 @@ export const TEMPLATE_LOGO: Record<string, TemplateLogo> = {
   radar: { corners: ["left", "right"] },
 };
 
+/**
+ * The six older templates that had no logo, by header layout, and the full-width "modern" layout. Same rule as above:
+ * a corner only where a browser check found it clear. (Classic and Bold Banner already draw the logo their own way.)
+ */
+export const OLDER_LAYOUT_LOGO: Record<string, TemplateLogo> = {
+  split_pro: {},
+  photo: { corners: ["left", "right"] },
+  minimal: { own: true },
+  compact: {},
+  mosaic: { corners: ["left", "right"] },
+  oncall: { own: true },
+  modern: { corners: ["left", "right"] },
+};
+
+const logoPlaceOf = (id: string): TemplateLogo => TEMPLATE_LOGO[id] ?? OLDER_LAYOUT_LOGO[id] ?? {};
+
 /** The spot a template uses for the pro's chosen position. A corner that is not free on this template falls back to the other corner, then to the name. */
 export function logoSpotFor(templateId: string, position: LogoPositionKey | string | undefined): LogoSpot {
-  const t = TEMPLATE_LOGO[templateId] ?? {};
+  const t = logoPlaceOf(templateId);
   if (t.own) return "own";
   if (position === "beside-name" || position === "beside-name-right") return "name";
   const want: "left" | "right" = position === "top-left" || position === "bottom-left" ? "left" : "right";
@@ -97,7 +113,7 @@ export function logoSpotFor(templateId: string, position: LogoPositionKey | stri
 
 /** The positions the editor offers on a new template (the template places the logo itself when this is empty). */
 export function logoPositionsFor(templateId: string): LogoPositionKey[] {
-  const t = TEMPLATE_LOGO[templateId] ?? {};
+  const t = logoPlaceOf(templateId);
   if (t.own) return [];
   const out: LogoPositionKey[] = [];
   if (t.corners?.includes("left")) out.push("top-left");
