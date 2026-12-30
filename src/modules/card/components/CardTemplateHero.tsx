@@ -381,8 +381,8 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
             <div aria-hidden data-photo-fade style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.30) 25%, rgba(0,0,0,0.62) 42%, rgba(0,0,0,0.85) 70%, rgba(0,0,0,0.92) 100%)" }} />
             {/* The logo has the top of the photo to itself, in the flow, so a tall name pushes the card taller rather than up under it. */}
             {logoRow(40, "#FFFFFF", { position: "relative", padding: "14px 14px 0", justifyContent: logoSpot === "left" ? "flex-start" : "flex-end" }, onPhoto)}
-            <div style={{ position: "relative", padding: "20px 18px 18px" }}>
-              {p.isAvailable && <div style={{ display: "flex", marginBottom: 10 }}>{dutyBadge("#FFFFFF")}</div>}
+            <div data-on-photo style={{ position: "relative", padding: "20px 18px 18px" }}>
+              {p.isAvailable && <div data-on-photo style={{ display: "flex", marginBottom: 10 }}>{dutyBadge("#FFFFFF")}</div>}
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {avatar(48, { ring: "#FFFFFF" })}
                 <div style={{ minWidth: 0 }}>

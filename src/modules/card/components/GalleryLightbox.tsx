@@ -1,3 +1,4 @@
+import { cardInk, type CardInk } from "@/lib/cardInk";
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -11,6 +12,8 @@ interface GalleryLightboxProps {
   images: GalleryImage[];
   radii: string;
   palette: { primary: string; secondary: string; background: string };
+  /** The card's inks, when the caller has worked them out for the surface this sits on. */
+  ink?: CardInk;
   /** Templates that draw the photos their own way: columns, tile height, how many tiles, and the tile's look. */
   columns?: number;
   tileHeight?: number;
@@ -19,7 +22,8 @@ interface GalleryLightboxProps {
   tileStyle?: React.CSSProperties;
 }
 
-export default function GalleryLightbox({ images, radii, palette, columns, tileHeight, gap, max, tileStyle }: GalleryLightboxProps) {
+export default function GalleryLightbox({ images, radii, palette, columns, tileHeight, gap, max, tileStyle, ink: inkIn }: GalleryLightboxProps) {
+  const ink = inkIn ?? cardInk({ accent: palette.primary, ...palette });
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const close = useCallback(() => setActiveIndex(null), []);
@@ -63,7 +67,7 @@ export default function GalleryLightbox({ images, radii, palette, columns, tileH
               transition={{ duration: 0.3 }}
             />
             {img.caption && !columns && (
-              <p style={{ fontSize: 11, color: palette.secondary, padding: "4px 0", margin: 0, textAlign: "center" }}>
+              <p style={{ fontSize: 11, color: ink.secondary, padding: "4px 0", margin: 0, textAlign: "center" }}>
                 {img.caption}
               </p>
             )}

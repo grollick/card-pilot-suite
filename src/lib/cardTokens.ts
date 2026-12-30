@@ -1,3 +1,4 @@
+import { fillOn, inkOn } from "@/lib/cardInk";
 import { cardFontsOf } from "@/lib/cardText";
 /**
  * Maps style pack themeTokens JSON to concrete CSS values / class names
@@ -98,13 +99,17 @@ export function getButtonStyles(
 
   switch (btn.style) {
     case "filled":
-      return { ...base, background: palette.primary, color: palette.background };
-    case "outline":
-      return { ...base, background: "transparent", color: palette.primary, border: `2px solid ${palette.primary}` };
-    case "gradient":
-      return { ...base, background: `linear-gradient(135deg, ${palette.primary}, ${palette.accent})`, color: "#FFFFFF" };
+      return { ...base, background: palette.primary, color: inkOn(palette.primary) };
+    case "outline": {
+      const c = inkOn(palette.background, { prefer: palette.primary });
+      return { ...base, background: "transparent", color: c, border: `2px solid ${c}` };
+    }
+    case "gradient": {
+      const f = fillOn([palette.primary, palette.accent]);
+      return { ...base, background: f.background, color: f.color };
+    }
     default:
-      return { ...base, background: palette.primary, color: palette.background };
+      return { ...base, background: palette.primary, color: inkOn(palette.primary) };
   }
 }
 
@@ -384,16 +389,29 @@ export function resolveCardTheme(
   palette: { primary: string; secondary: string; accent: string; background: string },
   fontOverrides?: Record<string, any>
 ): ResolvedCardTheme {
+  // A few mid-tone colours take neither white nor dark text at AA. Those are nudged, just enough, here,
+  // so every button and chip filled with the brand or accent colour can carry readable text.
+  palette = { ...palette, primary: fillOn(palette.primary).stops[0], accent: fillOn(palette.accent || palette.primary).stops[0] };
   return {
     radii: getRadii(tokens),
     shadows: getShadows(tokens),
     spacing: getSpacing(tokens),
     button: getButtonTokens(tokens),
     header: getHeaderTokens(tokens),
-    section: getSectionTokens(tokens),
+    section: sectionFor(getSectionTokens(tokens), palette),
     fonts: getFonts(tokens, fontOverrides),
     palette,
   };
+}
+
+/**
+ * A template's section-card colour belongs to the template's own colours. Once the pro picks a
+ * background on the other side of light and dark, that colour is dropped (the layouts work one out
+ * from the new background), so text is never written for a dark page onto a white card or the reverse.
+ */
+function sectionFor<T extends { surface?: string }>(section: T, palette: { background: string }): T {
+  if (!section.surface || isDarkHex(section.surface) === isDarkHex(palette.background)) return section;
+  return { ...section, surface: undefined };
 }
 
 /**

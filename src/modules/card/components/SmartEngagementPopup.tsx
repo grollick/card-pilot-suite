@@ -1,3 +1,4 @@
+import { cardInk } from "@/lib/cardInk";
 import { useState, useEffect } from "react";
 import { Calendar, FileText, MessageSquare, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -30,6 +31,7 @@ export default function SmartEngagementPopup({
   canBook = false,
   onAction,
 }: SmartEngagementPopupProps) {
+  const ink = cardInk({ accent: palette.primary, ...palette });
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
@@ -96,8 +98,7 @@ export default function SmartEngagementPopup({
               background: "none",
               border: "none",
               cursor: "pointer",
-              color: palette.secondary,
-              opacity: 0.5,
+              color: ink.muted,
               padding: 4,
             }}
           >
@@ -107,13 +108,13 @@ export default function SmartEngagementPopup({
           <p style={{
             fontSize: 15,
             fontWeight: 600,
-            color: palette.primary,
+            color: ink.primary,
             marginBottom: 4,
             fontFamily: `'${fonts.primary}', sans-serif`,
           }}>
             Need help with something?
           </p>
-          <p style={{ fontSize: 12, color: palette.secondary, opacity: 0.7, marginBottom: 14 }}>
+          <p style={{ fontSize: 12, color: ink.muted, marginBottom: 14 }}>
             {profileName} is ready to assist you
           </p>
 
@@ -133,7 +134,7 @@ export default function SmartEngagementPopup({
                   borderRadius: 10,
                   border: `1px solid ${palette.primary}20`,
                   background: `${palette.primary}08`,
-                  color: palette.primary,
+                  color: ink.primary,
                   fontSize: 13,
                   fontWeight: 500,
                   cursor: "pointer",

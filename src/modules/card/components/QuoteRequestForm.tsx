@@ -1,3 +1,4 @@
+import { cardInkOf } from "@/lib/cardInk";
 import { useState, useRef, useEffect } from "react";
 import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { detectBot } from "@/lib/contactProtection";
@@ -50,6 +51,7 @@ export default function QuoteRequestForm({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const { palette, fonts, radii } = theme;
+  const ink = cardInkOf(theme);
 
   const inputStyle: React.CSSProperties = {
     padding: "10px 14px",
@@ -59,7 +61,7 @@ export default function QuoteRequestForm({
     fontFamily: `'${fonts.secondary}', sans-serif`,
     outline: "none",
     background: "transparent",
-    color: palette.primary,
+    color: ink.primary,
     width: "100%",
     boxSizing: "border-box",
   };
@@ -67,7 +69,7 @@ export default function QuoteRequestForm({
   const labelStyle: React.CSSProperties = {
     fontSize: 11,
     fontWeight: 600,
-    color: palette.secondary,
+    color: ink.secondary,
     textTransform: "uppercase",
     letterSpacing: "0.05em",
     marginBottom: 4,
@@ -186,11 +188,11 @@ export default function QuoteRequestForm({
           textAlign: "center",
         }}
       >
-        <FileText style={{ color: palette.primary, margin: "0 auto 8px", width: 28, height: 28 }} />
-        <p style={{ fontSize: 15, fontWeight: 600, color: palette.primary, margin: 0 }}>
+        <FileText style={{ color: ink.primary, margin: "0 auto 8px", width: 28, height: 28 }} />
+        <p style={{ fontSize: 15, fontWeight: 600, color: ink.primary, margin: 0 }}>
           ✓ Quote request submitted!
         </p>
-        <p style={{ fontSize: 13, color: palette.secondary, margin: "8px 0 0" }}>
+        <p style={{ fontSize: 13, color: ink.secondary, margin: "8px 0 0" }}>
           We'll review your request and get back to you soon.
         </p>
       </div>
@@ -203,7 +205,7 @@ export default function QuoteRequestForm({
   return (
     <CardSectionWrapper theme={theme} index={5} metallicEffect={metallicEffect}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <p style={{ fontSize: 13, color: palette.secondary, margin: 0, lineHeight: 1.5 }}>{subtitle}</p>
+        <p style={{ fontSize: 13, color: ink.secondary, margin: 0, lineHeight: 1.5 }}>{subtitle}</p>
 
         {/* Honeypot */}
         <input
@@ -330,7 +332,7 @@ export default function QuoteRequestForm({
               borderRadius: radii.button,
               border: `1px dashed ${palette.secondary}40`,
               background: "transparent",
-              color: palette.secondary,
+              color: ink.secondary,
               fontSize: 13,
               cursor: photos.length >= 5 ? "not-allowed" : "pointer",
               opacity: photos.length >= 5 ? 0.5 : 1,

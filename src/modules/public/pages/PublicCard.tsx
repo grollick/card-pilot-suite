@@ -1,3 +1,4 @@
+import { cardInkOf, fillOn, inkOn, inkVars, over } from "@/lib/cardInk";
 import {
   Phone,
   MessageSquare,
@@ -129,12 +130,13 @@ function PromoBanner({ userId, palette, fonts }: { userId: string; palette: any;
   }, [userId]);
 
   if (!promo) return null;
+  const band = fillOn([palette.primary, palette.accent || palette.primary], { angle: "90deg" });
 
   return (
     <div
       style={{
-        background: `linear-gradient(90deg, ${palette.primary}, ${palette.accent || palette.primary})`,
-        color: "#fff",
+        background: band.background,
+        color: band.color,
         padding: "10px 16px",
         fontFamily: `'${fonts.secondary}', sans-serif`,
         textAlign: "center",
@@ -144,14 +146,14 @@ function PromoBanner({ userId, palette, fonts }: { userId: string; palette: any;
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
         {promo.badge_text && (
-          <span style={{ background: "rgba(255,255,255,0.2)", borderRadius: 4, padding: "2px 8px", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          <span style={{ border: "1px solid currentColor", borderRadius: 4, padding: "1px 7px", fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em" }}>
             {promo.badge_text}
           </span>
         )}
         <span style={{ fontSize: 13, fontWeight: 600 }}>{promo.discount_text || promo.title}</span>
       </div>
       {promo.description && (
-        <p style={{ fontSize: 11, opacity: 0.9, marginTop: 2 }}>{promo.description}</p>
+        <p style={{ fontSize: 11, marginTop: 2 }}>{promo.description}</p>
       )}
     </div>
   );
@@ -282,7 +284,7 @@ export default function PublicCard() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: theme.palette.background }}>
-        <Loader2 className="h-6 w-6 animate-spin" style={{ color: theme.palette.secondary }} />
+        <Loader2 className="h-6 w-6 animate-spin" style={{ color: cardInkOf(theme).secondary }} />
       </div>
     );
   }
@@ -427,6 +429,9 @@ export default function PublicCard() {
 
   // Card theme-aware inline styles
   const { palette, fonts, radii, spacing, shadows } = theme;
+  const ink = cardInkOf(theme);
+  /** Ink for a small tinted chip: the wanted colour, moved until it reads on the tint over every card surface. */
+  const chipInk = (tint: string, want: string) => inkOn(ink.surfaces.map((s) => over(tint, s)), { prefer: want });
   const gradientBg = (themeJson as any)?.gradientBg as { enabled: boolean; color2: string; direction: string } | undefined;
   const bgPattern = (themeJson as any)?.bgPattern as { type: string; opacity: number } | undefined;
 
@@ -439,6 +444,7 @@ export default function PublicCard() {
     boxShadow: shadows.card,
     background: cardBackground,
     ...(v2PageBackground(theme) ?? {}),
+    ...(inkVars(ink) as React.CSSProperties),
     fontFamily: `'${fonts.secondary}', sans-serif`,
     overflow: "hidden",
     maxWidth: 440,
@@ -466,7 +472,7 @@ export default function PublicCard() {
     fontSize: fonts.sectionHeadingFontSize ?? 12,
     letterSpacing: "0.08em",
     textTransform: (fonts.sectionHeadingTransform && fonts.sectionHeadingTransform !== "none" ? fonts.sectionHeadingTransform : "uppercase") as any,
-    color: palette.secondary,
+    color: ink.secondary,
     marginBottom: 8,
   };
 
@@ -581,6 +587,7 @@ export default function PublicCard() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
         style={cardContainerStyle}
+        className="card-inks"
       >
         {bgPattern?.type && bgPattern.type !== "none" && (
           <div
@@ -599,8 +606,7 @@ export default function PublicCard() {
         {isOwner && isUnpublished && (
           <div
             style={{
-              background: `linear-gradient(90deg, ${palette.primary}, ${palette.accent || palette.primary})`,
-              color: "#fff",
+              ...(({ background, color }) => ({ background, color }))(fillOn([palette.primary, palette.accent || palette.primary], { angle: "90deg" })),
               textAlign: "center",
               padding: "8px 16px",
               fontSize: 12,
@@ -719,7 +725,7 @@ export default function PublicCard() {
                         justifyContent: "center",
                         cursor: "pointer",
                         background: ctaItem.isPrimary ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.15)",
-                        color: ctaItem.isPrimary ? palette.primary : "#FFFFFF",
+                        color: ctaItem.isPrimary ? ink.primary : "#FFFFFF",
                         border: ctaItem.isPrimary ? "none" : "1.5px solid rgba(255,255,255,0.3)",
                         backdropFilter: "blur(8px)",
                       }}
@@ -741,7 +747,7 @@ export default function PublicCard() {
                       padding: "12px 24px",
                       borderRadius: theme.button.shape === "pill" ? 9999 : theme.radii.button,
                       background: "rgba(255,255,255,0.95)",
-                      color: palette.primary,
+                      color: ink.primary,
                       border: "none",
                       fontWeight: 600,
                       fontSize: 14,
@@ -846,7 +852,7 @@ export default function PublicCard() {
 
                 {/* Location tag */}
                 {profile.city && (
-                  <div style={{ display: "flex", alignItems: "center", gap: 4, color: `${palette.secondary}90`, fontSize: 12, marginTop: 8, padding: "0 4px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 4, color: ink.muted, fontSize: 12, marginTop: 8, padding: "0 4px" }}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                     {profile.city}
                   </div>
@@ -874,7 +880,7 @@ export default function PublicCard() {
                               width: 40, height: 40, borderRadius: "50%",
                               display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
                               background: ctaItem.isPrimary ? palette.primary : "transparent",
-                              color: ctaItem.isPrimary ? palette.background : palette.primary,
+                              color: ctaItem.isPrimary ? ink.onPrimary : ink.primary,
                               border: ctaItem.isPrimary ? "none" : `1.5px solid ${palette.primary}40`,
                             }}
                           >
@@ -895,7 +901,7 @@ export default function PublicCard() {
                               flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                               padding: "10px 12px", borderRadius: radii.button,
                               background: ctaItem.isPrimary ? palette.primary : `${palette.primary}10`,
-                              color: ctaItem.isPrimary ? palette.background : palette.primary,
+                              color: ctaItem.isPrimary ? ink.onPrimary : ink.primary,
                               border: "none", fontWeight: 700, fontSize: 12,
                               fontFamily: `'${fonts.secondary}', sans-serif`, cursor: "pointer",
                             }}
@@ -940,7 +946,7 @@ export default function PublicCard() {
           {enabledSections.has("about") && (
             <CardSectionWrapper theme={theme} index={0} metallicEffect={metallicEffect}>
               <SectionTitle id="about" label="About" />
-              <p style={{ fontSize: 14, lineHeight: 1.7, color: palette.secondary, margin: 0 }}>
+              <p style={{ fontSize: 14, lineHeight: 1.7, color: ink.secondary, margin: 0 }}>
                 {sectionContent("about")?.text || "Passionate professional dedicated to delivering exceptional results."}
               </p>
             </CardSectionWrapper>
@@ -977,7 +983,7 @@ export default function PublicCard() {
                     />
                   </div>
                   {vc?.videoCaption && (
-                    <p style={{ fontSize: 12, color: palette.secondary, margin: "8px 0 0", lineHeight: 1.5, textAlign: "center" }}>
+                    <p style={{ fontSize: 12, color: ink.secondary, margin: "8px 0 0", lineHeight: 1.5, textAlign: "center" }}>
                       {vc.videoCaption}
                     </p>
                   )}
@@ -1009,13 +1015,13 @@ export default function PublicCard() {
                           transition={{ duration: 0.15 }}
                         >
                           <div>
-                            <span style={{ fontSize: 14, fontWeight: 500, color: palette.primary }}>{s.name}</span>
+                            <span style={{ fontSize: 14, fontWeight: 500, color: ink.primary }}>{s.name}</span>
                             {s.description && (
-                              <p style={{ fontSize: 12, color: palette.secondary, margin: "4px 0 0", opacity: 0.8 }}>{s.description}</p>
+                              <p style={{ fontSize: 12, color: ink.muted, margin: "4px 0 0" }}>{s.description}</p>
                             )}
                           </div>
                           {formatServicePrice(s.price) && (
-                            <span style={{ fontSize: 13, color: palette.secondary, fontWeight: 500 }}>{formatServicePrice(s.price)}</span>
+                            <span style={{ fontSize: 13, color: ink.secondary, fontWeight: 500 }}>{formatServicePrice(s.price)}</span>
                           )}
                         </motion.div>
                       ))
@@ -1026,10 +1032,10 @@ export default function PublicCard() {
                           whileHover={{ backgroundColor: `${palette.primary}08`, x: 4 }}
                           transition={{ duration: 0.15 }}
                         >
-                          <span style={{ fontSize: 14, fontWeight: 500, color: palette.primary }}>{s.name}</span>
-                          <span className="text-xs text-muted-foreground">{formatServiceDuration(s.duration_min)}</span>
+                          <span style={{ fontSize: 14, fontWeight: 500, color: ink.primary }}>{s.name}</span>
+                          <span style={{ fontSize: 12, color: ink.muted }}>{formatServiceDuration(s.duration_min)}</span>
                           {formatServicePrice(s.price) && (
-                            <span style={{ fontSize: 13, color: palette.secondary }}>{formatServicePrice(s.price)}</span>
+                            <span style={{ fontSize: 13, color: ink.secondary }}>{formatServicePrice(s.price)}</span>
                           )}
                         </motion.div>
                       ))
@@ -1090,11 +1096,11 @@ export default function PublicCard() {
                       />
                     )}
                     <div style={{ padding: "8px 10px" }}>
-                      <p style={{ fontSize: 12, fontWeight: 600, color: palette.primary, margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>
+                      <p style={{ fontSize: 12, fontWeight: 600, color: ink.primary, margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>
                         {proj.title}
                       </p>
                       {proj.location && (
-                        <p style={{ fontSize: 10, color: palette.secondary, margin: "2px 0 0", display: "flex", alignItems: "center", gap: 3 }}>
+                        <p style={{ fontSize: 10, color: ink.secondary, margin: "2px 0 0", display: "flex", alignItems: "center", gap: 3 }}>
                           <MapPin style={{ width: 10, height: 10 }} /> {proj.location}
                         </p>
                       )}
@@ -1152,10 +1158,10 @@ export default function PublicCard() {
                               <Star key={j} className="h-3.5 w-3.5" style={{ fill: "#f59e0b", color: "#f59e0b" }} />
                             ))}
                           </div>
-                          <p style={{ fontSize: 14, fontStyle: "italic", color: palette.secondary, margin: 0, lineHeight: 1.6 }}>
+                          <p style={{ fontSize: 14, fontStyle: "italic", color: ink.secondary, margin: 0, lineHeight: 1.6 }}>
                             "{t.text}"
                           </p>
-                          <p style={{ fontSize: 12, color: `${palette.secondary}99`, margin: 0, marginTop: 8 }}>
+                          <p style={{ fontSize: 12, color: ink.muted, margin: 0, marginTop: 8 }}>
                             — {t.name}{t.role ? `, ${t.role}` : ""}
                           </p>
                         </CardSectionWrapper>
@@ -1185,17 +1191,17 @@ export default function PublicCard() {
                 {(isTopRated || isFavorite || publicReviews.length >= 10) && (
                   <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
                     {isTopRated && (
-                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#f59e0b20", color: "#d97706" }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#f59e0b20", color: chipInk("#f59e0b20", "#d97706") }}>
                         ⭐ Top Rated
                       </span>
                     )}
                     {publicReviews.length >= 10 && (
-                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: `${palette.primary}15`, color: palette.primary }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: `${palette.primary}15`, color: chipInk(`${palette.primary}15`, palette.primary) }}>
                         ✓ Verified Reviews
                       </span>
                     )}
                     {isFavorite && (
-                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#2563eb20", color: "#2563eb" }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#2563eb20", color: chipInk("#2563eb20", "#2563eb") }}>
                         ❤ Customer Favorite
                       </span>
                     )}
@@ -1206,7 +1212,7 @@ export default function PublicCard() {
                 <CardSectionWrapper theme={theme} index={6} metallicEffect={metallicEffect}>
                   <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
                     <div style={{ textAlign: "center", minWidth: 80 }}>
-                      <p style={{ fontSize: 36, fontWeight: 700, color: palette.primary, margin: 0, lineHeight: 1 }}>
+                      <p style={{ fontSize: 36, fontWeight: 700, color: ink.primary, margin: 0, lineHeight: 1 }}>
                         {avgRating.toFixed(1)}
                       </p>
                       <div style={{ display: "flex", justifyContent: "center", gap: 2, margin: "6px 0 4px" }}>
@@ -1216,24 +1222,24 @@ export default function PublicCard() {
                             className="h-3.5 w-3.5"
                             style={{
                               fill: s <= Math.round(avgRating) ? "#f59e0b" : `${palette.secondary}30`,
-                              color: s <= Math.round(avgRating) ? "#f59e0b" : `${palette.secondary}30`,
+                              color: s <= Math.round(avgRating) ? "#f59e0b" : ink.muted,
                             }}
                           />
                         ))}
                       </div>
-                      <p style={{ fontSize: 11, color: palette.secondary, margin: 0, opacity: 0.7 }}>
+                      <p style={{ fontSize: 11, color: ink.muted, margin: 0 }}>
                         {publicReviews.length} review{publicReviews.length !== 1 ? "s" : ""}
                       </p>
                     </div>
                     <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
                       {distribution.map(d => (
                         <div key={d.stars} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontSize: 11, color: palette.secondary, width: 12, textAlign: "right" }}>{d.stars}</span>
+                          <span style={{ fontSize: 11, color: ink.secondary, width: 12, textAlign: "right" }}>{d.stars}</span>
                           <Star className="h-2.5 w-2.5" style={{ fill: "#f59e0b", color: "#f59e0b" }} />
                           <div style={{ flex: 1, height: 6, borderRadius: 3, background: `${palette.secondary}15` }}>
                             <div style={{ width: `${d.pct}%`, height: "100%", borderRadius: 3, background: "#f59e0b", transition: "width 0.3s" }} />
                           </div>
-                          <span style={{ fontSize: 10, color: `${palette.secondary}80`, width: 20 }}>{d.count}</span>
+                          <span style={{ fontSize: 10, color: ink.muted, width: 20 }}>{d.count}</span>
                         </div>
                       ))}
                     </div>
@@ -1251,23 +1257,23 @@ export default function PublicCard() {
                             className="h-3 w-3"
                             style={{
                               fill: s <= review.rating ? "#f59e0b" : `${palette.secondary}30`,
-                              color: s <= review.rating ? "#f59e0b" : `${palette.secondary}30`,
+                              color: s <= review.rating ? "#f59e0b" : ink.muted,
                             }}
                           />
                         ))}
                       </div>
                       {review.review_text && (
-                        <p style={{ fontSize: 13, color: palette.secondary, margin: 0, lineHeight: 1.6, fontStyle: "italic" }}>
+                        <p style={{ fontSize: 13, color: ink.secondary, margin: 0, lineHeight: 1.6, fontStyle: "italic" }}>
                           "{review.review_text}"
                         </p>
                       )}
-                      <p style={{ fontSize: 12, color: `${palette.secondary}99`, margin: "6px 0 0", fontWeight: 500 }}>
+                      <p style={{ fontSize: 12, color: ink.muted, margin: "6px 0 0", fontWeight: 500 }}>
                         — {review.reviewer_name}
                       </p>
                       {review.owner_response && (
                         <div style={{ marginTop: 10, paddingLeft: 10, borderLeft: `2px solid ${palette.primary}40` }}>
-                          <p style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: 0 }}>Response from business</p>
-                          <p style={{ fontSize: 12, color: palette.secondary, margin: "3px 0 0", lineHeight: 1.5 }}>
+                          <p style={{ fontSize: 11, fontWeight: 600, color: ink.primary, margin: 0 }}>Response from business</p>
+                          <p style={{ fontSize: 12, color: ink.secondary, margin: "3px 0 0", lineHeight: 1.5 }}>
                             {review.owner_response}
                           </p>
                         </div>
@@ -1287,7 +1293,7 @@ export default function PublicCard() {
                       borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
                       border: `1.5px solid ${palette.primary}30`,
                       background: `${palette.primary}08`,
-                      color: palette.primary,
+                      color: ink.primary,
                       fontSize: 13,
                       fontWeight: 500,
                       fontFamily: `'${fonts.secondary}', sans-serif`,
@@ -1329,7 +1335,7 @@ export default function PublicCard() {
             return (
               <div>
                 <SectionTitle id="gallery" label="Gallery" />
-                <GalleryLightbox images={images} radii={radii.button} palette={palette} />
+                <GalleryLightbox images={images} radii={radii.button} palette={palette} ink={ink} />
               </div>
             );
           })()}
@@ -1362,7 +1368,7 @@ export default function PublicCard() {
             <div>
               <SectionTitle id="contact" label={sectionContent("contact")?.heading || "Get in Touch"} />
               {sectionContent("contact")?.description && (
-                <p style={{ fontSize: 13, color: palette.secondary, margin: "0 0 12px", lineHeight: 1.5 }}>
+                <p style={{ fontSize: 13, color: ink.secondary, margin: "0 0 12px", lineHeight: 1.5 }}>
                   {sectionContent("contact")?.description}
                 </p>
               )}
@@ -1386,10 +1392,10 @@ export default function PublicCard() {
                   >
                     ✓
                   </motion.div>
-                  <p style={{ fontSize: 15, fontWeight: 600, color: palette.primary, margin: 0 }}>
+                  <p style={{ fontSize: 15, fontWeight: 600, color: ink.primary, margin: 0 }}>
                     Message sent!
                   </p>
-                  <p style={{ fontSize: 13, color: palette.secondary, margin: "4px 0 0" }}>
+                  <p style={{ fontSize: 13, color: ink.secondary, margin: "4px 0 0" }}>
                     We'll be in touch shortly.
                   </p>
                 </motion.div>
@@ -1419,7 +1425,7 @@ export default function PublicCard() {
                         fontFamily: `'${fonts.secondary}', sans-serif`,
                         outline: "none",
                         background: "transparent",
-                        color: palette.primary,
+                        color: ink.primary,
                       }}
                     />
                     <input
@@ -1434,7 +1440,7 @@ export default function PublicCard() {
                         fontFamily: `'${fonts.secondary}', sans-serif`,
                         outline: "none",
                         background: "transparent",
-                        color: palette.primary,
+                        color: ink.primary,
                       }}
                     />
                     <input
@@ -1450,7 +1456,7 @@ export default function PublicCard() {
                         fontFamily: `'${fonts.secondary}', sans-serif`,
                         outline: "none",
                         background: "transparent",
-                        color: palette.primary,
+                        color: ink.primary,
                       }}
                     />
                     <textarea
@@ -1467,7 +1473,7 @@ export default function PublicCard() {
                         outline: "none",
                         resize: "vertical",
                         background: "transparent",
-                        color: palette.primary,
+                        color: ink.primary,
                       }}
                     />
                     <CardButton
@@ -1492,6 +1498,7 @@ export default function PublicCard() {
               <SectionTitle id="scan_to_save" label="Scan Your Card" />
               <CardSectionWrapper theme={theme} index={5} metallicEffect={metallicEffect}>
                 <ScanToSaveWidget
+                  ink={ink}
                   ownerId={profile.id}
                   handle={handle!}
                   palette={palette}
@@ -1541,15 +1548,15 @@ export default function PublicCard() {
                   alignItems: "center",
                   gap: 10,
                   fontSize: 13,
-                  color: palette.secondary,
+                  color: ink.secondary,
                   textDecoration: "none",
                   cursor: "pointer",
                 }}
               >
-                <Phone className="h-3.5 w-3.5" style={{ color: palette.primary }} />
+                <Phone className="h-3.5 w-3.5" style={{ color: ink.primary }} />
                 {contactRevealed ? profile.phone : maskPhone(profile.phone)}
                 {!contactRevealed && (
-                  <span style={{ fontSize: 11, color: palette.primary, fontWeight: 500 }}>Tap to reveal</span>
+                  <span style={{ fontSize: 11, color: ink.primary, fontWeight: 500 }}>Tap to reveal</span>
                 )}
               </a>
             )}
@@ -1573,15 +1580,15 @@ export default function PublicCard() {
                   alignItems: "center",
                   gap: 10,
                   fontSize: 13,
-                  color: palette.secondary,
+                  color: ink.secondary,
                   textDecoration: "none",
                   cursor: "pointer",
                 }}
               >
-                <Mail className="h-3.5 w-3.5" style={{ color: palette.primary }} />
+                <Mail className="h-3.5 w-3.5" style={{ color: ink.primary }} />
                 {contactRevealed ? profile.email : obfuscateEmail(profile.email)}
                 {!contactRevealed && (
-                  <span style={{ fontSize: 11, color: palette.primary, fontWeight: 500 }}>Tap to reveal</span>
+                  <span style={{ fontSize: 11, color: ink.primary, fontWeight: 500 }}>Tap to reveal</span>
                 )}
               </a>
             )}
@@ -1615,7 +1622,7 @@ export default function PublicCard() {
               borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
               border: `1.5px solid ${palette.primary}30`,
               background: `${palette.primary}08`,
-              color: palette.primary,
+              color: ink.primary,
               fontSize: 14,
               fontWeight: 500,
               fontFamily: `'${fonts.secondary}', sans-serif`,
@@ -1635,7 +1642,7 @@ export default function PublicCard() {
             <Download className="h-4 w-4" />
             <span>Save Contact</span>
           </button>
-          <p style={{ fontSize: 11, color: `${palette.secondary}90`, textAlign: "center", marginTop: -2 }}>
+          <p style={{ fontSize: 11, color: ink.muted, textAlign: "center", marginTop: -2 }}>
             Downloads .vcf to your phone
           </p>
 
@@ -1653,7 +1660,7 @@ export default function PublicCard() {
                   }).then();
                 }}
               />
-              <p style={{ fontSize: 10, color: `${palette.secondary}60`, margin: "4px 0 0" }}>
+              <p style={{ fontSize: 10, color: ink.muted, margin: "4px 0 0" }}>
                 <a
                   href={`/auth?ref=card&from=${handle}`}
                   onClick={() => {
@@ -1664,12 +1671,12 @@ export default function PublicCard() {
                       meta_json: { cta: "create_your_own", referrer_handle: handle },
                     }).then();
                   }}
-                  style={{ color: palette.primary, textDecoration: "none", fontWeight: 500 }}
+                  style={{ color: ink.primary, textDecoration: "none", fontWeight: 500 }}
                 >
                   Create your own smart business card →
                 </a>
               </p>
-              {!isDemo && <p data-testid="need-another-pro" style={{ fontSize: 11, color: `${palette.secondary}90`, margin: "6px 0 0" }}>
+              {!isDemo && <p data-testid="need-another-pro" style={{ fontSize: 11, color: ink.muted, margin: "6px 0 0" }}>
                 Need another pro?{" "}
                 <a
                   href="/discover"
@@ -1681,7 +1688,7 @@ export default function PublicCard() {
                       meta_json: { cta: "find_more_pros", referrer_handle: handle },
                     }).then();
                   }}
-                  style={{ color: palette.primary, textDecoration: "none", fontWeight: 500, display: "inline-block", padding: "12px 0" }}
+                  style={{ color: ink.primary, textDecoration: "none", fontWeight: 500, display: "inline-block", padding: "12px 0" }}
                 >
                   Find one on guzzl.pro
                 </a>

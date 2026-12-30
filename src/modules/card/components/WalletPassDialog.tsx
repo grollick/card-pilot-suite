@@ -43,7 +43,7 @@ export default function WalletPassDialog({ handle, name = "Card", open, onOpenCh
       {!hideTrigger && <DialogTrigger asChild>
         <button className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-foreground shadow-sm hover:bg-accent transition-colors w-full">
           <Wallet className="h-5 w-5 text-primary" />
-          <span className="text-[10px] font-medium text-muted-foreground">Wallet</span>
+          <span className="text-[10px] font-medium text-foreground">Wallet</span>
         </button>
       </DialogTrigger>}
       <DialogContent className="max-w-xs">

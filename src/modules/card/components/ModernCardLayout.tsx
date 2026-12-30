@@ -1,3 +1,5 @@
+import { cardInk, inkVars } from "@/lib/cardInk";
+import { useTheme } from "next-themes";
 /**
  * ModernCardLayout — full-width, demo-style card layout
  * Matches the clean DemoCardPreview look while using real profile data.
@@ -159,7 +161,12 @@ export default function ModernCardLayout({
   onTrackEvent,
 }: ModernCardLayoutProps) {
   const [showBooking, setShowBooking] = useState(false);
+  // This layout sits on the app's own light or dark surfaces, so the card's inks are checked against those.
+  const appDark = useTheme().resolvedTheme === "dark";
+  const appSurfaces = appDark ? ["#0F1729", "#050A14"] : ["#FFFFFF", "#F9FAFB"];
+  theme = { ...theme, palette: { ...theme.palette, background: appSurfaces[0] } };
   const { palette } = theme;
+  const ink = cardInk(palette, appSurfaces);
   const coverUrl = themeJson.cover_url as string | undefined;
   const logoUrl = (themeJson.logo_url as string) || null;
   const logoCfg = logoSettingsOf(themeJson);
@@ -215,7 +222,7 @@ export default function ModernCardLayout({
   const isExampleCard = useIsExampleCard();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background card-modern card-inks" style={inkVars(ink) as React.CSSProperties}>
       {/* Draft banner */}
       {isOwner && card?.status !== "published" && (
         <div className="bg-primary text-primary-foreground text-center py-2.5 text-sm font-medium">
@@ -253,7 +260,7 @@ export default function ModernCardLayout({
                     <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5 items-center justify-center rounded-full border border-border bg-background text-[6px] font-bold text-primary">✓</span>
                   </span>
                   <span className="flex flex-col leading-none">
-                    <span className="text-[7px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Trusted</span>
+                    <span className="text-[7px] font-semibold uppercase tracking-[0.16em] text-foreground">Trusted</span>
                     <span className="text-[10px] font-bold text-foreground">Verified</span>
                   </span>
                 </span>
@@ -267,7 +274,7 @@ export default function ModernCardLayout({
                     </span>
                   </span>
                   <span className="flex flex-col leading-none">
-                    <span className="text-[7px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Live now</span>
+                    <span className="text-[7px] font-semibold uppercase tracking-[0.16em] text-foreground">Live now</span>
                     <span className="text-[10px] font-bold text-foreground">On Duty</span>
                   </span>
                 </span>
@@ -298,7 +305,7 @@ export default function ModernCardLayout({
               )}
               <h1 className="text-xl font-extrabold text-foreground">{profile.name || "Your Name"}</h1>
               {profile.company?.trim().toLowerCase() !== profile.name?.trim().toLowerCase() && <p className="text-sm text-muted-foreground font-medium">{profile.company}</p>}
-              <p className="text-sm mt-1 font-medium" style={{ color: palette.primary }}>
+              <p className="text-sm mt-1 font-medium" style={{ color: ink.primary }}>
                 {displayJobTitle}
               </p>
               {profile.city && (
@@ -316,7 +323,7 @@ export default function ModernCardLayout({
           {[
             { icon: Phone, label: "Call", color: "hsl(var(--primary))", onClick: () => handleCtaClick("call") },
             { icon: MessageSquare, label: "Text", color: "hsl(var(--primary))", onClick: () => handleCtaClick("text") },
-            { icon: Calendar, label: "Book", color: palette.primary, onClick: () => {
+            { icon: Calendar, label: "Book", color: ink.primary, onClick: () => {
               if (enabledSections.has("booking")) {
                 const el = document.getElementById("booking-section");
                 if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -563,7 +570,7 @@ export default function ModernCardLayout({
         {enabledSections.has("gallery") && galleryImages && galleryImages.length > 0 && (
           <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={fade} className="mx-4 mt-6">
             <h2 className="text-lg font-bold text-foreground mb-3">Gallery</h2>
-            <GalleryLightbox images={galleryImages} radii="12px" palette={palette} />
+            <GalleryLightbox images={galleryImages} radii="12px" palette={palette} ink={ink} />
           </motion.section>
         )}
 
@@ -629,7 +636,7 @@ export default function ModernCardLayout({
           <motion.section id="scan-to-save-section" initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={fade} className="mx-4 mt-6">
             <h2 className="text-lg font-bold text-foreground mb-3">Scan Your Card</h2>
             <div className="rounded-xl border border-border bg-card p-4">
-              <ScanToSaveWidget ownerId={profile.id} handle={handle} palette={palette} fonts={theme.fonts} radii={theme.radii} />
+              <ScanToSaveWidget ink={ink} ownerId={profile.id} handle={handle} palette={palette} fonts={theme.fonts} radii={theme.radii} />
             </div>
           </motion.section>
         )}

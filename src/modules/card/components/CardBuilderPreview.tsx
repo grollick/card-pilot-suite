@@ -1,3 +1,4 @@
+import { cardInkOf, inkVars } from "@/lib/cardInk";
 import { Eye, Smartphone, Tablet, Star, Calendar, Send, Play, MapPin, QrCode, ImagePlus } from "lucide-react";
 import { getSavedCalcPreset } from "./QuoteCalculator";
 import { Button } from "@/components/ui/button";
@@ -110,15 +111,16 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
 }) {
   const c = section.content;
   const { palette, fonts, radii } = theme;
+  const ink = cardInkOf(theme);
   // A card that chose a template writes its headings the template's way, as the public card does.
   const heading = (label: string, gap: number) => theme.section.headingStyle
     ? <CardSectionHeading theme={theme} label={label} />
-    : <p data-v2-heading style={{ fontSize: 11, fontWeight: 600, color: palette.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>{label}</p>;
+    : <p data-v2-heading style={{ fontSize: 11, fontWeight: 600, color: ink.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>{label}</p>;
   // Editor only: an empty section shows what to add. The public card leaves an empty section out.
   const addHint = (label: string) => (
     <div data-editor-hint style={{
       display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 84,
-      border: `1.5px dashed ${palette.primary}66`, borderRadius: radii.button, color: palette.primary,
+      border: `1.5px dashed ${palette.primary}66`, borderRadius: radii.button, color: ink.primary,
       fontSize: 13, fontWeight: 600, padding: 12, textAlign: "center",
     }}>
       <ImagePlus style={{ width: 20, height: 20 }} aria-hidden />
@@ -130,7 +132,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
     case "hero":
       if (!c?.tagline) return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 13, fontWeight: 600, color: palette.primary, textAlign: "center", margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>
+          <p style={{ fontSize: 13, fontWeight: 600, color: ink.primary, textAlign: "center", margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>
             Add your headline
           </p>
         </CardSectionWrapper>
@@ -138,8 +140,8 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
           <div style={{ textAlign: "center" }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: palette.primary, margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>{c.tagline}</p>
-            {c.subtitle && <p style={{ fontSize: 12, color: `${palette.secondary}99`, margin: "4px 0 0" }}>{c.subtitle}</p>}
+            <p style={{ fontSize: 14, fontWeight: 600, color: ink.primary, margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>{c.tagline}</p>
+            {c.subtitle && <p style={{ fontSize: 12, color: ink.muted, margin: "4px 0 0" }}>{c.subtitle}</p>}
           </div>
         </CardSectionWrapper>
       );
@@ -148,7 +150,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
           {heading("About", 6)}
-          <p style={{ fontSize: 13, lineHeight: 1.7, color: palette.secondary, margin: 0 }}>
+          <p style={{ fontSize: 13, lineHeight: 1.7, color: ink.secondary, margin: 0 }}>
             {c?.text || "Passionate professional dedicated to delivering exceptional results."}
           </p>
         </CardSectionWrapper>
@@ -162,10 +164,10 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
           {heading(c?.videoHeading || "Watch", 6)}
           <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
             <div style={{ borderRadius: radii.button, overflow: "hidden", aspectRatio: "16/9", background: `${palette.secondary}15`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Play style={{ width: 24, height: 24, color: palette.primary, opacity: 0.5 }} />
+              <Play style={{ width: 24, height: 24, color: ink.primary, opacity: 0.5 }} />
             </div>
             {c?.videoCaption && (
-              <p style={{ fontSize: 11, color: `${palette.secondary}99`, margin: "6px 0 0", textAlign: "center" }}>{c.videoCaption}</p>
+              <p style={{ fontSize: 11, color: ink.muted, margin: "6px 0 0", textAlign: "center" }}>{c.videoCaption}</p>
             )}
           </CardSectionWrapper>
         </div>
@@ -181,13 +183,13 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
             {items?.length ? items.map((item, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 8px", borderRadius: radii.button, background: `${palette.primary}06` }}>
                 <div>
-                  <span style={{ fontSize: 13, fontWeight: 500, color: palette.primary }}>{item.name || "Untitled"}</span>
-                  {item.description && <p style={{ fontSize: 11, color: `${palette.secondary}80`, margin: "2px 0 0" }}>{item.description}</p>}
+                  <span style={{ fontSize: 13, fontWeight: 500, color: ink.primary }}>{item.name || "Untitled"}</span>
+                  {item.description && <p style={{ fontSize: 11, color: ink.muted, margin: "2px 0 0" }}>{item.description}</p>}
                 </div>
-                {item.price && <span style={{ fontSize: 12, color: palette.secondary, fontWeight: 500 }}>{item.price}</span>}
+                {item.price && <span style={{ fontSize: 12, color: ink.secondary, fontWeight: 500 }}>{item.price}</span>}
               </div>
             )) : (
-              <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>Add your services</p>
+              <p style={{ fontSize: 12, color: ink.muted, textAlign: "center" }}>Add your services</p>
             )}
           </div>
         </CardSectionWrapper>
@@ -207,12 +209,12 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
                     <Star key={j} style={{ width: 12, height: 12, fill: "#f59e0b", color: "#f59e0b" }} />
                   ))}
                 </div>
-                <p style={{ fontSize: 12, fontStyle: "italic", color: palette.secondary, margin: 0, lineHeight: 1.6 }}>"{t.text}"</p>
-                <p style={{ fontSize: 11, color: `${palette.secondary}99`, margin: "6px 0 0" }}>— {t.name}{t.role ? `, ${t.role}` : ""}</p>
+                <p style={{ fontSize: 12, fontStyle: "italic", color: ink.secondary, margin: 0, lineHeight: 1.6 }}>"{t.text}"</p>
+                <p style={{ fontSize: 11, color: ink.muted, margin: "6px 0 0" }}>— {t.name}{t.role ? `, ${t.role}` : ""}</p>
               </CardSectionWrapper>
             )) : (
               <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-                <p style={{ fontSize: 12, color: `${palette.secondary}99`, margin: 0, textAlign: "center" }}>No reviews yet. Reviews you add will show here.</p>
+                <p style={{ fontSize: 12, color: ink.muted, margin: 0, textAlign: "center" }}>No reviews yet. Reviews you add will show here.</p>
               </CardSectionWrapper>
             )}
           </div>
@@ -254,19 +256,19 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
       return (
         <div>
           {heading(c?.heading || "Get in Touch", 6)}
-          {c?.description && <p style={{ fontSize: 12, color: palette.secondary, margin: "0 0 8px", lineHeight: 1.5 }}>{c.description}</p>}
+          {c?.description && <p style={{ fontSize: 12, color: ink.secondary, margin: "0 0 8px", lineHeight: 1.5 }}>{c.description}</p>}
           <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {["Your name *", "Phone number", "Email", "Message"].map((ph, i) => (
                 <div key={i} style={{
                   padding: "8px 12px", borderRadius: radii.button,
                   border: `1px solid ${palette.secondary}30`, fontSize: 12,
-                  color: `${palette.secondary}50`, fontFamily: `'${fonts.secondary}', sans-serif`,
+                  color: ink.muted, fontFamily: `'${fonts.secondary}', sans-serif`,
                 }}>{ph}</div>
               ))}
               <div style={{
                 padding: "10px", borderRadius: radii.button,
-                background: palette.primary, color: palette.background,
+                background: palette.primary, color: ink.onPrimary,
                 textAlign: "center", fontSize: 13, fontWeight: 600,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
               }}>
@@ -281,7 +283,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
       return (
         <div style={{
           padding: "10px 16px", borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
-          background: palette.primary, color: palette.background,
+          background: palette.primary, color: ink.onPrimary,
           textAlign: "center", fontSize: 13, fontWeight: 600,
           display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
         }}>
@@ -294,7 +296,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
           {heading("Quote Request", 6)}
-          <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>Clients can request a custom quote</p>
+          <p style={{ fontSize: 12, color: ink.muted, textAlign: "center" }}>Clients can request a custom quote</p>
         </CardSectionWrapper>
       );
 
@@ -302,7 +304,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
           {heading(c?.heading || "Instant Quote", 6)}
-          <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>
+          <p style={{ fontSize: 12, color: ink.muted, textAlign: "center" }}>
             {getSavedCalcPreset(c) ? "Interactive pricing calculator" : "Not shown on your card until you add your own prices."}
           </p>
         </CardSectionWrapper>
@@ -313,7 +315,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
           {heading(c?.heading || "Our Work", 6)}
           {(c?.items as any[] | undefined)?.length
-            ? <p style={{ fontSize: 12, color: `${palette.secondary}99`, textAlign: "center" }}>{(c!.items as any[]).length} before and after {(c!.items as any[]).length === 1 ? "project" : "projects"}</p>
+            ? <p style={{ fontSize: 12, color: ink.muted, textAlign: "center" }}>{(c!.items as any[]).length} before and after {(c!.items as any[]).length === 1 ? "project" : "projects"}</p>
             : addHint("Add before and after photos")}
         </CardSectionWrapper>
       );
@@ -321,7 +323,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
     default:
       return (
         <CardSectionWrapper theme={theme} index={index} metallicEffect={metallicEffect}>
-          <p style={{ fontSize: 12, color: `${palette.secondary}60`, textAlign: "center" }}>{section.label} Section</p>
+          <p style={{ fontSize: 12, color: ink.muted, textAlign: "center" }}>{section.label} Section</p>
         </CardSectionWrapper>
       );
   }
@@ -552,7 +554,7 @@ export default function CardBuilderPreview({
                 previewDevice === "phone" ? "w-[100px]" : "w-[140px]"
               }`} />
               <div className={frameless ? "relative" : "relative lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}>
-                <div ref={cardRef} className="relative theme-transition"
+                <div ref={cardRef} className="relative theme-transition card-inks"
                   onClickCapture={onEditText && !repositionMode ? (e) => {
                     // The name and the headings open the Text settings, ahead of the part they sit in.
                     const hit = (e.target as HTMLElement).closest?.("h1, [data-v2-name], [data-card-heading], [data-v2-heading]");
@@ -565,6 +567,7 @@ export default function CardBuilderPreview({
                     ? `linear-gradient(${currentThemeOverrides.gradientBg.direction}, ${previewTheme.palette.background}, ${currentThemeOverrides.gradientBg.color2})`
                     : previewTheme.palette.background,
                   ...(v2PageBackground(previewTheme) ?? {}),
+                  ...(inkVars(cardInkOf(previewTheme)) as React.CSSProperties),
                 }}>
                   {currentThemeOverrides.bgPattern?.type && currentThemeOverrides.bgPattern.type !== "none" && (
                     <div
@@ -699,7 +702,7 @@ export default function CardBuilderPreview({
 
                     {/* Location tag */}
                     {profile?.city && (
-                      <div style={{ display: "flex", alignItems: "center", gap: 4, color: `${previewTheme.palette.secondary}90`, fontSize: 12, marginTop: 8, padding: "0 4px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 4, color: cardInkOf(previewTheme).muted, fontSize: 12, marginTop: 8, padding: "0 4px" }}>
                         <MapPin style={{ width: 12, height: 12 }} />
                         {profile.city}
                       </div>
@@ -724,7 +727,7 @@ export default function CardBuilderPreview({
                                 <button key={c.id} className="h-9 w-9 rounded-full flex items-center justify-center transition-colors"
                                   style={{
                                     background: c.isPrimary ? previewTheme.palette.primary : "transparent",
-                                    color: c.isPrimary ? previewTheme.palette.background : previewTheme.palette.primary,
+                                    color: c.isPrimary ? cardInkOf(previewTheme).onPrimary : cardInkOf(previewTheme).primary,
                                     border: c.isPrimary ? "none" : `1.5px solid ${previewTheme.palette.primary}40`,
                                   }} title={c.label}
                                 >{CTA_ICON_MAP[c.id]}</button>
@@ -738,7 +741,7 @@ export default function CardBuilderPreview({
                               <button key={c.id} className="flex-1 text-[11px] font-bold py-2 rounded-lg transition-colors"
                                 style={{
                                   background: c.isPrimary ? previewTheme.palette.primary : `${previewTheme.palette.primary}10`,
-                                  color: c.isPrimary ? previewTheme.palette.background : previewTheme.palette.primary,
+                                  color: c.isPrimary ? cardInkOf(previewTheme).onPrimary : cardInkOf(previewTheme).primary,
                                 }}>
                                 {c.label}
                               </button>
@@ -792,7 +795,7 @@ export default function CardBuilderPreview({
                       return (
                         <div className="mt-4">
                           <CardSectionWrapper theme={previewTheme} index={sections.filter(s => s.enabled).length} metallicEffect={currentThemeOverrides.metallicEffect}>
-                            <p style={{ fontSize: 11, fontWeight: 600, color: previewTheme.palette.primary, margin: "0 0 8px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${previewTheme.fonts.primary}', sans-serif` }}>
+                            <p style={{ fontSize: 11, fontWeight: 600, color: cardInkOf(previewTheme).primary, margin: "0 0 8px", textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${previewTheme.fonts.primary}', sans-serif` }}>
                               Scan Your Card
                             </p>
                             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "8px 0" }}>
@@ -802,9 +805,9 @@ export default function CardBuilderPreview({
                                 display: "flex", alignItems: "center", justifyContent: "center",
                                 background: `${previewTheme.palette.primary}08`,
                               }}>
-                                <QrCode style={{ width: 40, height: 40, color: previewTheme.palette.primary }} />
+                                <QrCode style={{ width: 40, height: 40, color: cardInkOf(previewTheme).primary }} />
                               </div>
-                              <p style={{ fontSize: 11, color: `${previewTheme.palette.secondary}80`, textAlign: "center" }}>
+                              <p style={{ fontSize: 11, color: cardInkOf(previewTheme).muted, textAlign: "center" }}>
                                 Scan to save contact info
                               </p>
                             </div>

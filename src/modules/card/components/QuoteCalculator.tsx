@@ -1,3 +1,4 @@
+import { cardInkOf } from "@/lib/cardInk";
 import { useState, useMemo, useCallback } from "react";
 import { toast } from "sonner";
 import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
@@ -86,6 +87,7 @@ function QuoteCalculatorInner({
 }: QuoteCalculatorProps & { customPreset: CalcPreset }) {
   const preset = customPreset;
   const { palette, fonts, radii } = theme;
+  const ink = cardInkOf(theme);
 
   const [values, setValues] = useState<Record<string, string | number>>({});
   const [step, setStep] = useState<"calc" | "result" | "form" | "done">("calc");
@@ -177,7 +179,7 @@ function QuoteCalculatorInner({
     fontFamily: `'${fonts.secondary}', sans-serif`,
     outline: "none",
     background: "transparent",
-    color: palette.primary,
+    color: ink.primary,
   };
 
   return (
@@ -199,7 +201,7 @@ function QuoteCalculatorInner({
                       style={{
                         fontSize: 12,
                         fontWeight: 600,
-                        color: palette.secondary,
+                        color: ink.secondary,
                         marginBottom: 6,
                         display: "block",
                         fontFamily: `'${fonts.secondary}', sans-serif`,
@@ -228,7 +230,7 @@ function QuoteCalculatorInner({
                                 cursor: "pointer",
                                 fontFamily: `'${fonts.secondary}', sans-serif`,
                                 fontSize: 14,
-                                color: isSelected ? palette.primary : palette.secondary,
+                                color: isSelected ? ink.primary : ink.secondary,
                                 fontWeight: isSelected ? 600 : 400,
                                 transition: "all 0.15s",
                               }}
@@ -261,7 +263,7 @@ function QuoteCalculatorInner({
                             display: "flex",
                             justifyContent: "space-between",
                             fontSize: 12,
-                            color: palette.secondary,
+                            color: ink.secondary,
                             marginTop: 4,
                             fontFamily: `'${fonts.secondary}', sans-serif`,
                           }}
@@ -269,7 +271,7 @@ function QuoteCalculatorInner({
                           <span>
                             {(values[field.id] as number) ?? field.min ?? 0} {field.unit}
                           </span>
-                          <span style={{ opacity: 0.5 }}>
+                          <span style={{ color: ink.muted }}>
                             max {field.max} {field.unit}
                           </span>
                         </div>
@@ -291,14 +293,14 @@ function QuoteCalculatorInner({
                       textAlign: "center",
                     }}
                   >
-                    <p style={{ fontSize: 11, color: palette.secondary, margin: 0, marginBottom: 4 }}>
+                    <p style={{ fontSize: 11, color: ink.secondary, margin: 0, marginBottom: 4 }}>
                       Estimated Price
                     </p>
                     <p
                       style={{
                         fontSize: 28,
                         fontWeight: 700,
-                        color: palette.primary,
+                        color: ink.primary,
                         margin: 0,
                         fontFamily: `'${fonts.primary}', sans-serif`,
                       }}
@@ -342,14 +344,14 @@ function QuoteCalculatorInner({
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 300, damping: 20 }}
                 >
-                  <p style={{ fontSize: 12, color: palette.secondary, margin: 0, marginBottom: 4 }}>
+                  <p style={{ fontSize: 12, color: ink.secondary, margin: 0, marginBottom: 4 }}>
                     Your Estimated Price
                   </p>
                   <p
                     style={{
                       fontSize: 36,
                       fontWeight: 800,
-                      color: palette.primary,
+                      color: ink.primary,
                       margin: 0,
                       fontFamily: `'${fonts.primary}', sans-serif`,
                       lineHeight: 1.2,
@@ -363,7 +365,7 @@ function QuoteCalculatorInner({
                     )}
                   </p>
                   {preset.disclaimer && (
-                    <p style={{ fontSize: 11, color: `${palette.secondary}80`, margin: "8px 0 0" }}>
+                    <p style={{ fontSize: 11, color: ink.muted, margin: "8px 0 0" }}>
                       {preset.disclaimer}
                     </p>
                   )}
@@ -384,7 +386,7 @@ function QuoteCalculatorInner({
                     style={{
                       background: "transparent",
                       border: "none",
-                      color: palette.primary,
+                      color: ink.primary,
                       fontSize: 13,
                       cursor: "pointer",
                       fontFamily: `'${fonts.secondary}', sans-serif`,
@@ -419,8 +421,8 @@ function QuoteCalculatorInner({
                     marginBottom: 4,
                   }}
                 >
-                  <p style={{ fontSize: 11, color: palette.secondary, margin: 0 }}>Your estimate</p>
-                  <p style={{ fontSize: 20, fontWeight: 700, color: palette.primary, margin: 0 }}>
+                  <p style={{ fontSize: 11, color: ink.secondary, margin: 0 }}>Your estimate</p>
+                  <p style={{ fontSize: 20, fontWeight: 700, color: ink.primary, margin: 0 }}>
                     ${estimate.min.toLocaleString()}
                     {estimate.max > estimate.min && ` to $${estimate.max.toLocaleString()}`}
                   </p>
@@ -432,7 +434,7 @@ function QuoteCalculatorInner({
                   onChange={(e) => { setFormData((f) => ({ ...f, name: e.target.value })); setNameError(null); }}
                   style={inputStyle}
                 />
-                {nameError && <p role="alert" style={{ fontSize: 12, color: palette.primary, margin: "-4px 0 0" }}>{nameError}</p>}
+                {nameError && <p role="alert" style={{ fontSize: 12, color: ink.primary, margin: "-4px 0 0" }}>{nameError}</p>}
                 <input
                   placeholder="Phone number"
                   value={formData.phone}
@@ -446,10 +448,10 @@ function QuoteCalculatorInner({
                   onChange={(e) => { setFormData((f) => ({ ...f, email: e.target.value })); setContactError(null); }}
                   style={inputStyle}
                 />
-                {contactError && <p role="alert" style={{ fontSize: 12, color: palette.primary, margin: "-4px 0 0" }}>{contactError}</p>}
+                {contactError && <p role="alert" style={{ fontSize: 12, color: ink.primary, margin: "-4px 0 0" }}>{contactError}</p>}
 
                 {submitError && (
-                  <p role="alert" style={{ fontSize: 13, color: palette.primary, margin: 0 }}>{submitError}</p>
+                  <p role="alert" style={{ fontSize: 13, color: ink.primary, margin: 0 }}>{submitError}</p>
                 )}
                 <CardButton
                   theme={theme}
@@ -466,7 +468,7 @@ function QuoteCalculatorInner({
                   style={{
                     background: "transparent",
                     border: "none",
-                    color: palette.primary,
+                    color: ink.primary,
                     fontSize: 13,
                     cursor: "pointer",
                     fontFamily: `'${fonts.secondary}', sans-serif`,
@@ -504,12 +506,12 @@ function QuoteCalculatorInner({
                     margin: "0 auto 12px",
                   }}
                 >
-                  <Check style={{ width: 24, height: 24, color: palette.primary }} />
+                  <Check style={{ width: 24, height: 24, color: ink.primary }} />
                 </motion.div>
-                <p style={{ fontSize: 16, fontWeight: 700, color: palette.primary, margin: 0 }}>
+                <p style={{ fontSize: 16, fontWeight: 700, color: ink.primary, margin: 0 }}>
                   Quote Request Sent!
                 </p>
-                <p style={{ fontSize: 13, color: palette.secondary, margin: "6px 0 0" }}>
+                <p style={{ fontSize: 13, color: ink.secondary, margin: "6px 0 0" }}>
                   We'll get back to you with an exact price shortly.
                 </p>
               </div>

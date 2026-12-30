@@ -1,3 +1,4 @@
+import { cardInk, INK_LIGHT } from "@/lib/cardInk";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -48,6 +49,7 @@ export default function StickyActionBar({
   profileId, handle, phone, email, professionName,
   palette, enabledCtaIds, onCtaClick, isOwner,
 }: StickyActionBarProps) {
+  const ink = cardInk({ accent: palette.primary, ...palette });
   const [visible, setVisible] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -115,7 +117,9 @@ export default function StickyActionBar({
   if (isOwner || visibleActions.length === 0) return null;
 
   // ── Contrast color for text on primary ──
-  const textOnPrimary = "#ffffff";
+  const textOnPrimary = ink.onPrimary;
+  // The wash behind each button moves away from the ink (darker under white, lighter under dark), so it never costs contrast.
+  const wash = (a: number) => (textOnPrimary === INK_LIGHT ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a + 0.05})`);
 
   return (
     <AnimatePresence>
@@ -166,15 +170,15 @@ export default function StickyActionBar({
                       flex: 1,
                       padding: "8px 4px",
                       borderRadius: 14,
-                      background: "rgba(255,255,255,0.15)",
+                      background: wash(0.12),
                       border: "none",
                       cursor: "pointer",
                       color: textOnPrimary,
                       transition: "background 0.15s",
                       minWidth: 0,
                     }}
-                    onMouseDown={e => (e.currentTarget.style.background = "rgba(255,255,255,0.25)")}
-                    onMouseUp={e => (e.currentTarget.style.background = "rgba(255,255,255,0.15)")}
+                    onMouseDown={e => (e.currentTarget.style.background = wash(0.22))}
+                    onMouseUp={e => (e.currentTarget.style.background = wash(0.12))}
                   >
                     <Icon style={{ width: 20, height: 20 }} />
                     <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.01em" }}>
@@ -195,7 +199,7 @@ export default function StickyActionBar({
                       gap: 2,
                       padding: "8px 12px",
                       borderRadius: 14,
-                      background: "rgba(255,255,255,0.15)",
+                      background: wash(0.12),
                       border: "none",
                       cursor: "pointer",
                       color: textOnPrimary,
@@ -240,7 +244,7 @@ export default function StickyActionBar({
                                 border: "none",
                                 background: "none",
                                 cursor: "pointer",
-                                color: palette.primary,
+                                color: ink.primary,
                                 fontSize: 14,
                                 fontWeight: 500,
                               }}

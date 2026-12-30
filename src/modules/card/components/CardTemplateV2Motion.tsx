@@ -1,6 +1,15 @@
 import React, { useState } from "react";
 import { Zap } from "lucide-react";
-import { legibleOn, mixHex, readableOn, isDarkHex } from "@/lib/cardTokens";
+import { contrastRatio, legibleOn, mixHex, readableOn, isDarkHex } from "@/lib/cardTokens";
+import { fillOn, inkOn, over } from "@/lib/cardInk";
+
+/** Ink for a see-through white pane: the wanted colour, moved until it reads on the pane over each colour that can lie under it. */
+const paneInk = (alpha: number, want: string, ...unders: string[]) => inkOn(unders.map((u) => over(`rgba(255,255,255,${alpha})`, u)), { prefer: want });
+/** A stage colour blended toward another, but never so far that the ink stops reading on it. */
+export const stageMix = (base: string, toward: string, t: number, ink = "#FFFFFF", min = 7): string => {
+  for (let x = t; x > 0.02; x -= 0.03) { const m = mixHex(base, toward, x); if (contrastRatio(ink, m) >= min) return m; }
+  return base;
+};
 import { MotionCanvas } from "./CardMotionCanvas";
 import { nameWords, withCardText } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
@@ -118,6 +127,9 @@ function CoveredPillRaw({ onAsk, c, font }: { onAsk?: (code: string) => void; c:
 const Marquee = withCardText(MarqueeRaw);
 const CoveredPill = withCardText(CoveredPillRaw);
 
+/** A value that may wrap after a slash ("CEO/" then "Founder") but never inside a word. */
+const softBreaks = (v: string): React.ReactNode => v.split(/(?<=\/)(?=.)/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
+
 export function drawMotionTemplate(k: MotionKit): React.ReactElement {
   const { p, id, top, h1, para, btn, avatar, hint, part, photos, txt, on, callLabel, dot, rgba, c, F1, F2, name, company, profession, city, aboutText, services, gallery, acts, callAct, quoteAct } = k;
   const { bg, brand, acc, surface, strong, text, muted, line, brandInk, tint, tintInk, accInk, deep } = c;
@@ -163,14 +175,14 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
             {[callAct, ...main].filter(Boolean).map((a, i) => (
               <div key={a!.id} className="v2m-bob" style={{ animationDelay: `${i * 0.4}s` }}>
                 {btn(a!, i === 0 && a === callAct
-                  ? { width: "100%", height: 54, borderRadius: 999, background: navy, color: "#FFFFFF", fontSize: 16, boxShadow: `0 10px 22px ${rgba(navy, 0.3)}` }
-                  : { width: "100%", height: 54, borderRadius: 999, background: "rgba(255,255,255,0.88)", color: ink, fontSize: 16 }, a === callAct ? callLabel(a!) : a!.label)}
+                  ? { width: "100%", height: 54, borderRadius: 999, background: navy, color: readableOn(navy), fontSize: 16, boxShadow: `0 10px 22px ${rgba(navy, 0.3)}` }
+                  : { width: "100%", height: 54, borderRadius: 999, background: "rgba(255,255,255,0.88)", color: paneInk(0.88, ink, bg, low), fontSize: 16 }, a === callAct ? callLabel(a!) : a!.label)}
               </div>
             ))}
           </div>
         )}
         {on("services") && (serviceNames.length > 0 || p.editor) && part("services", serviceNames.length
-          ? chips({ background: "rgba(255,255,255,0.6)", color: ink })
+          ? chips({ background: "rgba(255,255,255,0.6)", color: paneInk(0.6, ink, bg, low) })
           : hint("Add your services", ink), { position: "relative", padding: "20px 24px 0" })}
         <div style={{ position: "relative", height: 150, marginTop: 26, overflow: "hidden" }}>
           <svg aria-hidden className="v2m-wave-back" viewBox="0 0 780 170" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: 0, width: "200%", height: "100%" }}>
@@ -307,7 +319,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
     // ─── Blob: a soft shape turning behind the photo, three dots drifting, rounded everything ───
     case "blob": {
       const shapeA = "58% 42% 36% 64% / 52% 38% 62% 48%", shapeB = "38% 62% 56% 44% / 40% 58% 42% 60%";
-      const ink = mixHex(brand, "#0B1220", 0.72);
+      const ink = legibleOn(mixHex(brand, "#0B1220", 0.72), bg);
       return top({ overflow: "hidden", color: ink }, <>
         <span aria-hidden className="v2m-float" style={{ position: "absolute", left: 30, top: 120, width: 34, height: 34, borderRadius: "50%", background: acc }} />
         <span aria-hidden className="v2m-float" style={{ position: "absolute", right: 36, top: 90, width: 18, height: 18, borderRadius: "50%", background: brand, animationDelay: "1s" }} />
@@ -327,7 +339,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
         </div>
         {acts.length > 0 && (
           <div data-card-actions="v2" style={{ position: "relative", padding: "22px 26px 0", display: "flex", flexDirection: "column", gap: 10 }}>
-            {callAct && btn(callAct, { height: 56, borderRadius: 999, background: ink, color: "#FFFFFF", fontFamily: F1, fontSize: 19, fontWeight: 600 }, callLabel(callAct))}
+            {callAct && btn(callAct, { height: 56, borderRadius: 999, background: ink, color: readableOn(ink), fontFamily: F1, fontSize: 19, fontWeight: 600 }, callLabel(callAct))}
             {others.length > 0 && (
               <div style={{ display: "grid", gridTemplateColumns: `repeat(${others.length > 1 ? 2 : 1}, minmax(0, 1fr))`, gap: 10 }}>
                 {others.map((a, i) => btn(a, i % 2 === 0
@@ -399,7 +411,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
       const frost = rgba(bg, 0.66);
       const soft = mixHex(brand, "#FFFFFF", 0.6);
       const kicker = txt("kicker");
-      return top({ background: `linear-gradient(180deg, ${bg} 0%, ${mixHex(bg, brand, 0.16)} 55%, ${mixHex(bg, brand, 0.3)} 100%)`, color: "#FFFFFF", overflow: "hidden" }, <>
+      return top({ background: `linear-gradient(180deg, ${bg} 0%, ${stageMix(bg, brand, 0.16)} 55%, ${stageMix(bg, brand, 0.3)} 100%)`, color: "#FFFFFF", overflow: "hidden" }, <>
         <MotionCanvas mode="snow" still={p.still} color="#FFFFFF" />
         <div style={{ position: "relative", margin: "62px 20px 0", padding: "0 20px 22px", borderRadius: 28, background: frost, border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(1px)", WebkitBackdropFilter: "blur(1px)", textAlign: "center" }}>
           <div style={{ display: "flex", justifyContent: "center", marginTop: -40 }}>
@@ -596,8 +608,8 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))`, gap: 6, marginTop: 12 }}>
                     {stats.map(([label, v]) => (
                       <div key={label} data-card-duty={v === "On duty" ? "" : undefined} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 8, padding: 6, minWidth: 0 }}>
-                        <span style={{ display: "block", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: legibleOn(soft, inner) }}>{label}</span>
-                        <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#FFFFFF", overflowWrap: "anywhere" }}>{v}</span>
+                        <span data-fit="" style={{ display: "block", fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: legibleOn(soft, inner) }}>{label}</span>
+                        <span data-fit="" style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#FFFFFF", overflowWrap: "anywhere" }}>{softBreaks(v)}</span>
                       </div>
                     ))}
                   </div>
@@ -609,7 +621,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
         <div aria-hidden className="v2m-shade" style={{ width: 220, maxWidth: "60%", height: 22, margin: "14px auto 0", borderRadius: "50%", background: rgba(brand, 0.35), filter: "blur(10px)" }} />
         {acts.length > 0 && (
           <div data-card-actions="v2" style={{ padding: "18px 22px 0", display: "flex", flexDirection: "column", gap: 10 }}>
-            {callAct && btn(callAct, { height: 56, borderRadius: 16, background: `linear-gradient(90deg, ${brand}, ${acc})`, color: "#FFFFFF", fontSize: 17 }, callLabel(callAct))}
+            {callAct && btn(callAct, { height: 56, borderRadius: 16, ...(({ background, color }) => ({ background, color }))(fillOn([brand, acc], { angle: "90deg" })), fontSize: 17 }, callLabel(callAct))}
             {others.length > 0 && (
               <div style={{ display: "grid", gridTemplateColumns: `repeat(${others.length > 1 ? 2 : 1}, minmax(0, 1fr))`, gap: 10 }}>
                 {/* Two to a row; an odd one out takes the full width, so no button sits alone beside a gap. */}
@@ -629,7 +641,8 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
       const glass = mixHex(brand, "#7A1F6A", 0.3);
       const pink = "#F472B6";
       const blob = (cls: string, style: Style) => <span className={cls} style={{ position: "absolute", borderRadius: "50%", filter: "blur(3px)", ...style }} />;
-      return top({ overflow: "hidden", color: brand }, <>
+      const nameInk = legibleOn(brand, bg);
+      return top({ overflow: "hidden", color: nameInk }, <>
         <div style={{ position: "relative", width: "min(230px, 60cqw)", aspectRatio: "230 / 340", margin: "34px auto 0" }}>
           <div aria-hidden style={{ ...fill, borderRadius: "115px 115px 60px 60px", overflow: "hidden", background: glass }}>
             {blob("v2m-lava-a", { left: "17%", bottom: "6%", width: "39%", aspectRatio: "1 / 1", background: acc })}
@@ -641,7 +654,7 @@ export function drawMotionTemplate(k: MotionKit): React.ReactElement {
         </div>
         <div aria-hidden style={{ width: 150, maxWidth: "40%", height: 30, margin: "-4px auto 0", borderRadius: "0 0 40px 40px", background: brand }} />
         <div style={{ textAlign: "center", padding: "0 24px" }}>
-          {h1({ marginTop: 18, fontSize: "clamp(32px, 10.7cqw, 42px)", fontWeight: 400, letterSpacing: "0.01em", color: brand }, name)}
+          {h1({ marginTop: 18, fontSize: "clamp(32px, 10.7cqw, 42px)", fontWeight: 400, letterSpacing: "0.01em", color: nameInk }, name)}
           {dot(company || profession, city) && para({ marginTop: 4, fontSize: 15, fontWeight: 500, color: legibleOn(mixHex(acc, brand, 0.45), bg) }, dot(company || profession, city))}
           {on("about") && (aboutText || p.editor) && part("about", aboutText
             ? para({ fontSize: 15, lineHeight: 1.5, color: text }, aboutText)

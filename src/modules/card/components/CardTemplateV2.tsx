@@ -1,3 +1,5 @@
+import { useWholeWords } from "@/lib/wholeWords";
+import { AA_LARGE, fillOn, inkOn, over } from "@/lib/cardInk";
 import React from "react";
 import {
   Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock, Check,
@@ -12,7 +14,7 @@ import GalleryLightbox from "./GalleryLightbox";
 import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 import { useMotionGate } from "./CardMotionCanvas";
-import { drawMotionTemplate } from "./CardTemplateV2Motion";
+import { drawMotionTemplate, stageMix } from "./CardTemplateV2Motion";
 
 /**
  * The second template set. One component draws the whole top of the card for a template,
@@ -103,6 +105,16 @@ const rgba = (hex: string, a: number) => {
 const onLarge = (bg: string) => (contrastRatio("#FFFFFF", bg) >= 3 ? "#FFFFFF" : readableOn(bg));
 const reset: React.CSSProperties = { marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 };
 
+/** The colour behind a template's top part: the pro's background, deepened only when the template is drawn for a dark stage and theirs is light. */
+export function stageFor(templateBackground: string | undefined, background: string): string {
+  if (!templateBackground || !isDarkHex(templateBackground) || isDarkHex(background)) return background;
+  for (let t = 0.5; t < 1; t += 0.05) {
+    const c = mixHex(background, "#060A14", t);
+    if (contrastRatio("#FFFFFF", c) >= 13) return c;
+  }
+  return "#060A14";
+}
+
 /** Page-wide background a template needs behind the standard sections too (Blueprint's grid). */
 export function v2PageBackground(theme: ResolvedCardTheme): React.CSSProperties | null {
   if (theme.header.layout !== "v2_blueprint") return null;
@@ -121,16 +133,22 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const id = tpl?.id ?? "horizon";
   // Motion templates stop moving while the card is off screen or the tab is hidden.
   const gate = useMotionGate();
+  // Short labels in small boxes are shrunk rather than broken in the middle of a word.
+  const whole = useWholeWords();
   const motion = tpl?.kind === "motion";
+  const topRef = React.useCallback((el: HTMLDivElement | null) => { if (motion) gate(el); whole(el); }, [motion, gate, whole]);
   const owns = tpl?.owns ?? [];
 
   // ── Colours, all worked out from the card's four ──
-  const bg = palette.background, brand = palette.primary, acc = palette.accent;
+  // A template drawn for a dark stage (white type, glows, snow) keeps a dark stage: when the pro picks a light
+  // background, the top of the card uses that same colour deepened until white reads on it. Sections below keep it as chosen.
+  const bg = stageFor(tpl?.palette?.background, palette.background), brand = palette.primary, acc = palette.accent;
   const dark = isDarkHex(bg);
   const surface = theme.section.surface ?? (dark ? mixHex(bg, "#FFFFFF", 0.07) : "#FFFFFF");
   const strong = dark ? "#FFFFFF" : mixHex("#0B1220", brand, 0.14);
-  const text = legibleOn(palette.secondary, dark ? bg : surface);
-  const muted = legibleOn(mixHex(palette.secondary, bg, 0.22), dark ? surface : bg);
+  // Body and muted text sit on the stage and on its cards, so they are checked against both.
+  const text = inkOn([bg, surface], { prefer: palette.secondary });
+  const muted = inkOn([bg, surface], { prefer: mixHex(palette.secondary, bg, 0.22) });
   const line = mixHex(palette.secondary, bg, 0.82);
   const brandInk = legibleOn(brand, surface);
   const tint = mixHex(brand, surface, 0.9);
@@ -288,7 +306,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     return (
       <div data-v2-photos={count}>
         {p.lightbox
-          ? <GalleryLightbox images={gallery} radii={`${o.radius}px`} palette={palette} columns={3} tileHeight={o.h} gap={o.gap} max={count} tileStyle={tile} />
+          ? <GalleryLightbox images={gallery} radii={`${o.radius}px`} palette={{ ...palette, background: bg }} columns={3} tileHeight={o.h} gap={o.gap} max={count} tileStyle={tile} />
           : <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: o.gap }}>
               {gallery.slice(0, count).map((g, i) => img(g.url, { width: "100%", height: o.h, ...tile }, g.caption || "")).map((el, i) => <React.Fragment key={i}>{el}</React.Fragment>)}
             </div>}
@@ -302,7 +320,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   ) : null;
   const slotParts = (slot: string): [string, string] => { const i = slot.lastIndexOf(", "); return i === -1 ? ["", slot] : [slot.slice(0, i), slot.slice(i + 2)]; };
   const top = (style: React.CSSProperties, children: React.ReactNode) => (
-    <div ref={motion ? gate : undefined} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
+    <div ref={topRef} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
       <CardTextProvider value={cardText}>{scaleTextTree(children, cardText)}</CardTextProvider>
       {(logoSpot === "left" || logoSpot === "right") && logo(40, { wide: 2, style: { position: "absolute", top: TEMPLATE_LOGO[id]?.top ?? 14, [logoSpot]: 14, zIndex: 6 } })}
     </div>
@@ -326,7 +344,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     );
     return row ? <><div data-logo-row style={row}>{lead}</div>{el}</> : el;
   };
-  const para = (style: React.CSSProperties, children: React.ReactNode) => <p style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
+  // A short line (a label, a stat, a title) is marked so its words stay whole; long text may still break an over-long word.
+  const para = (style: React.CSSProperties, children: React.ReactNode) => <p data-fit={typeof children === "string" && children.length <= 40 ? "" : undefined} style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
   const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => (cardText.headings!.add(label), para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label));
 
   if (motion) {
@@ -634,7 +653,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
         <div aria-hidden style={{ height: 14, background: `repeating-linear-gradient(-45deg, ${acc} 0 14px, ${bg} 14px 28px)` }} />
         <div style={{ padding: "20px 22px 0" }}>
           {p.isOnDuty && (
-            <span data-card-duty style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 600, color: brand, marginBottom: 18 }}>
+            <span data-card-duty style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 600, color: legibleOn(brand, bg), marginBottom: 18 }}>
               <span aria-hidden style={{ width: 9, height: 9, borderRadius: "50%", background: brand, boxShadow: `0 0 0 4px ${rgba(brand, 0.25)}` }} />On duty now
             </span>
           )}
@@ -728,7 +747,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
 
     // ─── Luxe: arched portrait, letter-spaced serif, thin gold lines ───
     case "luxe": {
-      const gold = acc, cream = brand;
+      // Gold and cream are written straight onto the stage, so each is moved until it reads there.
+      const gold = legibleOn(acc, bg), cream = legibleOn(brand, bg);
       const initials = words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
       const portrait = p.coverUrl || p.avatarUrl;
       const tagline = txt("tagline");
@@ -797,7 +817,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
             </span>
           )}
           {h1({ marginTop: 12, fontSize: 32, fontWeight: 800, letterSpacing: "-0.03em", color: "#FFFFFF" }, name)}
-          {dot(profession, company) && para({ marginTop: 4, fontSize: 15, color: text }, dot(profession, company))}
+          {dot(profession, company) && para({ marginTop: 4, fontSize: 15, color: inkOn([bg, surface, over("rgba(29,78,216,0.75)", bg), over("rgba(124,58,237,0.5)", bg)], { prefer: palette.secondary }) }, dot(profession, company))}
           {on("about") && (aboutText || p.editor) && part("about", aboutText
             ? para({ fontSize: 14, lineHeight: 1.5, color: mixHex(text, "#FFFFFF", 0.45), maxWidth: 280 }, aboutText)
             : hint("Add a line or two about your work"), { marginTop: 12 })}
@@ -921,7 +941,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
 
     // ─── Blueprint: a drawing sheet, with a title block at the bottom ───
     case "blueprint": {
-      const sky = legibleOn(acc, bg);
+      // Small type over a ruled grid: a little more than the AA minimum, since the lines lighten what is behind it.
+      const sky = legibleOn(acc, bg, 8);
       const white = (a: number) => `rgba(255,255,255,${a})`;
       const cells = [
         ["Drawn by", name],
@@ -936,7 +957,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       );
       const showLicenseHint = p.editor && !txt("license");
       const n = cells.length + (showLicenseHint ? 1 : 0);
-      return top({ ...(v2PageBackground(theme) ?? {}), color: "#FFFFFF", padding: "18px 18px 0" }, <>
+      return top({ ...(v2PageBackground(theme) ?? {}), backgroundColor: bg, color: "#FFFFFF", padding: "18px 18px 0" }, <>
         <div style={{ border: `1.5px solid ${white(0.8)}`, padding: 14 }}>
           {para({ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: sky }, txt("sheet"))}
           {h1({ marginTop: 18, fontSize: "clamp(34px, 13.3cqw, 52px)", lineHeight: 0.92, fontWeight: 700, letterSpacing: "0.01em", textTransform: "uppercase", color: "#FFFFFF" }, company || name)}
@@ -1072,7 +1093,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     // ─── Brand Studio: the brand colour edge to edge, a pattern of the pro's logo, a huge headline, a cream sheet ───
     case "brand_studio": {
       const ink = readableOn(brand);
-      const soft = mixHex(ink, brand, 0.16);
+      const soft = legibleOn(mixHex(ink, brand, 0.16), mixHex(brand, "#FFFFFF", 0.15), 4.9);
       const headline = txt("headline") || name;
       const who = dot(headline.toLowerCase() === name.toLowerCase() ? "" : name, profession, city);
       const others = acts.filter((a) => a !== callAct && a.id !== "quote");
@@ -1241,7 +1262,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       ) : null;
       return top({ color: "#FFFFFF" }, (
         <StoryDeck slides={slides} label={name} bar={bar} auto={!p.editor && !p.still} headingFont={F1} titleStyle={nameStyle}
-          fallbackBg={`linear-gradient(160deg, ${mixHex(brand, "#05080F", 0.55)}, #05080F)`}
+          fallbackBg={`linear-gradient(160deg, ${stageMix("#05080F", brand, 0.45)}, #05080F)`}
           avatar={avatar(34, { border: "2px solid #FFFFFF" })} logo={logoOr(24, { wide: 2 }, "#FFFFFF")} />
       ));
     }
@@ -1334,13 +1355,16 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     default: {
       const sign = txt("sign") || (p.isOnDuty ? "On duty" : "");
       const blue = brand, orange = acc;
+      // A glow sits right behind its own letters, so a pale glow colour is deepened until the letters still read on it.
+      const signInk = mixHex(orange, "#FFFFFF", 0.45);
+      const orangeGlow = fillOn(orange, { ink: signInk, min: AA_LARGE }).stops[0], blueGlow = fillOn(blue, { ink: "#F0F9FF", min: AA_LARGE }).stops[0];
       // The template's sign font, unless the pro picked a heading font of their own.
       const ownHeading = fonts.nameFont || (fonts.primary !== tpl?.fonts.primary ? fonts.primary : "");
       const signFont = stack(ownHeading || tpl?.extraFont || fonts.primary, "display");
       return top({ color: mixHex(blue, "#FFFFFF", 0.7), overflow: "hidden", paddingTop: 22 }, <>
         <div aria-hidden style={{ position: "absolute", left: "50%", top: 120, width: 420, height: 420, marginLeft: -210, borderRadius: "50%", background: rgba(blue, 0.12), filter: "blur(60px)", pointerEvents: "none" }} />
         {sign
-          ? <p data-card-duty={p.isOnDuty && !txt("sign") ? "" : undefined} className="v2-flick" style={{ ...reset, position: "relative", textAlign: "center", fontFamily: signFont, fontSize: "clamp(24px, 8.7cqw, 34px)", textTransform: "uppercase", color: mixHex(orange, "#FFFFFF", 0.45), textShadow: `0 0 6px ${orange}, 0 0 18px ${orange}, 0 0 36px ${mixHex(orange, "#000000", 0.2)}` }}>{sign}</p>
+          ? <p data-card-duty={p.isOnDuty && !txt("sign") ? "" : undefined} className="v2-flick" style={{ ...reset, position: "relative", textAlign: "center", fontFamily: signFont, fontSize: "clamp(24px, 8.7cqw, 34px)", textTransform: "uppercase", color: signInk, textShadow: `0 0 6px ${orangeGlow}, 0 0 18px ${orangeGlow}, 0 0 36px ${mixHex(orangeGlow, "#000000", 0.2)}` }}>{sign}</p>
           : null}
         <div style={{ position: "relative", display: "flex", justifyContent: "center", marginTop: 24 }}>
           <div style={{ position: "relative" }}>
@@ -1349,7 +1373,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
           </div>
         </div>
         <div style={{ position: "relative", textAlign: "center", padding: "0 24px" }}>
-          {h1({ marginTop: 22, fontSize: "clamp(30px, 10.2cqw, 40px)", fontWeight: 800, letterSpacing: "-0.01em", color: "#F0F9FF", textShadow: `0 0 10px ${rgba(blue, 0.8)}, 0 0 28px ${rgba(blue, 0.5)}` }, name)}
+          {h1({ marginTop: 22, fontSize: "clamp(30px, 10.2cqw, 40px)", fontWeight: 800, letterSpacing: "-0.01em", color: "#F0F9FF", textShadow: `0 0 10px ${rgba(blueGlow, 0.8)}, 0 0 28px ${rgba(blueGlow, 0.5)}` }, name)}
           {(company || profession) && para({ marginTop: 6, fontSize: 14, fontWeight: 500, letterSpacing: "0.24em", textTransform: "uppercase", color: legibleOn(blue, bg) }, company || profession)}
           {on("about") && (aboutText || p.editor) && part("about", aboutText
             ? para({ fontSize: 15, lineHeight: 1.5, color: text }, aboutText)

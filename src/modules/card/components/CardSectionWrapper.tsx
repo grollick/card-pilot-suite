@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   type ResolvedCardTheme,
   getSectionStyles,
@@ -36,7 +36,10 @@ export default function CardSectionWrapper({ theme, children, className = "", in
     overflow: "hidden" as const,
   };
 
-  const staggerDelay = index * 0.1;
+  // With reduced motion a section is simply there, at full opacity: nothing fades or slides in.
+  const still = useReducedMotion();
+  // The wait before a section fades in is capped, so text far down the card is never left faint for long.
+  const staggerDelay = Math.min(index * 0.1, 0.3);
   // Flat styles (thin border, or no card at all) stay flat: no lifted glow behind them.
   const flat = theme.section.cardStyle === "outlined" || theme.section.cardStyle === "plain";
   // Second template set: section cards may sit on a page of another colour.
@@ -54,13 +57,14 @@ export default function CardSectionWrapper({ theme, children, className = "", in
       style={sectionStyle}
       className={className}
       data-card-frame={theme.section.cardStyle}
-      initial={flat ? { opacity: 0, y: 24 } : { opacity: 0, y: 24, boxShadow: "0 0 0 transparent" }}
+      initial={still ? false : flat ? { opacity: 0, y: 24 } : { opacity: 0, y: 24, boxShadow: "0 0 0 transparent" }}
       whileInView={flat ? { opacity: 1, y: 0, boxShadow: "0 0 0px rgba(0,0,0,0)" } : {
         opacity: 1,
         y: 0,
         boxShadow: `0 8px 32px -8px ${theme.palette.primary}25, 0 0 20px ${theme.palette.primary}10`,
       }}
-      viewport={{ once: true, margin: "-40px" }}
+      // Any part of the section coming into view starts the fade, so a short section at the very bottom still finishes.
+      viewport={{ once: true, amount: "some" }}
       transition={{ duration: 0.5, delay: staggerDelay, ease: [0.22, 1, 0.36, 1] }}
       whileHover={flat ? undefined : {
         y: -2,

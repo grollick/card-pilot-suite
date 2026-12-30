@@ -1,3 +1,4 @@
+import { cardInkOf } from "@/lib/cardInk";
 import { motion } from "framer-motion";
 import BeforeAfterSlider from "./BeforeAfterSlider";
 import CardSectionWrapper from "./CardSectionWrapper";
@@ -31,6 +32,7 @@ export default function ProjectShowcase({
   baseIndex = 10,
 }: ProjectShowcaseProps) {
   const { palette, radii, fonts } = theme;
+  const ink = cardInkOf(theme);
 
   if (!projects || projects.length === 0) return null;
 
@@ -48,7 +50,7 @@ export default function ProjectShowcase({
             style={{
               fontSize: 15,
               fontWeight: 600,
-              color: palette.primary,
+              color: ink.primary,
               margin: "0 0 10px",
               fontFamily: `'${fonts.primary}', sans-serif`,
             }}
@@ -75,7 +77,7 @@ export default function ProjectShowcase({
               style={{
                 fontSize: 13,
                 lineHeight: 1.6,
-                color: palette.secondary,
+                color: ink.secondary,
                 margin: "10px 0 0",
                 fontFamily: `'${fonts.secondary}', sans-serif`,
               }}

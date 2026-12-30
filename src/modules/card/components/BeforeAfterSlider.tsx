@@ -1,3 +1,4 @@
+import { PHOTO_SCRIM } from "@/lib/cardInk";
 import React, { useRef, useState, useCallback, useEffect } from "react";
 import { motion } from "framer-motion";
 
@@ -225,7 +226,7 @@ export default function BeforeAfterSlider({
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "#FFFFFF",
-              background: "rgba(0,0,0,0.5)",
+              background: `rgba(0,0,0,${PHOTO_SCRIM + 0.06})`,
               backdropFilter: "blur(4px)",
               padding: "3px 8px",
               borderRadius: 6,
@@ -246,7 +247,7 @@ export default function BeforeAfterSlider({
               textTransform: "uppercase",
               letterSpacing: "0.06em",
               color: "#FFFFFF",
-              background: "rgba(0,0,0,0.5)",
+              background: `rgba(0,0,0,${PHOTO_SCRIM + 0.06})`,
               backdropFilter: "blur(4px)",
               padding: "3px 8px",
               borderRadius: 6,

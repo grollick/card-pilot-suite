@@ -902,3 +902,14 @@ body[data-card-editor-desktop] [data-floating-camera] {
 .v2-part { cursor: pointer; border-radius: 8px; }
 .v2-part:hover, .v2-part:focus-visible { outline: 1.5px solid hsl(var(--primary)); outline-offset: 2px; }
 .v2-part-on { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+
+/* Card inks: placeholders inside a card follow the card's own muted ink (set by inkVars in cardInk.ts), so they read on any palette. */
+.card-inks input::placeholder,
+.card-inks textarea::placeholder {
+  color: var(--card-ink-muted, #6b7280);
+  opacity: 1;
+}
+
+/* The full-width card layout uses the app's blue as text and as button fill; these keep both at AA in light and dark. */
+.card-modern { --primary: 221 83% 53%; }
+.dark .card-modern { --primary: 217 91% 60%; --primary-foreground: 222 47% 8%; }

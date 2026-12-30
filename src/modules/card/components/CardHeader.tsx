@@ -1,6 +1,7 @@
+import { cardInkOf, inkOn } from "@/lib/cardInk";
 import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React, { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { ShieldCheck, BadgeCheck } from "lucide-react";
 import { type ResolvedCardTheme, getAvatarRadius } from "@/lib/cardTokens";
 import type { HeroBackground } from "@/lib/heroBackgrounds";
@@ -138,6 +139,8 @@ function renderName(name: string, bold?: boolean, uppercase?: boolean, firstName
  */
 function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpacing = 0, nameFontWeight = 700, firstNameFontWeight, nameItalic = false, nameFontSize, nameLineHeight, nameTextStroke, nameTextStrokeWidth = 1, subtitleFontSize, subtitleItalic = false, subtitleSpacing, showCompany = true, companyColor, profession, company, avatarUrl, coverUrl, avatarBgColor = "transparent", avatarRotation = 0, avatarBorderWidth = 3, avatarSize = 80, avatarBannerText, avatarBannerColor = "#FFFFFF", avatarBannerBg, avatarBannerPosition = "bottom", avatarBannerAnimation = "none", coverOffsetY = 0, coverFlipX = false, coverHeight = 144, logoUrl, logoFrostedBg = true, logoGlow = false, logoPosition = "top-right", logoSize = "medium", logoOpacity = 100, logoPadding = 4, logoNameGap = 8, logoVerticalAlign = "center", logoCustomPosition, metallicEffect, heroBackground, ctaChildren, glassHero = false, verificationLevel, isAvailable, avatarOffset, avatarHandleProps, logoHandleProps, still = false }: CardHeaderProps) {
   const { header, palette, radii, fonts } = theme;
+  const ink = cardInkOf(theme);
+  const reduceMotion = useReducedMotion();
   showCompany = showCompany && company?.trim().toLowerCase() !== name.trim().toLowerCase();
   const avatarBorderRadius = getAvatarRadius(header.avatarShape);
   const coverRef = useRef<HTMLDivElement>(null);
@@ -149,7 +152,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
   const titleStyle: React.CSSProperties = {
     fontFamily: `'${fonts.nameFont || fonts.primary}', sans-serif`,
     fontWeight: nameFontWeight ?? fonts.nameFontWeight ?? header.titleWeight,
-    color: hasMetallicName ? "transparent" : palette.primary,
+    color: hasMetallicName ? "transparent" : ink.primary,
     margin: 0,
     lineHeight: nameLineHeight ?? 1.2,
     letterSpacing: nameLetterSpacing ? `${nameLetterSpacing}px` : fonts.nameLetterSpacing ? `${fonts.nameLetterSpacing}px` : undefined,
@@ -166,7 +169,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
 
   const subtitleStyle: React.CSSProperties = {
     fontFamily: `'${fonts.taglineFont || fonts.secondary}', sans-serif`,
-    color: palette.secondary,
+    color: ink.secondary,
     fontSize: subtitleFontSize ?? fonts.taglineFontSize ?? 14,
     fontWeight: fonts.taglineFontWeight ?? undefined,
     fontStyle: subtitleItalic ? "italic" : undefined,
@@ -193,7 +196,8 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
   };
 
   // Staggered entrance for hero elements
-  const heroEntrance = (delay: number) => still ? {} : ({
+  // No entrance with reduced motion: the name and lines are simply there, at full opacity.
+  const heroEntrance = (delay: number) => still || reduceMotion ? {} : ({
     initial: { opacity: 0, y: 16 } as const,
     animate: { opacity: 1, y: 0 } as const,
     transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
@@ -282,7 +286,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
           justifyContent: "center",
           fontSize: 28,
           fontWeight: 700,
-          color: palette.primary,
+          color: ink.primary,
           fontFamily: `'${fonts.primary}', sans-serif`,
         }}
       >
@@ -533,7 +537,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
                 </span>
               </span>
               <span style={{ display: "flex", flexDirection: "column", gap: 2, lineHeight: 1 }}>
-                <span style={{ fontSize: 7, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "hsl(var(--muted-foreground))" }}>
+                <span style={{ fontSize: 7, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: "hsl(var(--foreground))" }}>
                   Live now
                 </span>
                 <span style={{ fontSize: 10, fontWeight: 700, color: "hsl(var(--foreground))" }}>
@@ -565,7 +569,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
               {logoPosition === "beside-name-right" && inlineLogoEl}
             </motion.div>
             {profession && <motion.p style={subtitleStyle} {...heroEntrance(0.25)}>{profession}</motion.p>}
-            {showCompany && company && <motion.p style={{ ...subtitleStyle, fontSize: 13, opacity: companyColor ? 1 : 0.7, color: companyColor || undefined, marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>{company}</motion.p>}
+            {showCompany && company && <motion.p style={{ ...subtitleStyle, fontSize: 13, color: companyColor ? inkOn(ink.surfaces, { prefer: companyColor }) : ink.muted, marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>{company}</motion.p>}
           </div>
         </div>
       );
@@ -587,7 +591,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
                 {logoPosition === "beside-name-right" && inlineLogoEl}
               </motion.div>
               {profession && <motion.p style={subtitleStyle} {...heroEntrance(0.25)}>{profession}</motion.p>}
-              {showCompany && company && <motion.p style={{ ...subtitleStyle, fontSize: 13, opacity: companyColor ? 1 : 0.7, color: companyColor || undefined, marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>{company}</motion.p>}
+              {showCompany && company && <motion.p style={{ ...subtitleStyle, fontSize: 13, color: companyColor ? inkOn(ink.surfaces, { prefer: companyColor }) : ink.muted, marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>{company}</motion.p>}
             </div>
           </div>
         </div>
@@ -658,7 +662,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
                   </motion.p>
                 )}
                 {showCompany && company && (
-                  <motion.p style={{ ...subtitleStyle, fontSize: 13, color: companyColor || "rgba(255,255,255,0.65)", marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>
+                  <motion.p style={{ ...subtitleStyle, fontSize: 13, color: companyColor || "rgba(255,255,255,0.85)", marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>
                     {company}
                   </motion.p>
                 )}
@@ -734,7 +738,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
               {logoPosition === "beside-name-right" && inlineLogoEl}
             </motion.div>
             {profession && <motion.p style={subtitleStyle} {...heroEntrance(0.25)}>{profession}</motion.p>}
-            {showCompany && company && <motion.p style={{ ...subtitleStyle, fontSize: 13, opacity: companyColor ? 1 : 0.7, color: companyColor || undefined, marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>{company}</motion.p>}
+            {showCompany && company && <motion.p style={{ ...subtitleStyle, fontSize: 13, color: companyColor ? inkOn(ink.surfaces, { prefer: companyColor }) : ink.muted, marginTop: subtitleSpacing ?? 1 }} {...heroEntrance(0.3)}>{company}</motion.p>}
           </div>
         </div>
       );

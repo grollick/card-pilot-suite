@@ -1,3 +1,4 @@
+import { cardInk, type CardInk } from "@/lib/cardInk";
 import { useState, useRef, useCallback } from "react";
 import { Upload, Loader2, ScanLine, Check, X, RotateCcw, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +10,8 @@ interface Props {
   ownerId: string;
   handle: string;
   palette: { primary: string; secondary: string; accent?: string; background: string };
+  /** The card's inks, when the caller has worked them out for the surface this sits on. */
+  ink?: CardInk;
   fonts: { primary: string; secondary: string };
   radii: { card: number | string; button: number | string };
   onSuccess?: () => void;
@@ -27,7 +30,8 @@ interface ExtractedContact {
   notes?: string;
 }
 
-export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radii, onSuccess }: Props) {
+export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radii, onSuccess, ink: inkIn }: Props) {
+  const ink = inkIn ?? cardInk({ accent: palette.primary, ...palette });
   const [step, setStep] = useState<Step>("idle");
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -182,7 +186,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
     fontFamily: `'${fonts.secondary}', sans-serif`,
     outline: "none",
     background: "transparent",
-    color: palette.primary,
+    color: ink.primary,
   };
 
   const btnPrimary: React.CSSProperties = {
@@ -195,7 +199,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
     padding: "10px 12px",
     borderRadius: radii.button,
     background: palette.primary,
-    color: "#fff",
+    color: ink.onPrimary,
     fontSize: 13,
     fontWeight: 600,
     border: "none",
@@ -206,7 +210,7 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
   const btnOutline: React.CSSProperties = {
     ...btnPrimary,
     background: "transparent",
-    color: palette.primary,
+    color: ink.primary,
     border: `1px solid ${palette.primary}`,
   };
 
@@ -214,11 +218,11 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
   if (step === "done") {
     return (
       <div style={{ textAlign: "center", padding: 16, borderRadius: radii.card, background: `${palette.primary}10` }}>
-        <Check style={{ width: 28, height: 28, color: palette.primary, margin: "0 auto 8px" }} />
-        <p style={{ fontSize: 14, fontWeight: 600, color: palette.primary, margin: 0 }}>Card saved!</p>
-        <p style={{ fontSize: 12, color: palette.secondary, margin: "4px 0 0" }}>Thank you for sharing your info.</p>
+        <Check style={{ width: 28, height: 28, color: ink.primary, margin: "0 auto 8px" }} />
+        <p style={{ fontSize: 14, fontWeight: 600, color: ink.primary, margin: 0 }}>Card saved!</p>
+        <p style={{ fontSize: 12, color: ink.secondary, margin: "4px 0 0" }}>Thank you for sharing your info.</p>
         <button type="button" onClick={handleClear}
-          style={{ fontSize: 12, color: palette.primary, background: "none", border: "none", cursor: "pointer", marginTop: 8, textDecoration: "underline" }}>
+          style={{ fontSize: 12, color: ink.primary, background: "none", border: "none", cursor: "pointer", marginTop: 8, textDecoration: "underline" }}>
           Scan another card
         </button>
       </div>
@@ -229,8 +233,8 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
   if (step === "saving") {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 24 }}>
-        <Loader2 style={{ width: 18, height: 18, color: palette.primary, animation: "spin 1s linear infinite" }} />
-        <span style={{ fontSize: 13, color: palette.secondary, fontFamily: `'${fonts.secondary}', sans-serif` }}>Saving…</span>
+        <Loader2 style={{ width: 18, height: 18, color: ink.primary, animation: "spin 1s linear infinite" }} />
+        <span style={{ fontSize: 13, color: ink.secondary, fontFamily: `'${fonts.secondary}', sans-serif` }}>Saving…</span>
       </div>
     );
   }
@@ -240,8 +244,8 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: palette.primary, fontFamily: `'${fonts.primary}', sans-serif` }}>Confirm your info</span>
-          <button type="button" onClick={handleClear} style={{ background: "none", border: "none", cursor: "pointer", color: palette.secondary }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: ink.primary, fontFamily: `'${fonts.primary}', sans-serif` }}>Confirm your info</span>
+          <button type="button" onClick={handleClear} style={{ background: "none", border: "none", cursor: "pointer", color: ink.secondary }}>
             <X style={{ width: 16, height: 16 }} />
           </button>
         </div>
@@ -265,8 +269,8 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
           <img src={previewUrl} alt="Card preview" style={{ width: "100%", borderRadius: radii.card, opacity: 0.6 }} />
         )}
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: 12 }}>
-          <Loader2 style={{ width: 18, height: 18, color: palette.primary, animation: "spin 1s linear infinite" }} />
-          <span style={{ fontSize: 13, color: palette.secondary, fontFamily: `'${fonts.secondary}', sans-serif` }}>Reading your card…</span>
+          <Loader2 style={{ width: 18, height: 18, color: ink.primary, animation: "spin 1s linear infinite" }} />
+          <span style={{ fontSize: 13, color: ink.secondary, fontFamily: `'${fonts.secondary}', sans-serif` }}>Reading your card…</span>
         </div>
       </div>
     );
@@ -295,10 +299,10 @@ export default function ScanToSaveWidget({ ownerId, handle, palette, fonts, radi
   // ── IDLE ──
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, color: palette.primary, fontSize: 14, fontWeight: 600, fontFamily: `'${fonts.primary}', sans-serif` }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, color: ink.primary, fontSize: 14, fontWeight: 600, fontFamily: `'${fonts.primary}', sans-serif` }}>
         <ScanLine style={{ width: 16, height: 16 }} /> Scan a card
       </div>
-      <p style={{ fontSize: 12, color: palette.secondary, margin: 0, textAlign: "center", fontFamily: `'${fonts.secondary}', sans-serif` }}>
+      <p style={{ fontSize: 12, color: ink.secondary, margin: 0, textAlign: "center", fontFamily: `'${fonts.secondary}', sans-serif` }}>
         Snap or upload a business card to share your info
       </p>
       <div style={{ display: "flex", gap: 8, width: "100%" }}>

@@ -31,7 +31,7 @@ export default function NFCShareDialog({ url, name = "Card", open, onOpenChange,
       {!hideTrigger && <DialogTrigger asChild>
         <button className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-3 text-foreground shadow-sm hover:bg-accent transition-colors w-full">
           <Nfc className="h-5 w-5 text-primary" />
-          <span className="text-[10px] font-medium text-muted-foreground">NFC Tap</span>
+          <span className="text-[10px] font-medium text-foreground">NFC Tap</span>
         </button>
       </DialogTrigger>}
       <DialogContent className="max-w-xs">
