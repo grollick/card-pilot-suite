@@ -32,6 +32,12 @@ export const BLOCK_CATEGORIES: { id: BlockCategory; label: string; icon: string 
   { id: "business", label: "Business Tools", icon: "Briefcase" },
 ];
 
+/**
+ * The extra blocks below are not drawn by the card yet (neither the public card nor the editor
+ * preview knows them), so "Add section" does not offer them. Switch this on once they are.
+ */
+export const MARKETPLACE_BLOCKS_LIVE = false;
+
 export const MARKETPLACE_BLOCKS: MarketplaceBlock[] = [
   // ── Conversion Blocks ──
   {

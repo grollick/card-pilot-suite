@@ -67,6 +67,17 @@ export const DEFAULT_CTA_CONFIG: CtaItem[] = [
   { id: "vcard", label: "Save Contact", enabled: true, isPrimary: false },
 ];
 
+/**
+ * The buttons of a card that never saved its own list: the pro's main action first, then the
+ * rest of Call, Text, Email and Save Contact. The editor and the public card both start from
+ * this, so they show the same buttons with the same names.
+ */
+export function defaultCtaConfig(primary?: string | null): CtaItem[] {
+  const first = primary && DEFAULT_LABELS[primary] ? primary : "call";
+  return [first, ...["call", "text", "email", "vcard"].filter((id) => id !== first)]
+    .map((id, i) => ({ id, label: DEFAULT_LABELS[id] ?? id, enabled: true, isPrimary: i === 0 }));
+}
+
 export const ALL_CTA_OPTIONS = ["call", "text", "email", "book", "quote", "vcard", "website"];
 
 interface CtaEditorProps {

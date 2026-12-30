@@ -152,11 +152,13 @@ interface Props {
   onDelete?: (id: string) => void;
   /** The section whose settings are open in the right panel. */
   selectedId?: string | null;
+  /** The pro moved a section: the public card must follow this order from now on. */
+  onReorder?: () => void;
 }
 
 export default function BuilderSectionLibrary({
   sections, setSections, toggleSection, setEditingSection, saveSections,
-  onDuplicate, onDelete, selectedId,
+  onDuplicate, onDelete, selectedId, onReorder,
 }: Props) {
   const calm = !!useReducedMotion();
   const sensors = useSensors(
@@ -167,6 +169,7 @@ export default function BuilderSectionLibrary({
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
+    onReorder?.();
     setSections((prev) => {
       const oldIndex = prev.findIndex((s) => s.id === active.id);
       const newIndex = prev.findIndex((s) => s.id === over.id);

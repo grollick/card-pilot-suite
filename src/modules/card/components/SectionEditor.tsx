@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { X, Plus, Trash2, GripVertical, Wand2, Loader2 } from "lucide-react";
 import { getSavedCalcPreset, type CalcPreset } from "./QuoteCalculator";
 import { buildPresetFromRows, rowsFromPreset, validatePriceRow, isPricedRow, MAX_PRICE_ROWS, DEFAULT_PRICE_NOTE, type PriceRow } from "@/modules/card/lib/priceList";
@@ -71,6 +71,8 @@ interface SectionEditorProps {
   onDraftChange?: (content: SectionContent) => void;
   /** The template the card wears, for the picture size hints. */
   photoTemplateId?: string | null;
+  /** The card wears a template that writes its own top: the headline fields are not drawn there, so they are not offered. */
+  templateDrawsTop?: boolean;
 }
 
 const SOCIAL_PLATFORMS = [
@@ -164,16 +166,29 @@ export default function SectionEditor({
   inline = false,
   onDraftChange,
   photoTemplateId = null,
+  templateDrawsTop = false,
 }: SectionEditorProps) {
-  const [draft, setDraft] = useState<SectionContent>(content);
+  const [draft, setDraftRaw] = useState<SectionContent>(content);
+  // True once the pro has typed something that is not saved yet.
+  const dirty = useRef(false);
+  const setDraft: React.Dispatch<React.SetStateAction<SectionContent>> = (next) => { dirty.current = true; setDraftRaw(next); };
 
+  // Until the pro types, the fields show what is saved, including content that arrives after the
+  // editor first draws (the card loading, a template or an import changing the section).
+  // Without this the fields started empty and "Save Changes" wiped the section.
   useEffect(() => {
-    onDraftChange?.(draft);
+    if (!dirty.current) setDraftRaw(content);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(content)]);
+
+  // Only unsaved typing is shown on the card ahead of a save.
+  useEffect(() => {
+    if (dirty.current) onDraftChange?.(draft);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
 
   const handleOpenChange = (val: boolean) => {
-    if (val) setDraft(content);
+    if (val) { dirty.current = false; setDraftRaw(content); }
     onOpenChange(val);
   };
 
@@ -184,10 +199,12 @@ export default function SectionEditor({
       if (bad) { toast.error(bad); return; }
       const note = draft.calcDisclaimer ?? DEFAULT_PRICE_NOTE;
       const { calcPresetId: _unused, ...rest } = draft;
+      dirty.current = false;
       onSave({ ...rest, calcPriceRows: rows, calcDisclaimer: note, calcCustomPreset: buildPresetFromRows(rows, note) });
       onOpenChange(false);
       return;
     }
+    dirty.current = false;
     onSave(draft);
     onOpenChange(false);
   };
@@ -207,7 +224,7 @@ export default function SectionEditor({
             onResult={handleAIResult}
           />
 
-          {sectionId === "hero" && <HeroEditor draft={draft} setDraft={setDraft} />}
+          {sectionId === "hero" && !templateDrawsTop && <HeroEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "about" && <AboutEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "services" && <ServicesEditor draft={draft} setDraft={setDraft} />}
           {sectionId === "testimonials" && <TestimonialsEditor draft={draft} setDraft={setDraft} />}
@@ -220,7 +237,7 @@ export default function SectionEditor({
           {sectionId === "quote_calculator" && <QuoteCalculatorEditor draft={draft} setDraft={setDraft} sectionEnabled={sectionEnabled} />}
           <div className="flex gap-2 pt-4 border-t border-border">
             <Button onClick={handleSave} className="flex-1">Save Changes</Button>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => { dirty.current = false; setDraftRaw(content); onOpenChange(false); }}>Cancel</Button>
           </div>
         </div>
   );
@@ -535,11 +552,13 @@ function ProjectsEditor({ draft, setDraft, photoTemplateId = null }: { draft: Se
         <Label className="text-xs">Section Heading</Label>
         <Input
           placeholder="e.g. Our Work"
-          value={draft.projectsHeading || ""}
-          onChange={(e) => setDraft({ ...draft, projectsHeading: e.target.value })}
+          // Saved as "heading", the field the card reads. (It used to save under a name nothing read, so the heading never changed.)
+          value={draft.heading ?? draft.projectsHeading ?? ""}
+          onChange={(e) => setDraft({ ...draft, heading: e.target.value, projectsHeading: undefined })}
         />
       </div>
-      <div>
+      {/* Hidden: the card does not draw a description or this switch for the projects section yet. */}
+      <div hidden>
         <Label className="text-xs">Description</Label>
         <Textarea
           placeholder="e.g. Check out some of our recent projects and transformations."
@@ -548,7 +567,7 @@ function ProjectsEditor({ draft, setDraft, photoTemplateId = null }: { draft: Se
           rows={3}
         />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2" hidden>
         <input
           type="checkbox"
           id="showBeforeAfter"
@@ -600,8 +619,9 @@ function QuoteCalculatorEditor({ draft, setDraft, sectionEnabled }: { draft: Sec
         <Input
           className="h-11"
           placeholder="e.g. Get an Instant Quote"
-          value={draft.calcHeading || ""}
-          onChange={(e) => setDraft({ ...draft, calcHeading: e.target.value })}
+          // Saved as "heading", the field the card reads.
+          value={draft.heading ?? draft.calcHeading ?? ""}
+          onChange={(e) => setDraft({ ...draft, heading: e.target.value, calcHeading: undefined })}
         />
       </div>
       <div className="space-y-1">

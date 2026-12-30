@@ -16,9 +16,10 @@ import { useProfessionOptions } from "@/hooks/useCards";
 import { useGenerateCardContent } from "@/hooks/useGenerateContent";
 import { resolveCardTheme, type ResolvedCardTheme } from "@/lib/cardTokens";
 import { themeForPlan } from "@/lib/cardTemplates";
+import { withSyncedTemplateId } from "@/lib/cardLook";
 import { cardFontsOf, clearedLegacyText } from "@/lib/cardText";
 import type { CtaItem } from "@/modules/card/components/CtaEditor";
-import { DEFAULT_CTA_CONFIG } from "@/modules/card/components/CtaEditor";
+import { DEFAULT_CTA_CONFIG, defaultCtaConfig } from "@/modules/card/components/CtaEditor";
 import type { CardThemeOverrides } from "@/modules/card/components/CardThemeEditor";
 import type { SectionContent } from "@/modules/card/components/SectionEditor";
 
@@ -232,12 +233,21 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
     if (profile?.avatar_url) setAvatarUrl(profile.avatar_url);
   }, [profile]);
 
+  // A card with no saved buttons shows the same starting list as the public card (the pro's main action first).
+  const hasSavedButtons = Array.isArray((card?.theme_json as any)?.cta_config);
+  const primaryCta = (profile as any)?.primary_cta as string | null | undefined;
+  useEffect(() => {
+    if (card && !hasSavedButtons) setCtaConfig(defaultCtaConfig(primaryCta));
+  }, [card?.id, hasSavedButtons, primaryCta]);
+
   // ── Save helpers ──
 
   const themeSaveSeq = useRef(0);
   const themeSaveCard = useRef<string | null | undefined>(undefined);
   const themeSaveChain = useRef<Promise<void>>(Promise.resolve());
-  const saveThemeField = useCallback(async (fields: Record<string, any>) => {
+  const saveThemeField = useCallback(async (given: Record<string, any>) => {
+    // The template a card names always matches the layout it draws.
+    const fields = withSyncedTemplateId({ ...((card?.theme_json as any) ?? {}), ...pendingThemeFieldsRef.current }, given);
     // Apply locally FIRST for instant preview update
     setPendingThemeFields(prev => {
       const next = { ...prev, ...fields };
@@ -472,6 +482,8 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
     gradientBg: effectiveThemeJson.gradientBg ?? undefined,
     bgPattern: effectiveThemeJson.bgPattern ?? undefined,
     metallicEffect: effectiveThemeJson.metallicEffect ?? undefined,
+    heroBackgroundId: effectiveThemeJson.heroBackgroundId ?? undefined,
+    cardLayout: effectiveThemeJson.cardLayout ?? undefined,
   };
 
   // When theme editor is open, show live preview overrides; otherwise show saved
@@ -514,43 +526,24 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
     setThemePreviewOverrides(overrides);
   }, []);
 
+  /** Keeps what the theme editor changed. It goes through the same queue as every other look change, so nothing saves out of order. */
   const handleThemeSave = useCallback(async (overrides: CardThemeOverrides) => {
     setThemePreviewOverrides(null);
-    const themeFields = {
-      palette: overrides.palette,
-      fonts: overrides.fonts,
-      // The sheet's fonts already hold the old text keys' values, so the old keys go.
-      ...(overrides.fonts ? clearedLegacyText() : {}),
-      tokens: overrides.tokens,
-      gradientBg: overrides.gradientBg,
-      bgPattern: overrides.bgPattern,
-      metallicEffect: overrides.metallicEffect,
-      heroBackgroundId: (overrides as any).heroBackgroundId,
-    };
-
-    setPendingThemeFields(prev => {
-      const next = { ...prev, ...themeFields };
-      pendingThemeFieldsRef.current = next;
-      return next;
-    });
-
-    try {
-      const existing = (card?.theme_json as any) ?? {};
-      await upsertCard.mutateAsync({
-        theme_json: { ...existing, ...pendingThemeFieldsRef.current, cover_url: coverUrlRef.current, ...themeFields } as any,
-      });
-      qc.invalidateQueries({ queryKey: ["public-card"] });
-      toast.success("Theme updated!");
-    } catch { toast.error("Failed to save theme"); }
-  }, [card, upsertCard, qc]);
-
-  const handleThemeEditorOpenChange = useCallback((open: boolean) => {
-    if (!open && themePreviewOverrides) {
-      void handleThemeSave(themePreviewOverrides);
+    // The sheet hands over only what changed in it.
+    const fields: Record<string, any> = {};
+    for (const k of ["palette", "fonts", "tokens", "gradientBg", "bgPattern", "metallicEffect", "heroBackgroundId", "cardLayout"] as const) {
+      if (k in overrides) fields[k] = (overrides as any)[k];
     }
+    // The sheet's fonts already hold the old text keys' values, so the old keys go.
+    if (fields.fonts) Object.assign(fields, clearedLegacyText());
+    if (Object.keys(fields).length) await saveThemeField(fields);
+  }, [saveThemeField]);
+
+  // The sheet saves its own changes when it closes; closing only puts the saved look back on screen.
+  const handleThemeEditorOpenChange = useCallback((open: boolean) => {
     setThemeEditorOpen(open);
     if (!open) setThemePreviewOverrides(null);
-  }, [themePreviewOverrides, handleThemeSave]);
+  }, []);
 
   const handleDragEnd = useCallback((active: string, over: string) => {
     setSections((prev) => {

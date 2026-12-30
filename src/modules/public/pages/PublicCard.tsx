@@ -57,11 +57,13 @@ import SmartEngagementPopup from "@/modules/card/components/SmartEngagementPopup
 import StickyActionBar from "@/modules/card/components/StickyActionBar";
 import GalleryLightbox from "@/modules/card/components/GalleryLightbox";
 import ProjectShowcase from "@/modules/card/components/ProjectShowcase";
+import { defaultCtaConfig } from "@/modules/card/components/CtaEditor";
 import QuoteCalculator, { getSavedCalcPreset } from "@/modules/card/components/QuoteCalculator";
 import ScanToSaveWidget from "@/modules/card/components/ScanToSaveWidget";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
 import PoweredByFooter from "@/modules/card/components/PoweredByFooter";
 import ModernCardLayout from "@/modules/card/components/ModernCardLayout";
+import { SECTION_ICONS } from "@/modules/card/components/sectionIcons";
 import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
 import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
@@ -340,12 +342,7 @@ export default function PublicCard() {
   type CtaItem = { id: string; label: string; enabled: boolean; isPrimary: boolean };
   const ctaConfig: CtaItem[] = themeJson.cta_config && Array.isArray(themeJson.cta_config)
     ? (themeJson.cta_config as CtaItem[])
-    : [
-        { id: profile.primary_cta ?? "call", label: CTA_TYPES.find(c => c.value === (profile.primary_cta ?? "call"))?.label ?? "Call", enabled: true, isPrimary: true },
-        ...["call", "text", "email", "vcard"]
-          .filter(c => c !== (profile.primary_cta ?? "call"))
-          .map(c => ({ id: c, label: CTA_TYPES.find(ct => ct.value === c)?.label ?? c, enabled: true, isPrimary: false })),
-      ];
+    : defaultCtaConfig(profile.primary_cta);
   const enabledCtas = ctaConfig.filter(c => c.enabled && (c.id !== "book" || canBook));
   const primaryCtaItem = enabledCtas.find(c => c.isPrimary) || enabledCtas[0];
   const secondaryCtaItems = enabledCtas.filter(c => c !== primaryCtaItem);
@@ -452,19 +449,6 @@ export default function PublicCard() {
     position: "relative",
   };
 
-  const SECTION_ICONS: Record<string, LucideIcon> = {
-    about: User,
-    video_intro: Play,
-    services: Briefcase,
-    projects: Image,
-    quote_calculator: FileText,
-    testimonials: Star,
-    gallery: Image,
-    social: Share2,
-    contact: Mail,
-    quote_request: FileText,
-    booking: Calendar,
-  };
 
   const sectionTitleStyle: React.CSSProperties = {
     fontFamily: `'${fonts.sectionHeadingFont || fonts.primary}', sans-serif`,
@@ -476,8 +460,8 @@ export default function PublicCard() {
     marginBottom: 8,
   };
 
-  // A card that chose a template shows its sections in the order set in the editor.
-  const slotOrder = themeJson.template_id ? sections.map((s) => s.id) : null;
+  // A card that chose a template, or whose sections the pro has moved, shows them in the order set in the editor.
+  const slotOrder = themeJson.template_id || themeJson.sections_ordered === true ? sections.map((s) => s.id) : null;
 
   const SectionTitle = ({ id, label }: { id: string; label: string }) => {
     const Icon = SECTION_ICONS[id];
@@ -940,6 +924,16 @@ export default function PublicCard() {
             <NFCShareDialog url={cardUrl} name={profile.name || "Contact"} />
             <WalletPassDialog handle={handle!} name={profile.name || "Contact"} />
           </div>
+
+          {/* ── Headline: the tagline and subtitle typed in the editor, drawn as the editor preview draws them ── */}
+          {!v2 && enabledSections.has("hero") && sectionContent("hero")?.tagline && (
+            <CardSectionWrapper theme={theme} index={0} metallicEffect={metallicEffect}>
+              <div style={{ textAlign: "center" }} data-card-headline>
+                <p style={{ fontSize: 14, fontWeight: 600, color: ink.primary, margin: 0, fontFamily: `'${fonts.primary}', sans-serif` }}>{sectionContent("hero").tagline}</p>
+                {sectionContent("hero").subtitle && <p style={{ fontSize: 12, color: ink.muted, margin: "4px 0 0" }}>{sectionContent("hero").subtitle}</p>}
+              </div>
+            </CardSectionWrapper>
+          )}
 
           {/* ── About ── */}
           <CardSlot id="about">

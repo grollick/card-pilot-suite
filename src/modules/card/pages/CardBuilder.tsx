@@ -1,5 +1,6 @@
 import CardTemplateChooser from "@/modules/card/components/CardTemplateChooser";
-import StylePresetSelector, { type StylePreset } from "@/modules/card/components/StylePresetSelector";
+import StylePresetSelector, { STYLE_PRESETS, type StylePreset } from "@/modules/card/components/StylePresetSelector";
+import { activeStylePresetId, paletteFields, pickPresetFields, stylePresetFields, toHex6 } from "@/lib/cardLook";
 import {
   Palette, Pencil, Camera, Globe, Layers, Sliders, LayoutTemplate,
   Sparkles, Loader2, MousePointerClick, Crown, Plus, Eye, Smartphone,
@@ -28,7 +29,7 @@ import CardThemeEditor from "@/modules/card/components/CardThemeEditor";
 import CardTextPanel, { type TextPart } from "@/modules/card/components/CardTextPanel";
 import { LEGACY_TEXT_KEYS, cardFontsOf, clearedLegacyText } from "@/lib/cardText";
 import { OLDER_LAYOUT_LOGO } from "@/lib/cardLogo";
-import { activeWholeTemplateId as wornWholeTemplateId, getWholeTemplate as wholeTemplateById } from "@/lib/cardTemplates";
+import { SECTION_LABELS, activeWholeTemplateId as wornWholeTemplateId, getWholeTemplate as wholeTemplateById } from "@/lib/cardTemplates";
 import CardBuilderHeader from "@/modules/card/components/CardBuilderHeader";
 import CardSwitcher from "@/modules/card/components/CardSwitcher";
 
@@ -130,6 +131,9 @@ export default function CardBuilder() {
   const [hoverTemplateId, setHoverTemplateId] = useState<string | null>(null);
   const hoverTimer = useRef<number>();
   const templateToast = useRef<string | number>();
+  // One colour or preset toast at a time, and one Undo step per drag of a colour picker.
+  const lookToast = useRef<string | number>();
+  const colourUndo = useRef<{ at: number; key: string } | null>(null);
   // A Pro template a pro on the Free plan asked to use: opens the upgrade sheet.
   const [upgradeTemplateId, setUpgradeTemplateId] = useState<string | null>(null);
   const [coachOpen, setCoachOpen] = useState(false);
@@ -260,9 +264,8 @@ export default function CardBuilder() {
     return () => document.body.removeAttribute("data-card-editor-sheet");
   }, [sheetOpen, shareSheetOpen]);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [activePresetId, setActivePresetId] = useState<string | null>(
-    () => (s.card?.theme_json as any)?.style_preset_id ?? null
-  );
+  // The preset the card is wearing, read from what is saved (so it is right after a reload too).
+  const activePresetId = activeStylePresetId(s.themeJson, STYLE_PRESETS);
 
   // ── AI Card Generation ──
   const handleAICardGenerated = (result: AICardResult) => {
@@ -310,7 +313,8 @@ export default function CardBuilder() {
         background: result.theme.background_color,
       },
       primary_cta: result.cta_text,
-      ...(result.theme.font_primary && { fonts: { primary: result.theme.font_primary, secondary: result.theme.font_secondary || result.theme.font_primary } }),
+      // The two fonts only: text sizes and the name's style stay as the pro set them.
+      ...(result.theme.font_primary && { fonts: { ...(s.themeJson?.fonts ?? {}), primary: result.theme.font_primary, secondary: result.theme.font_secondary || result.theme.font_primary } }),
       ...(result.theme.border_radius && { border_radius: result.theme.border_radius }),
     });
   };
@@ -525,13 +529,12 @@ export default function CardBuilder() {
     const pinButtons = !Array.isArray(s.themeJson.cta_config);
     const before = {
       look: { ...pickTemplateLookFields(s.themeJson), ...(pinButtons ? { cta_config: undefined } : {}) },
-      sections: s.sections, presetId: activePresetId,
+      sections: s.sections,
     };
     const nextSections = applyTemplateSections(tpl, s.sections);
     s.setSections(nextSections);
     s.saveSections(nextSections, true, true);
     s.saveThemeField({ ...buildTemplateLook(tpl, s.themeJson, { keepColours }), ...(pinButtons ? { cta_config: s.ctaConfig } : {}) });
-    setActivePresetId(null);
 
     // One template toast at a time, so there is only ever one Undo on screen.
     if (templateToast.current !== undefined) toast.dismiss(templateToast.current);
@@ -547,7 +550,6 @@ export default function CardBuilder() {
           s.setSections(before.sections);
           s.saveSections(before.sections, true, true);
           s.saveThemeField(before.look);
-          setActivePresetId(before.presetId);
           toast("Template undone", { description: "Your card is back the way it was." });
         },
       },
@@ -647,10 +649,21 @@ export default function CardBuilder() {
   };
 
   const handleDeleteSection = (id: string) => {
+    const before = s.sections;
     const next = s.sections.filter((sec) => sec.id !== id);
     s.setSections(next);
-    s.saveSections(next, true);
-    toast.success("Section removed");
+    s.saveSections(next, true, true);
+    // Removing takes the section's wording and photos with it, so there is a way back.
+    toast.success("Section removed", {
+      duration: 8000,
+      action: { label: "Undo", onClick: () => { s.setSections(before); s.saveSections(before, true, true); } },
+    });
+  };
+
+  // A card that never chose a template shows its sections in a fixed order on the public card.
+  // Once the pro moves one, the public card follows the editor's order, like the preview does.
+  const markSectionsOrdered = () => {
+    if (!s.themeJson?.template_id && s.themeJson?.sections_ordered !== true) s.saveThemeField({ sections_ordered: true });
   };
 
   const editingSec = s.sections.find((sec) => sec.id === s.editingSection);
@@ -659,37 +672,37 @@ export default function CardBuilder() {
   const avatarThemeProps = {
     avatarShape: s.previewTheme.header.avatarShape,
     onAvatarShapeChange: (shape: any) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarShape: shape } } });
     },
-    avatarBorderWidth: ((s.card?.theme_json as any)?.tokens?.header?.avatarBorderWidth) ?? 3,
+    avatarBorderWidth: ((s.themeJson as any)?.tokens?.header?.avatarBorderWidth) ?? 3,
     onAvatarBorderWidthChange: (val: number) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarBorderWidth: val } } });
     },
-    avatarSize: ((s.card?.theme_json as any)?.tokens?.header?.avatarSize) ?? 80,
+    avatarSize: ((s.themeJson as any)?.tokens?.header?.avatarSize) ?? 80,
     onAvatarSizeChange: (val: number) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarSize: val } } });
     },
-    avatarBannerText: ((s.card?.theme_json as any)?.tokens?.header?.avatarBannerText) ?? "",
+    avatarBannerText: ((s.themeJson as any)?.tokens?.header?.avatarBannerText) ?? "",
     onAvatarBannerTextChange: (val: string) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarBannerText: val } } });
     },
-    avatarBannerBg: ((s.card?.theme_json as any)?.tokens?.header?.avatarBannerBg) ?? "",
+    avatarBannerBg: ((s.themeJson as any)?.tokens?.header?.avatarBannerBg) ?? "",
     onAvatarBannerBgChange: (val: string) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarBannerBg: val } } });
     },
-    avatarBannerPosition: ((s.card?.theme_json as any)?.tokens?.header?.avatarBannerPosition) ?? "bottom",
+    avatarBannerPosition: ((s.themeJson as any)?.tokens?.header?.avatarBannerPosition) ?? "bottom",
     onAvatarBannerPositionChange: (val: string) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarBannerPosition: val } } });
     },
-    avatarBannerAnimation: ((s.card?.theme_json as any)?.tokens?.header?.avatarBannerAnimation) ?? "none",
+    avatarBannerAnimation: ((s.themeJson as any)?.tokens?.header?.avatarBannerAnimation) ?? "none",
     onAvatarBannerAnimationChange: (val: string) => {
-      const existing = (s.card?.theme_json as any)?.tokens ?? {};
+      const existing = (s.themeJson?.tokens ?? {}) as Record<string, any>;
       s.saveThemeField({ tokens: { ...existing, header: { ...(existing.header ?? {}), avatarBannerAnimation: val } } });
     },
   };
@@ -756,6 +769,7 @@ export default function CardBuilder() {
     logoSize: s.logoSize, logoOpacity: s.logoOpacity, logoPadding: s.logoPadding,
     logoNameGap: s.logoNameGap, logoVerticalAlign: s.logoVerticalAlign, logoGlow: s.logoGlow,
     ctaConfig: s.ctaConfig, ctaIconsOnly: s.ctaIconsOnly,
+    showSectionIcons: s.showSectionIcons,
     socialIconsOnly: s.socialIconsOnly, socialBtnColor: s.socialBtnColor, socialBtnStyle: s.socialBtnStyle,
     editName: s.editName, editCompany: s.editCompany, displayJobTitle: s.displayJobTitle,
     boldLastName: s.boldLastName, uppercaseName: s.uppercaseName,
@@ -832,9 +846,10 @@ export default function CardBuilder() {
         toggleSection={s.toggleSection}
         setEditingSection={selectSection}
         saveSections={s.saveSections}
-        onDuplicate={handleDuplicateSection}
+        // Duplicate is not offered: a card draws each kind of section once, so a copy would never show.
         onDelete={handleDeleteSection}
         selectedId={editingKnown ? s.editingSection : null}
+        onReorder={markSectionsOrdered}
       />
 
       <Button
@@ -942,7 +957,8 @@ export default function CardBuilder() {
 
   const ctaEl = (
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            {/* The new templates draw their own buttons with names, so this switch is offered only where it does something. */}
+            <div className={isV2HeaderLayout(s.previewTheme.header.layout) ? "hidden" : "flex items-center justify-between"}>
               <span className="text-[11px] text-muted-foreground">Icons only</span>
               <Switch checked={s.ctaIconsOnly} onCheckedChange={(v) => { s.setCtaIconsOnly(v); s.saveThemeField({ cta_icons_only: v }); }} className="scale-[0.7]" aria-label="Action buttons: icons only" />
             </div>
@@ -973,6 +989,15 @@ export default function CardBuilder() {
           photoTemplateId={photoTemplateId}
           onRepositionPhoto={canReposition ? () => { s.setEditingSection("hero"); setRepositionMode(true); } : undefined}
           {...avatarThemeProps}
+          // A template places and shapes the photo and cover itself. Only the settings it follows are offered:
+          // nothing here is a control that does nothing.
+          {...(!canReposition ? {
+            templateDrawsPhoto: true,
+            onAvatarBorderWidthChange: undefined, onAvatarSizeChange: undefined, onAvatarBannerTextChange: undefined,
+            onAvatarBannerBgChange: undefined, onAvatarBannerPositionChange: undefined, onAvatarBannerAnimationChange: undefined,
+            onCoverHeightChange: undefined,
+            ...(isV2HeaderLayout(s.previewTheme.header.layout) ? { onAvatarShapeChange: undefined } : {}),
+          } : {})}
         />
   );
 
@@ -987,40 +1012,75 @@ export default function CardBuilder() {
         </div>
   );
 
+  /** Applies a colour or style change (never the layout) and offers Undo, which puts back exactly what it replaced. */
+  const applyLook = (fields: Record<string, any>, message: string) => {
+    const before = { fields: pickPresetFields(s.themeJson) };
+    lookChangeRef.current?.();
+    s.saveThemeField(fields);
+    if (lookToast.current !== undefined) toast.dismiss(lookToast.current);
+    lookToast.current = toast.success(message, {
+      description: "Your template, layout and sizes are untouched.",
+      duration: 8000,
+      action: {
+        label: "Undo",
+        onClick: () => {
+          lookChangeRef.current?.();
+          s.saveThemeField(before.fields);
+          toast("Undone", { description: "Your colours and fonts are back the way they were." });
+        },
+      },
+    });
+  };
+
   const stylePresetsEl = (
           <StylePresetSelector
             activePresetId={activePresetId}
             isPro={isPro}
             onSelect={(preset: StylePreset) => {
-              lookChangeRef.current?.();
-              setActivePresetId(preset.id);
-              s.saveThemeField({
-                palette: { ...preset.palette },
-                fonts: { ...preset.fonts },
-                tokens: { ...preset.tokens },
-                style_preset_id: preset.id,
-              });
+              // Colours and the two fonts only: the template, layout, sizes and logo stay exactly as they are.
+              applyLook(stylePresetFields(s.themeJson, preset), `${preset.name} style applied`);
             }}
             onUpgrade={() => { toast(BETA_UPGRADE_MESSAGE); }}
           />
   );
 
+  // ── Colours: one custom colour at a time. Only the palette changes. ──
+  const changeColour = (key: "primary" | "secondary" | "accent" | "background", value: string) => {
+    const now = Date.now();
+    // Dragging inside the colour picker is one change, with one Undo.
+    const sameDrag = colourUndo.current?.key === key && now - colourUndo.current.at < 1500;
+    colourUndo.current = { at: now, key };
+    const fields = paletteFields({ ...s.themeJson, palette: s.previewTheme.palette }, { [key]: value });
+    if (sameDrag) { s.saveThemeField(fields); return; }
+    applyLook(fields, "Colour changed");
+  };
   const colorsEl = (
-          <div className="grid grid-cols-4 gap-2.5">
-            {[
-              { label: "Primary", color: s.previewTheme.palette.primary },
-              { label: "Secondary", color: s.previewTheme.palette.secondary },
-              { label: "Accent", color: s.previewTheme.palette.accent },
-              { label: "Background", color: s.previewTheme.palette.background },
-            ].map((c) => (
-              <div key={c.label} className="text-center group cursor-pointer">
-                <div
-                  className="h-10 rounded-xl border border-border/20 shadow-sm transition-all duration-200 cursor-pointer group-hover:scale-105 group-hover:shadow-md group-hover:ring-2 group-hover:ring-primary/20"
-                  style={{ background: c.color }}
-                />
-                <span className="text-[9px] text-muted-foreground/60 mt-1.5 block font-medium">{c.label}</span>
-              </div>
-            ))}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-4 gap-2.5">
+              {([
+                { key: "primary", label: "Primary" },
+                { key: "accent", label: "Accent" },
+                { key: "secondary", label: "Text" },
+                { key: "background", label: "Background" },
+              ] as const).map((c) => (
+                <label key={c.key} className="group block cursor-pointer text-center">
+                  <span
+                    className="relative block h-10 overflow-hidden rounded-xl border border-border/40 shadow-sm transition-shadow duration-200 group-hover:shadow-md group-focus-within:ring-2 group-focus-within:ring-ring [[data-editor-sheet]_&]:h-11"
+                    style={{ background: s.previewTheme.palette[c.key] }}
+                  >
+                    <input
+                      type="color"
+                      aria-label={`${c.label} colour`}
+                      value={toHex6(s.previewTheme.palette[c.key])}
+                      onChange={(e) => changeColour(c.key, e.target.value)}
+                      className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    />
+                  </span>
+                  <span className="mt-1.5 block text-[10px] font-medium text-muted-foreground [[data-editor-sheet]_&]:text-xs">{c.label}</span>
+                </label>
+              ))}
+            </div>
+            <p className="text-[11px] leading-snug text-muted-foreground">Tap a colour to change it. Colour presets are in the Full Theme Editor.</p>
           </div>
   );
 
@@ -1101,8 +1161,8 @@ export default function CardBuilder() {
             {[
               { label: "Section icons", checked: s.showSectionIcons, onChange: (val: boolean) => { s.setShowSectionIcons(val); s.saveThemeField({ section_icons: val }); } },
               { label: "Social icons only", checked: s.socialIconsOnly, onChange: (v: boolean) => { s.setSocialIconsOnly(v); s.saveThemeField({ social_icons_only: v }); } },
-              { label: "CTA icons only", checked: s.ctaIconsOnly, onChange: (v: boolean) => { s.setCtaIconsOnly(v); s.saveThemeField({ cta_icons_only: v }); } },
-              { label: "Scan to Save", checked: (s.card?.theme_json as any)?.scan_to_save === true, onChange: (v: boolean) => { s.saveThemeField({ scan_to_save: v }); } },
+              ...(isV2HeaderLayout(s.previewTheme.header.layout) ? [] : [{ label: "CTA icons only", checked: s.ctaIconsOnly, onChange: (v: boolean) => { s.setCtaIconsOnly(v); s.saveThemeField({ cta_icons_only: v }); } }]),
+              { label: "Scan to Save", checked: (s.themeJson as any)?.scan_to_save !== false, onChange: (v: boolean) => { s.saveThemeField({ scan_to_save: v }); } },
             ].map((item) => (
               <div key={item.label} className="flex items-center justify-between py-1">
                 <span className="text-[11px] text-muted-foreground/70">{item.label}</span>
@@ -1153,6 +1213,7 @@ export default function CardBuilder() {
       sectionId={sec.id}
       sectionLabel={sec.label}
       content={(sec.content || {}) as SectionContent}
+      templateDrawsTop={isV2HeaderLayout(s.previewTheme.header.layout)}
       open
       onOpenChange={(open) => {
         if (open) return;
@@ -1161,7 +1222,7 @@ export default function CardBuilder() {
         setSectionDraft(null);
         setEditorNonce((n) => n + 1);
       }}
-      onSave={(content) => s.handleSectionContentSave(sec.id, content)}
+      onSave={(content) => { setSectionDraft(null); s.handleSectionContentSave(sec.id, content); }}
       onDraftChange={(content) => setSectionDraft({ id: sec.id, content })}
       profession={(s.profile as any)?.professions?.name ?? ""}
       userName={s.profile?.name ?? ""}
@@ -1551,6 +1612,7 @@ export default function CardBuilder() {
                   toggleSection={s.toggleSection}
                   onOpenSection={s.setEditingSection}
                   saveSections={s.saveSections}
+                  onReorder={markSectionsOrdered}
                 />
                 <Button variant="outline" className="h-12 w-full gap-2 border-dashed" onClick={() => setBlockMarketOpen(true)}>
                   <Plus className="h-4 w-4" /> Add section
@@ -1687,6 +1749,15 @@ export default function CardBuilder() {
         installedBlockIds={installedBlockIds}
         onInstallBlock={handleInstallBlock}
         userPlan={planKey}
+        missingSections={Object.entries(SECTION_LABELS).filter(([id]) => !s.sections.some((sec) => sec.id === id)).map(([id, label]) => ({ id, label }))}
+        onAddSection={(id) => {
+          if (s.sections.some((sec) => sec.id === id)) return;
+          const next = [...s.sections, { id, label: SECTION_LABELS[id] ?? id, enabled: true, content: {} }];
+          s.setSections(next);
+          s.saveSections(next, true);
+          setBlockMarketOpen(false);
+          toast.success(`${SECTION_LABELS[id] ?? "Section"} added`);
+        }}
       />
 
       <AIDesignAssistantDialog

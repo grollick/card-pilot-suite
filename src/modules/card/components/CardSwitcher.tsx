@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Check, ChevronDown, Crown, Plus, Star, Trash2, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,9 @@ export default function CardSwitcher({ handle, activeCardId }: Props) {
   const setPrimary = useSetPrimaryCard();
 
   const [open, setOpen] = useState(false);
+  // "New card" was chosen: the dialog opens once the menu has closed and let go of the keyboard focus.
+  // Opening it while the menu is still closing made the menu hand focus back to its button, which shut the dialog at once.
+  const openAfterMenu = useRef(false);
   const [label, setLabel] = useState("");
   const [slug, setSlug] = useState("");
   const [company, setCompany] = useState("");
@@ -73,7 +76,9 @@ export default function CardSwitcher({ handle, activeCardId }: Props) {
       setLabel(""); setSlug(""); setCompany(""); setProfessionId("");
       setSearchParams({ card: (created as any).id });
     } catch (e: any) {
-      toast.error(e.message || "Could not create the card");
+      // The database allows one card per account today, so a second one is refused.
+      const oneCardOnly = String(e?.message ?? "").includes("cards_user_id_unique") || e?.code === "23505";
+      toast.error(oneCardOnly ? "A second card can't be saved yet. Each account can hold one card for now." : (e.message || "Could not create the card"));
     }
   };
 
@@ -87,7 +92,16 @@ export default function CardSwitcher({ handle, activeCardId }: Props) {
             <ChevronDown className="h-3 w-3 opacity-50 shrink-0" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-72 z-50 bg-popover">
+        <DropdownMenuContent
+          align="start"
+          className="w-72 z-50 bg-popover"
+          onCloseAutoFocus={(e) => {
+            if (!openAfterMenu.current) return;
+            openAfterMenu.current = false;
+            e.preventDefault();
+            setOpen(true);
+          }}
+        >
           <DropdownMenuLabel className="text-[11px] text-muted-foreground">
             Your cards {limit !== -1 && `(${cards.length}/${limit})`}
           </DropdownMenuLabel>
@@ -109,7 +123,7 @@ export default function CardSwitcher({ handle, activeCardId }: Props) {
           ))}
           <DropdownMenuSeparator />
           {canAddMore ? (
-            <DropdownMenuItem className="text-xs gap-2" onSelect={(e) => { e.preventDefault(); setOpen(true); }}>
+            <DropdownMenuItem className="text-xs gap-2" onSelect={() => { openAfterMenu.current = true; }}>
               <Plus className="h-3.5 w-3.5" /> New card
             </DropdownMenuItem>
           ) : (

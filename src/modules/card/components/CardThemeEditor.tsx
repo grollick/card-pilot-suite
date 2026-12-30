@@ -21,6 +21,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast as notify } from "sonner";
+import { resetLook } from "@/lib/cardLook";
 import type { ButtonShape, ButtonStyle, ButtonSize, HeaderLayout, SectionCardStyle, SectionDivider } from "@/lib/cardTokens";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -365,15 +367,26 @@ export default function CardThemeEditor({
   const [heroBackgroundId, _setHeroBackgroundId] = useState<string>(currentOverrides.heroBackgroundId ?? "");
   const [cardLayout, _setCardLayout] = useState<"classic" | "modern">(currentOverrides.cardLayout ?? "classic");
 
+  // What gets saved for a given state of the sheet.
+  const payloadOf = (snap: { palette: CardPalette; fonts: CardFonts; tokens: CardStyleTokens; gradientBg: CardGradientBg; bgPattern: CardBgPattern; metallicEffect: MetallicEffect; heroBackgroundId: string; cardLayout: "classic" | "modern" }): CardThemeOverrides => ({
+    palette: snap.palette, fonts: snap.fonts, tokens: snap.tokens,
+    gradientBg: snap.gradientBg.enabled ? snap.gradientBg : undefined,
+    bgPattern: snap.bgPattern.type !== "none" ? snap.bgPattern : undefined,
+    metallicEffect: snap.metallicEffect.type !== "none" ? snap.metallicEffect : undefined,
+    heroBackgroundId: snap.heroBackgroundId || undefined,
+    cardLayout: snap.cardLayout,
+  });
+  const openedWith = useRef<string>("");
+
   // ── Undo / Redo history ──
-  interface ThemeSnapshot { palette: CardPalette; fonts: CardFonts; tokens: CardStyleTokens; gradientBg: CardGradientBg; bgPattern: CardBgPattern; metallicEffect: MetallicEffect; heroBackgroundId: string }
+  interface ThemeSnapshot { palette: CardPalette; fonts: CardFonts; tokens: CardStyleTokens; gradientBg: CardGradientBg; bgPattern: CardBgPattern; metallicEffect: MetallicEffect; heroBackgroundId: string; cardLayout: "classic" | "modern" }
   const historyRef = useRef<ThemeSnapshot[]>([]);
   const historyIndexRef = useRef(-1);
   const [historyLen, setHistoryLen] = useState(0);
   const [historyIdx, setHistoryIdx] = useState(-1);
   const skipHistoryRef = useRef(false);
 
-  const getSnapshot = useCallback((): ThemeSnapshot => ({ palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId }), [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId]);
+  const getSnapshot = useCallback((): ThemeSnapshot => ({ palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout }), [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout]);
 
   const pushHistory = useCallback((snap: ThemeSnapshot) => {
     if (skipHistoryRef.current) return;
@@ -397,6 +410,7 @@ export default function CardThemeEditor({
     _setBgPattern(snap.bgPattern);
     _setMetallicEffect(snap.metallicEffect);
     _setHeroBackgroundId(snap.heroBackgroundId);
+    _setCardLayout(snap.cardLayout);
     // Allow next tick to re-enable history
     requestAnimationFrame(() => { skipHistoryRef.current = false; });
   }, []);
@@ -427,7 +441,7 @@ export default function CardThemeEditor({
       pushHistory(getSnapshot());
     }, 300);
     return () => clearTimeout(historyTimer.current);
-  }, [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, open, pushHistory, getSnapshot]);
+  }, [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout, open, pushHistory, getSnapshot]);
 
   // Wrapped setters that go through normal state (history is pushed via effect)
   const setPalette = _setPalette;
@@ -483,8 +497,11 @@ export default function CardThemeEditor({
     const m = currentOverrides.metallicEffect ?? DEFAULT_METALLIC;
     const h = currentOverrides.heroBackgroundId ?? "";
     _setPalette(p); _setFonts(f); _setTokens(t); _setGradientBg(g); _setBgPattern(b); _setMetallicEffect(m); _setHeroBackgroundId(h); _setCardLayout(currentOverrides.cardLayout ?? "classic");
+    const layoutNow = currentOverrides.cardLayout ?? "classic";
     if (open) {
-      historyRef.current = [{ palette: p, fonts: f, tokens: t, gradientBg: g, bgPattern: b, metallicEffect: m, heroBackgroundId: h }];
+      // What the card had when the sheet opened: closing without a change saves nothing.
+      openedWith.current = JSON.stringify(payloadOf({ palette: p, fonts: f, tokens: t, gradientBg: g, bgPattern: b, metallicEffect: m, heroBackgroundId: h, cardLayout: layoutNow }));
+      historyRef.current = [{ palette: p, fonts: f, tokens: t, gradientBg: g, bgPattern: b, metallicEffect: m, heroBackgroundId: h, cardLayout: layoutNow }];
       historyIndexRef.current = 0;
       setHistoryLen(1);
       setHistoryIdx(0);
@@ -495,39 +512,44 @@ export default function CardThemeEditor({
   // ── Live preview: push overrides on every change ──
   useEffect(() => {
     if (!open || !onPreview) return;
-    onPreview({
-      palette, fonts, tokens,
-      gradientBg: gradientBg.enabled ? gradientBg : undefined,
-      bgPattern: bgPattern.type !== "none" ? bgPattern : undefined,
-      metallicEffect: metallicEffect.type !== "none" ? metallicEffect : undefined,
-      heroBackgroundId: heroBackgroundId || undefined,
-      cardLayout,
-    });
-  }, [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, open, onPreview]);
+    onPreview(payloadOf({ palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout }));
+  }, [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout, open, onPreview]);
 
   const handleColorChange = useCallback((key: keyof CardPalette, value: string) => {
     setPalette((prev) => ({ ...prev, [key]: value }));
   }, []);
 
+  // Back to the worn template's own colours, fonts and shapes. The layout and the photo's size stay.
   const handleReset = useCallback(() => {
-    setPalette(defaultPalette); setFonts(defaultFonts); setTokens({});
+    const look = resetLook({ tokens }, { palette: defaultPalette, fonts: defaultFonts });
+    setPalette(look.palette as CardPalette); setFonts(look.fonts as CardFonts); setTokens(look.tokens as CardStyleTokens);
     setGradientBg({ enabled: false, color2: "#e0e7ff", direction: "to bottom right" });
     setBgPattern({ type: "none", opacity: 0.08 });
     setMetallicEffect(DEFAULT_METALLIC);
     setHeroBackgroundId("");
-  }, [defaultPalette, defaultFonts]);
+  }, [defaultPalette, defaultFonts, tokens]);
 
   const handleSave = useCallback(() => {
-    onSave({
-      palette, fonts, tokens,
-      gradientBg: gradientBg.enabled ? gradientBg : undefined,
-      bgPattern: bgPattern.type !== "none" ? bgPattern : undefined,
-      metallicEffect: metallicEffect.type !== "none" ? metallicEffect : undefined,
-      heroBackgroundId: heroBackgroundId || undefined,
-      cardLayout,
-    });
+    const payload = payloadOf({ palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout });
+    // Only what changed is written: a card that never chose its own fonts or colours does not get the defaults saved on it.
+    const opened = JSON.parse(openedWith.current || "{}") as Record<string, unknown>;
+    const changed: Record<string, unknown> = {};
+    for (const k of ["palette", "fonts", "tokens", "gradientBg", "bgPattern", "metallicEffect", "heroBackgroundId", "cardLayout"] as const) {
+      if (JSON.stringify(payload[k]) !== JSON.stringify(opened[k])) changed[k] = payload[k];
+    }
+    if (Object.keys(changed).length) onSave(changed as CardThemeOverrides);
     onOpenChange(false);
   }, [palette, fonts, tokens, gradientBg, bgPattern, metallicEffect, heroBackgroundId, cardLayout, onSave, onOpenChange]);
+
+  /** A colour preset changes the colours only, with a way back. */
+  const applyPalettePreset = useCallback((next: CardPalette, name?: string) => {
+    const before = palette;
+    setPalette(next);
+    notify(name ? `${name} colours applied` : "Colours applied", {
+      id: "card-colour-preset",
+      action: { label: "Undo", onClick: () => setPalette(before) },
+    });
+  }, [palette]);
 
   const updateToken = useCallback(<K extends keyof CardStyleTokens>(key: K, value: CardStyleTokens[K]) => {
     setTokens((prev) => ({ ...prev, [key]: value }));
@@ -557,6 +579,7 @@ export default function CardThemeEditor({
   const rShadow = tokens.shadow?.card ?? (stylePackTokens?.shadow?.card ?? "soft");
   const rRadius = tokens.radius?.card ?? (stylePackTokens?.radius?.card ?? 16);
 
+  const templateOwnsTop = !["classic", "cover", "hero"].includes(rh.layout);
   const COLOR_FIELDS: { key: keyof CardPalette; label: string }[] = [
     { key: "primary", label: "Primary" },
     { key: "accent", label: "Accent" },
@@ -621,7 +644,7 @@ export default function CardThemeEditor({
                           return (
                             <button
                               key={preset.name}
-                              onClick={() => setPalette(preset.palette)}
+                              onClick={() => applyPalettePreset(preset.palette, preset.name)}
                               className={`relative flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-all ${
                                 isActive ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border/40 hover:border-border hover:bg-muted/30"
                               }`}
@@ -647,7 +670,7 @@ export default function CardThemeEditor({
                   <SectionLabel>Style Pack</SectionLabel>
                   <div className="flex gap-1.5 flex-wrap">
                     {stylePackPalettes.map((sp, i) => (
-                      <button key={i} onClick={() => setPalette(sp)} className="flex gap-px p-1.5 rounded-lg border border-border/40 hover:border-primary/40 transition-all">
+                      <button key={i} onClick={() => applyPalettePreset(sp)} className="flex gap-px p-1.5 rounded-lg border border-border/40 hover:border-primary/40 transition-all">
                         <div className="h-3.5 w-3.5 rounded-full" style={{ background: sp.primary }} />
                         <div className="h-3.5 w-3.5 rounded-full" style={{ background: sp.accent }} />
                         <div className="h-3.5 w-3.5 rounded-full" style={{ background: sp.background }} />
@@ -690,7 +713,7 @@ export default function CardThemeEditor({
                       return (
                         <div key={cp.id} className="relative group">
                           <button
-                            onClick={() => setPalette(cp.palette)}
+                            onClick={() => applyPalettePreset(cp.palette, cp.name)}
                             className={`w-full flex flex-col items-center gap-1 p-1.5 rounded-lg border transition-all ${
                               isActive ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border/40 hover:border-border hover:bg-muted/30"
                             }`}
@@ -791,8 +814,8 @@ export default function CardThemeEditor({
                 )}
               </div>
 
-              {/* Hero Background */}
-              <div className="space-y-1.5">
+              {/* Hero Background: only the original layouts draw it; a template has its own top. */}
+              <div className="space-y-1.5" hidden={templateOwnsTop}>
                 <SectionLabel>Hero Background</SectionLabel>
                 <p className="text-[10px] text-muted-foreground">Gradient shown when no cover image is uploaded</p>
                 <div className="grid grid-cols-4 gap-1.5">
@@ -910,24 +933,32 @@ export default function CardThemeEditor({
                   onChange={(v) => setCardLayout(v as "classic" | "modern")}
                 />
                 <p className="text-[10px] text-muted-foreground">
-                  {cardLayout === "modern" ? "Full-width layout matching demo cards" : "Traditional centered card layout"}
+                  {cardLayout === "modern" ? "Full-width layout. The editor shows the standard layout, so open your card to see this one." : "Traditional centered card layout"}
                 </p>
               </div>
 
-              <div className="space-y-1.5">
-                <SectionLabel>Header Layout</SectionLabel>
-                <OptionGrid
-                  options={[
-                    { value: "classic", label: "Classic" },
-                    { value: "cover", label: "Cover" },
-                    { value: "hero", label: "Hero" },
-                  ]}
-                  value={rh.layout}
-                  onChange={(v) => updateNestedToken("header", "layout", v)}
-                />
-              </div>
+              {/* A template draws its own top, so this choice is offered only on the original layouts: picking one here can never swap a template out by accident. */}
+              {["classic", "cover", "hero"].includes(rh.layout) ? (
+                <div className="space-y-1.5">
+                  <SectionLabel>Header Layout</SectionLabel>
+                  <OptionGrid
+                    options={[
+                      { value: "classic", label: "Classic" },
+                      { value: "cover", label: "Cover" },
+                      { value: "hero", label: "Hero" },
+                    ]}
+                    value={rh.layout}
+                    onChange={(v) => updateNestedToken("header", "layout", v)}
+                  />
+                </div>
+              ) : (
+                <p data-template-layout-note className="rounded-lg border border-border/40 bg-muted/30 px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+                  Your template sets how the top of the card is laid out. To change it, pick another one in Templates.
+                </p>
+              )}
 
-              <div className="space-y-1.5">
+              {/* The new templates draw the photo their own way, so its shape is theirs too. */}
+              <div className="space-y-1.5" hidden={rh.layout.startsWith("v2_")}>
                 <SectionLabel>Avatar Shape</SectionLabel>
                 <OptionGrid
                   options={[

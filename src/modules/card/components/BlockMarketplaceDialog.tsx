@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import {
-  MARKETPLACE_BLOCKS, BLOCK_CATEGORIES,
+  MARKETPLACE_BLOCKS, MARKETPLACE_BLOCKS_LIVE, BLOCK_CATEGORIES,
   canAccessBlock, type BlockCategory, type MarketplaceBlock,
 } from "@/lib/blockMarketplace";
 import {
@@ -37,9 +37,49 @@ interface Props {
   installedBlockIds: string[];
   onInstallBlock: (block: MarketplaceBlock) => void;
   userPlan: string;
+  /** Standard sections the card does not have, offered by "Add section". */
+  missingSections?: Array<{ id: string; label: string }>;
+  onAddSection?: (id: string) => void;
 }
 
-export default function BlockMarketplaceDialog({
+/** "Add section": the standard sections this card does not have (one that was removed, or the video introduction). */
+function AddSectionDialog({ open, onOpenChange, missingSections = [], onAddSection }: Pick<Props, "open" | "onOpenChange" | "missingSections" | "onAddSection">) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold">
+            <Plus className="h-5 w-5 text-primary" /> Add a section
+          </DialogTitle>
+        </DialogHeader>
+        {missingSections.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Your card already has every section. Switch one on in the Sections list to show it.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {missingSections.map((sec) => (
+              <li key={sec.id} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3">
+                <span className="text-sm font-medium text-foreground">{sec.label}</span>
+                <Button size="sm" variant="outline" className="h-11 gap-1 lg:h-9" onClick={() => onAddSection?.(sec.id)}>
+                  <Plus className="h-4 w-4" /> Add
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default function BlockMarketplaceDialog(props: Props) {
+  // The extra blocks cannot be drawn on a card yet, so only real sections are offered.
+  if (!MARKETPLACE_BLOCKS_LIVE) return <AddSectionDialog {...props} />;
+  return <BlockMarketplace {...props} />;
+}
+
+function BlockMarketplace({
   open, onOpenChange, installedBlockIds, onInstallBlock, userPlan,
 }: Props) {
   const [activeCategory, setActiveCategory] = useState<BlockCategory | "all">("all");

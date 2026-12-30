@@ -62,6 +62,8 @@ interface CardPhotoToolsProps {
   logoTemplateId?: string | null;
   /** The template the card wears, for the picture size hints ("modern" for the full-width layout, null for none). */
   photoTemplateId?: string | null;
+  /** A template draws the photo its own way: the rotation slider and the photo background do nothing there, so they are not offered. */
+  templateDrawsPhoto?: boolean;
   /** Starts dragging the photo on the card, on the layouts that allow it. */
   onRepositionPhoto?: () => void;
   avatarShape?: "circle" | "rounded" | "square";
@@ -116,6 +118,7 @@ export default function CardPhotoTools({
   onLogoVerticalAlignChange,
   logoTemplateId = null,
   photoTemplateId = null,
+  templateDrawsPhoto = false,
   onRepositionPhoto,
   avatarShape = "circle",
   onAvatarShapeChange,
@@ -464,7 +467,7 @@ export default function CardPhotoTools({
               </Button>
             )}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" hidden={templateDrawsPhoto}>
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">Rotation</Label>
               <span className="text-xs text-muted-foreground">{avatarRotation}°</span>
@@ -625,7 +628,7 @@ export default function CardPhotoTools({
           )}
 
           {/* Background Color Picker (shown after BG removal or always available) */}
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" hidden={templateDrawsPhoto}>
             <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
               <Paintbrush className="h-3 w-3" />
               Photo Background

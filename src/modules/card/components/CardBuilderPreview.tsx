@@ -13,11 +13,14 @@ import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } fro
 import { templateForLayout, walletButtonsFor } from "@/lib/cardTemplates";
 import CardTemplateV2, { v2PageBackground } from "./CardTemplateV2";
 import PoweredByFooter from "./PoweredByFooter";
+import { SECTION_ICONS } from "./sectionIcons";
 import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, templatePhotos, templateServiceNames } from "./CardTemplateHero";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import { useAvailability } from "@/hooks/useBookings";
 import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
+import CardButton from "./CardButton";
+import { getHeroBackgroundById, getHeroBackgroundForProfession } from "@/lib/heroBackgrounds";
 import CardHeader, { clampAvatarOffset } from "./CardHeader";
 import type { MetallicEffect } from "./CardThemeEditor";
 
@@ -95,6 +98,8 @@ interface Props {
   templateSettings?: Record<string, any>;
   /** Social section display settings, shared with the public card. */
   socialIconsOnly?: boolean;
+  /** The small icon beside each section heading, as the public card draws it. */
+  showSectionIcons?: boolean;
   socialBtnColor?: string;
   socialBtnStyle?: "auto" | "filled" | "outline";
 }
@@ -105,7 +110,8 @@ export function clampLogoPosition(pos: { x: number; y: number }) {
   return { x: fit(pos.x), y: fit(pos.y) };
 }
 
-function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIconsOnly, socialBtnColor, socialBtnStyle }: {
+function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIconsOnly, socialBtnColor, socialBtnStyle, showSectionIcons }: {
+  showSectionIcons?: boolean;
   section: CardSection; theme: ResolvedCardTheme; metallicEffect?: MetallicEffect; index: number;
   socialIconsOnly?: boolean; socialBtnColor?: string; socialBtnStyle?: "auto" | "filled" | "outline";
 }) {
@@ -113,9 +119,11 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
   const { palette, fonts, radii } = theme;
   const ink = cardInkOf(theme);
   // A card that chose a template writes its headings the template's way, as the public card does.
+  const HeadingIcon = showSectionIcons ? SECTION_ICONS[section.id] : undefined;
+  const headingIcon = HeadingIcon ? <HeadingIcon size={14} style={{ opacity: 0.7 }} /> : undefined;
   const heading = (label: string, gap: number) => theme.section.headingStyle
-    ? <CardSectionHeading theme={theme} label={label} />
-    : <p data-v2-heading style={{ fontSize: 11, fontWeight: 600, color: ink.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif` }}>{label}</p>;
+    ? <CardSectionHeading theme={theme} label={label} icon={headingIcon} />
+    : <p data-v2-heading style={{ fontSize: 11, fontWeight: 600, color: ink.primary, margin: `0 0 ${gap}px`, textTransform: "uppercase", letterSpacing: 1, fontFamily: `'${fonts.primary}', sans-serif`, display: "flex", alignItems: "center", gap: 6 }}>{headingIcon}{label}</p>;
   // Editor only: an empty section shows what to add. The public card leaves an empty section out.
   const addHint = (label: string) => (
     <div data-editor-hint style={{
@@ -266,14 +274,11 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
                   color: ink.muted, fontFamily: `'${fonts.secondary}', sans-serif`,
                 }}>{ph}</div>
               ))}
-              <div style={{
-                padding: "10px", borderRadius: radii.button,
-                background: palette.primary, color: ink.onPrimary,
-                textAlign: "center", fontSize: 13, fontWeight: 600,
-                display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-              }}>
-                <Send style={{ width: 14, height: 14 }} /> Send Message
-              </div>
+              {/* The same button the public card draws, so its style, size and shape settings show here too. */}
+              <CardButton theme={theme} fullWidth metallicEffect={metallicEffect}>
+                <Send className="h-4 w-4" />
+                <span>Send Message</span>
+              </CardButton>
             </div>
           </CardSectionWrapper>
         </div>
@@ -281,15 +286,10 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
 
     case "booking":
       return (
-        <div style={{
-          padding: "10px 16px", borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
-          background: palette.primary, color: ink.onPrimary,
-          textAlign: "center", fontSize: 13, fontWeight: 600,
-          display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-        }}>
-          <Calendar style={{ width: 14, height: 14 }} />
-          {c?.bookingHeading || "Book an Appointment"}
-        </div>
+        <CardButton theme={theme} fullWidth metallicEffect={metallicEffect}>
+          <Calendar className="h-4 w-4" />
+          <span>{c?.bookingHeading || "Book an Appointment"}</span>
+        </CardButton>
       );
 
     case "quote_request":
@@ -343,7 +343,7 @@ export default function CardBuilderPreview({
   previewDevice: externalDevice, hideToolbar,
   frameless = false, onHeaderTap, onEditText, activeSectionId,
   repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText, templateSettings,
-  socialIconsOnly = true, socialBtnColor = "", socialBtnStyle = "auto",
+  socialIconsOnly = true, socialBtnColor = "", socialBtnStyle = "auto", showSectionIcons = false,
 }: Props) {
   const calm = !!useReducedMotion();
 
@@ -654,6 +654,9 @@ export default function CardBuilderPreview({
                   <CardSectionWrapper theme={previewTheme} index={0} metallicEffect={currentThemeOverrides.metallicEffect} className="overflow-hidden">
                     <div style={{ margin: `-${previewTheme.spacing.inner}px`, marginBottom: 0 }}>
                       <CardHeader
+                        heroBackground={(currentThemeOverrides as any).heroBackgroundId
+                          ? getHeroBackgroundById((currentThemeOverrides as any).heroBackgroundId) ?? null
+                          : !coverUrl ? getHeroBackgroundForProfession((profile as any)?.professions?.name ?? profile?.company ?? "Professional") : null}
                         theme={previewTheme}
                         name={(editName ?? profile?.name) || "Your Name"}
                         boldLastName={boldLastName}
@@ -738,8 +741,11 @@ export default function CardBuilderPreview({
                         return (
                           <div className="flex gap-1.5 mt-3 px-1 pb-2">
                             {enabledCtas.map(c => (
-                              <button key={c.id} className="flex-1 text-[11px] font-bold py-2 rounded-lg transition-colors"
+                              <button key={c.id} className="flex-1 transition-colors"
                                 style={{
+                                  // Same measures as the public card's buttons.
+                                  padding: "10px 12px", borderRadius: previewTheme.radii.button, border: "none",
+                                  fontWeight: 700, fontSize: 12, fontFamily: `'${previewTheme.fonts.secondary}', sans-serif`,
                                   background: c.isPrimary ? previewTheme.palette.primary : `${previewTheme.palette.primary}10`,
                                   color: c.isPrimary ? cardInkOf(previewTheme).onPrimary : cardInkOf(previewTheme).primary,
                                 }}>
@@ -778,6 +784,7 @@ export default function CardBuilderPreview({
                           metallicEffect={currentThemeOverrides.metallicEffect}
                           index={idx}
                           socialIconsOnly={socialIconsOnly}
+                          showSectionIcons={showSectionIcons}
                           socialBtnColor={socialBtnColor}
                           socialBtnStyle={socialBtnStyle}
                         />

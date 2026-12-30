@@ -1443,7 +1443,8 @@ export function buildTemplateLook(
   };
 }
 
-const SECTION_LABELS: Record<string, string> = {
+/** The sections a card can draw, in their usual order, with the names the editor shows. */
+export const SECTION_LABELS: Record<string, string> = {
   hero: "Hero", about: "About", video_intro: "Video Introduction", services: "Services",
   projects: "Before / After Projects", quote_calculator: "Instant Quote Calculator",
   testimonials: "Testimonials", gallery: "Gallery", contact: "Contact Form",

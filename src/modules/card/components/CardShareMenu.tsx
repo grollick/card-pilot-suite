@@ -1,3 +1,4 @@
+import { WALLET_PASS_SUPPORT } from "@/lib/cardTemplates";
 import { useState } from "react";
 import { Check, Eye, Link2, Nfc, QrCode, Share2, Wallet, Wifi } from "lucide-react";
 import { toast } from "sonner";
@@ -33,6 +34,9 @@ const LIVE_ON = "Anyone with your link or QR code can open your card.";
 const LIVE_OFF = "Your card is hidden. Your link and QR code say it isn't available.";
 
 /** One Share button for the card editor: a dropdown on desktop, a bottom sheet on phones. */
+/** Whether "Add to wallet" belongs in the Share menu: only once a wallet pass can really be made. */
+export const walletShareReady = (support: { apple: boolean; google: boolean } = WALLET_PASS_SUPPORT): boolean => support.apple || support.google;
+
 export default function CardShareMenu({ handle, name, published, onPublishToggle, sheetOpen, onSheetOpenChange }: Props) {
   const isMobile = useIsMobile();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -62,7 +66,8 @@ export default function CardShareMenu({ handle, name, published, onPublishToggle
     { key: "copy", icon: copied ? Check : Link2, label: copied ? "Copied" : "Copy link", run: copyLink, keepOpen: true },
     { key: "qr", icon: QrCode, label: "Show QR code", run: () => openDialog("qr") },
     { key: "nfc", icon: Nfc, label: "Tap to share (NFC)", run: () => openDialog("nfc") },
-    { key: "wallet", icon: Wallet, label: "Add to wallet", run: () => openDialog("wallet") },
+    // Wallet passes are not switched on yet, so the item stays out of the menu until they are.
+    ...(walletShareReady() ? [{ key: "wallet", icon: Wallet, label: "Add to wallet", run: () => openDialog("wallet") }] : []),
     { key: "networking", icon: Wifi, label: "Networking mode", run: () => openDialog("networking") },
   ] : [];
 

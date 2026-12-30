@@ -200,10 +200,13 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   };
 
   // ── Buttons ──
-  const acts = p.actions;
-  const primary = acts.find((a) => a.isPrimary) ?? acts[0];
+  // The main button always comes first, so "Set primary" in the editor moves it into the template's big spot.
+  const main = p.actions.find((a) => a.isPrimary) ?? p.actions[0];
+  const acts = main ? [main, ...p.actions.filter((a) => a !== main)] : p.actions;
+  const primary = main;
   const act = (aid: string) => acts.find((a) => a.id === aid);
-  const callAct = act("call") ?? primary;
+  // The big button is the one the pro chose as their main button (Call unless they changed it).
+  const callAct = primary ?? act("call");
   const quoteAct = act("quote");
   const callLabel = (a: CardAction) => (a.id === "call" && a.label.trim().toLowerCase() === "call" ? "Call now" : a.label);
   const icon = (aid: string, size: number, color: string, strokeWidth = 2) => {
@@ -760,7 +763,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
           <div style={{ display: "flex", justifyContent: "center", marginTop: 18 }}>
             <div style={{ width: "min(220px, 58cqw)", aspectRatio: "220 / 270", borderRadius: "999px 999px 6px 6px", padding: 6, border: `1px solid ${gold}`, boxSizing: "border-box" }}>
               {portrait
-                ? img(portrait, { width: "100%", height: "100%", borderRadius: "999px 999px 3px 3px", objectPosition: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center" }, name)
+                ? img(portrait, { width: "100%", height: "100%", borderRadius: "999px 999px 3px 3px", objectPosition: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center", transform: p.coverUrl && p.coverFlipX ? "scaleX(-1)" : undefined }, name)
                 : hint("Add a photo", cream, { height: "100%", boxSizing: "border-box", flexDirection: "column", borderRadius: "999px 999px 3px 3px" })}
             </div>
           </div>

@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQue
 vi.mock("@/hooks/useCard", () => ({ useCard: () => ({ data: mocks.card }), useUpsertCard: () => ({ mutateAsync: mocks.save }), useProfile: () => ({ data: { name: "Owner" } }), useStylePack: () => ({}), DEFAULT_SECTIONS: [{ id: "hero", enabled: true }] }));
 vi.mock("@/hooks/useCards", () => ({ useProfessionOptions: () => ({ data: [] }) }));
 vi.mock("@/hooks/useGenerateContent", () => ({ useGenerateCardContent: () => ({ generate: vi.fn() }) }));
-vi.mock("@/modules/card/components/CtaEditor", () => ({ DEFAULT_CTA_CONFIG: [] }));
+vi.mock("@/modules/card/components/CtaEditor", () => ({ DEFAULT_CTA_CONFIG: [], defaultCtaConfig: () => [] }));
 vi.mock("@/lib/cardTokens", () => ({ resolveCardTheme: () => ({}) }));
 
 afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });

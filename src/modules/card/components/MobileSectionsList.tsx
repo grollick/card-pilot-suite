@@ -76,10 +76,12 @@ interface Props {
   toggleSection: (id: string) => void;
   onOpenSection: (id: string) => void;
   saveSections: (s: CardSection[], immediate?: boolean) => void;
+  /** The pro moved a section: the public card must follow this order from now on. */
+  onReorder?: () => void;
 }
 
 /** The phone editor's sections list: reorder, switch on or off, open settings. */
-export default function MobileSectionsList({ sections, setSections, toggleSection, onOpenSection, saveSections }: Props) {
+export default function MobileSectionsList({ sections, setSections, toggleSection, onOpenSection, saveSections, onReorder }: Props) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -88,6 +90,7 @@ export default function MobileSectionsList({ sections, setSections, toggleSectio
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
+    onReorder?.();
     setSections((prev) => {
       const oldIndex = prev.findIndex((s) => s.id === active.id);
       const newIndex = prev.findIndex((s) => s.id === over.id);
