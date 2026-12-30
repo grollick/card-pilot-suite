@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Phone, MessageSquare, Calendar, FileText, Mail, MoreHorizontal, X,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 
 // ── Action definitions ──
 const ACTION_META: Record<string, { icon: typeof Phone; label: string }> = {
@@ -41,7 +40,7 @@ interface StickyActionBarProps {
   professionName?: string;
   palette: { primary: string; secondary: string; accent?: string; background: string };
   enabledCtaIds?: string[];
-  onCtaClick: (cta: string) => void;
+  onCtaClick: (cta: string, source?: string) => void;
   isOwner?: boolean;
 }
 
@@ -103,14 +102,8 @@ export default function StickyActionBar({
   }, []);
 
   const trackAndClick = (actionId: string) => {
-    // Track sticky bar click
-    supabase.from("analytics_events").insert({
-      user_id: profileId,
-      handle,
-      event_type: "button_click" as const,
-      meta_json: { cta: actionId, source: "sticky_bar" },
-    }).then();
-    onCtaClick(actionId);
+    // The card counts the tap once, marked as coming from this bar.
+    onCtaClick(actionId, "sticky_bar");
     setMoreOpen(false);
   };
 
@@ -132,6 +125,7 @@ export default function StickyActionBar({
             exit={{ y: 100, opacity: 0 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
             className="md:hidden"
+            data-sticky-bar
             style={{
               position: "fixed",
               bottom: 0,

@@ -762,7 +762,7 @@ export default function CardBuilderPreview({
                                 style={{
                                   // Same measures as the public card's buttons.
                                   padding: "10px 12px", borderRadius: previewTheme.radii.button, border: "none",
-                                  fontWeight: 700, fontSize: 12, fontFamily: `'${previewTheme.fonts.secondary}', sans-serif`,
+                                  fontWeight: previewTheme.fonts.buttonFontWeight ?? 700, fontSize: 12, fontFamily: `'${previewTheme.fonts.buttonFont || previewTheme.fonts.secondary}', sans-serif`,
                                   background: c.isPrimary ? previewTheme.palette.primary : `${previewTheme.palette.primary}10`,
                                   color: c.isPrimary ? cardInkOf(previewTheme).onPrimary : cardInkOf(previewTheme).primary,
                                 }}>

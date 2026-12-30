@@ -252,6 +252,8 @@ export default function CardAssistant({ context, sectionTargets, onCopyToSection
               }
             }}
             style={{ touchAction: "none" }}
+            role="dialog"
+            aria-label="Card assistant"
             className="fixed inset-x-0 bottom-0 sm:inset-auto sm:bottom-6 sm:right-6 z-50 w-full sm:w-[380px] h-[100dvh] sm:h-auto sm:max-h-[min(560px,calc(100dvh-3rem))] flex flex-col rounded-t-2xl sm:rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
           >
             {/* Drag handle (mobile only) */}
@@ -265,8 +267,8 @@ export default function CardAssistant({ context, sectionTargets, onCopyToSection
                 <Sparkles className="h-4 w-4 text-primary" />
                 <span className="font-semibold text-sm">Card Assistant</span>
               </div>
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setOpen(false)}>
-                <X className="h-4 w-4" />
+              <Button variant="ghost" size="sm" className="h-11 w-11 p-0 sm:h-8 sm:w-8" aria-label="Close card assistant" onClick={() => setOpen(false)}>
+                <X className="h-4 w-4" aria-hidden />
               </Button>
             </div>
 

@@ -72,7 +72,7 @@ import { cardPageLook } from "@/lib/cardFrame";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import { cardFontsOf } from "@/lib/cardText";
-import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, walletButtonsFor } from "@/lib/cardTemplates";
+import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, walletButtonsFor, walletPassesReady } from "@/lib/cardTemplates";
 import { tierAtLeast } from "@/lib/planTiers";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
@@ -353,12 +353,13 @@ export default function PublicCard() {
   const socialBtnColor = (themeJson.social_btn_color as string) || "";
   const socialBtnStyle = ((themeJson.social_btn_style as string) || "auto") as "auto" | "filled" | "outline";
 
-  const handleCtaClick = (cta: string) => {
+  // The one place a tap on a card button is counted; the bottom bar passes its name instead of counting again.
+  const handleCtaClick = (cta: string, source?: string) => {
     supabase.from("analytics_events").insert({
       user_id: profile.id,
       handle: handle!,
       event_type: "button_click" as const,
-      meta_json: { cta },
+      meta_json: source ? { cta, source } : { cta },
     }).then();
 
     if (cta === "call" && profile.phone) window.location.href = `tel:${profile.phone}`;
@@ -428,6 +429,8 @@ export default function PublicCard() {
   // Card theme-aware inline styles
   const { palette, fonts, radii, spacing, shadows } = theme;
   const ink = cardInkOf(theme);
+  /** The font the pro picked for buttons (Text settings), on every button the card draws itself. */
+  const buttonFace = `'${fonts.buttonFont || fonts.secondary}', sans-serif`;
   /** Ink for a small tinted chip: the wanted colour, moved until it reads on the tint over every card surface. */
   const chipInk = (tint: string, want: string) => inkOn(ink.surfaces.map((s) => over(tint, s)), { prefer: want });
   const gradientBg = (themeJson as any)?.gradientBg as { enabled: boolean; color2: string; direction: string } | undefined;
@@ -572,7 +575,7 @@ export default function PublicCard() {
     <div
       data-card-page
       data-frame-mode={pageLook.frame}
-      className={`relative min-h-screen flex items-start justify-center ${framed ? "p-4 py-8" : "card-page-full"}`}
+      className={`relative min-h-screen flex items-start justify-center ${framed ? "p-4 py-8 card-page-framed" : "card-page-full"}`}
       style={pageLook.page}
     >
       {pageLook.cover && (
@@ -748,7 +751,7 @@ export default function PublicCard() {
                       border: "none",
                       fontWeight: 600,
                       fontSize: 14,
-                      fontFamily: `'${fonts.secondary}', sans-serif`,
+                      fontFamily: buttonFace,
                       cursor: "pointer",
                       boxShadow: "0 2px 12px rgba(0,0,0,0.15)",
                     }}
@@ -776,7 +779,7 @@ export default function PublicCard() {
                             cursor: "pointer",
                             fontSize: 11,
                             fontWeight: 500,
-                            fontFamily: `'${fonts.secondary}', sans-serif`,
+                            fontFamily: buttonFace,
                           }}
                         >
                           {CTA_ICONS[ctaItem.id]}
@@ -899,8 +902,8 @@ export default function PublicCard() {
                               padding: "10px 12px", borderRadius: radii.button,
                               background: ctaItem.isPrimary ? palette.primary : `${palette.primary}10`,
                               color: ctaItem.isPrimary ? ink.onPrimary : ink.primary,
-                              border: "none", fontWeight: 700, fontSize: 12,
-                              fontFamily: `'${fonts.secondary}', sans-serif`, cursor: "pointer",
+                              border: "none", fontWeight: fonts.buttonFontWeight ?? 700, fontSize: 12,
+                              fontFamily: buttonFace, cursor: "pointer",
                             }}
                           >
                             {CTA_ICONS[ctaItem.id]}
@@ -932,7 +935,7 @@ export default function PublicCard() {
           )}
 
           {/* ── Sharing Tools ── */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${walletPassesReady() ? 3 : 2}, 1fr)`, gap: 10 }}>
             <QRShareDialog url={cardUrl} name={profile.name || "Contact"} />
             <NFCShareDialog url={cardUrl} name={profile.name || "Contact"} />
             <WalletPassDialog handle={handle!} name={profile.name || "Contact"} />
@@ -1372,7 +1375,7 @@ export default function PublicCard() {
           {/* ── Contact / Lead Capture ── */}
           <CardSlot id="contact">
           {enabledSections.has("contact") && (
-            <div>
+            <div id="contact-form-section">
               <SectionTitle id="contact" label={sectionContent("contact")?.heading || "Get in Touch"} />
               {sectionContent("contact")?.description && (
                 <p style={{ fontSize: 13, color: ink.secondary, margin: "0 0 12px", lineHeight: 1.5 }}>
@@ -1632,7 +1635,7 @@ export default function PublicCard() {
               color: ink.primary,
               fontSize: 14,
               fontWeight: 500,
-              fontFamily: `'${fonts.secondary}', sans-serif`,
+              fontFamily: buttonFace,
               minHeight: 44,
               cursor: "pointer",
               transition: "all 0.2s ease",

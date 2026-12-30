@@ -374,3 +374,36 @@ describe("card frame on the public card", () => {
     expect(shellEl(framed).style.maxWidth).toBe("440px");
   });
 });
+
+// ── Found in the editor sweep ──
+describe("public card details the editor sweep found", () => {
+  beforeEach(() => cleanup());
+  const classic = LOOKS.find((l) => l.id === "classic")!;
+
+  it("the contact form can be reached by the pop-up's Ask a Question button", () => {
+    for (const look of [classic, LOOKS.find((l) => l.id === "modern")!, LOOKS.find((l) => l.id === "horizon")!]) {
+      const { container } = renderPublic(look, {});
+      expect(container.querySelector("#contact-form-section"), look.name).not.toBeNull();
+      cleanup();
+    }
+  });
+
+  it("a button font picked in Text settings is used by the buttons the public card draws itself", () => {
+    const extra = { fonts: { buttonFont: "Oswald", buttonFontWeight: 500 }, cta_icons_only: false };
+    renderPublic(classic, extra);
+    const save = Array.from(document.querySelectorAll("button")).find((b) => (b.textContent ?? "").trim() === "Save Contact")!;
+    expect(save.style.fontFamily).toContain("Oswald");
+  });
+
+  it("no Wallet button on any layout until passes work", () => {
+    for (const look of [classic, LOOKS.find((l) => l.id === "modern")!]) {
+      const { container } = renderPublic(look, {});
+      expect(Array.from(container.querySelectorAll("button")).some((b) => (b.textContent ?? "").trim() === "Wallet"), look.name).toBe(false);
+      cleanup();
+    }
+  });
+
+  it("a framed card leaves room for the bottom action bar on phones", () => {
+    expect(pageEl(renderPublic(classic, { card_frame: "framed" }).container).className).toContain("card-page-framed");
+  });
+});

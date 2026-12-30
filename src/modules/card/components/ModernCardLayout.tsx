@@ -230,7 +230,7 @@ export default function ModernCardLayout({
     <div
       data-card-page
       data-frame-mode={pageLook.frame}
-      className={`relative min-h-screen card-modern card-inks ${framed ? "bg-muted px-4 pt-8 pb-20" : "bg-background card-page-full"}`}
+      className={`relative min-h-screen card-modern card-inks ${framed ? "bg-muted px-4 pt-8 pb-28 md:pb-20" : "bg-background card-page-full"}`}
       style={{ ...(inkVars(ink) as React.CSSProperties), ...(pageLook.cover ? { background: "#0B1220" } : {}) }}
     >
       {pageLook.cover && (
@@ -610,7 +610,7 @@ export default function ModernCardLayout({
 
         {/* Contact / Lead Capture */}
         {enabledSections.has("contact") && (
-          <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={fade} className="mx-4 mt-6">
+          <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={fade} className="mx-4 mt-6" id="contact-form-section">
             <h2 className="text-lg font-bold text-foreground mb-3">{sectionContent("contact")?.heading || "Get in Touch"}</h2>
             {formSent ? (
               <div className="rounded-xl border border-border bg-card p-6 text-center">

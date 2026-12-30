@@ -4,7 +4,7 @@ import { activeStylePresetId, paletteFields, pickPresetFields, stylePresetFields
 import {
   Palette, Pencil, Camera, Globe, Layers, Sliders, LayoutTemplate,
   Sparkles, Loader2, MousePointerClick, Crown, Plus, Eye, Smartphone,
-  Type, ChevronDown, ChevronRight, ChevronLeft, Settings2, Download, Share2, Move, Tablet, X, RotateCcw,
+  Trash2, Type, ChevronDown, ChevronRight, ChevronLeft, Settings2, Download, Share2, Move, Tablet, X, RotateCcw,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { shouldOfferCardScan } from "@/lib/cardScanOffer";
@@ -39,7 +39,7 @@ import CardBuilderIdentity from "@/modules/card/components/CardBuilderIdentity";
 import CardBuilderPreview from "@/modules/card/components/CardBuilderPreview";
 import EditorBottomSheet from "@/modules/card/components/EditorBottomSheet";
 import MobileSectionsList from "@/modules/card/components/MobileSectionsList";
-import BuilderAISuggestions from "@/modules/card/components/BuilderAISuggestions";
+import BuilderAISuggestions, { type SuggestionAction } from "@/modules/card/components/BuilderAISuggestions";
 import BuilderSectionLibrary from "@/modules/card/components/BuilderSectionLibrary";
 import { TemplateCarousel, UpgradeTemplateSheet, TemplateTextFields, TemplateCoach, coachSeen, type TemplateCardData } from "@/modules/card/components/TemplatePicker";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
@@ -807,6 +807,39 @@ export default function CardBuilder() {
     s.setEditingSection(id);
     if (id) setRightTab("content");
   };
+  /** A tip's button: switches the section on if it is off and opens its settings, or opens the colours. */
+  const actOnSuggestion = (action: SuggestionAction) => {
+    if ("colours" in action) {
+      s.setEditingSection(null);
+      if (isCompact) setPanel("style"); else setRightTab("style");
+      return;
+    }
+    const sec = s.sections.find((x) => x.id === action.section);
+    if (sec && !sec.enabled) s.toggleSection(action.section);
+    if (isCompact) s.setEditingSection(action.section); else selectSection(action.section);
+  };
+  // "AI Write Copy" only drafts: nothing reaches the card until the pro taps Use.
+  const putAiDraft = (sectionId: "hero" | "about", key: "tagline" | "text", value: string) => {
+    const sec = s.sections.find((x) => x.id === sectionId);
+    s.handleSectionContentSave(sectionId, { ...((sec?.content ?? {}) as Record<string, any>), [key]: value });
+    toast.success(sectionId === "hero" ? "Tagline added to your card." : "About text added to your card.");
+  };
+  const aiDraftEl = s.aiContent ? (
+    <div data-ai-draft className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-3">
+      <p className="text-xs leading-snug text-muted-foreground">A draft, written from your trade and name. Check it reads true before you use it.</p>
+      {([
+        ["Tagline", s.aiContent.tagline, "hero", "tagline", "Use as tagline"],
+        ["About", s.aiContent.bio, "about", "text", "Use as About"],
+      ] as const).filter(([, text]) => !!text).map(([label, text, sectionId, key, action]) => (
+        <div key={label}>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-primary">{label}</p>
+          <p className="text-xs [[data-editor-sheet]_&]:text-sm">{text}</p>
+          <Button variant="outline" size="sm" className="mt-1.5 h-8 text-xs [[data-editor-sheet]_&]:h-11 [[data-editor-sheet]_&]:text-sm" onClick={() => putAiDraft(sectionId, key, text)}>{action}</Button>
+        </div>
+      ))}
+    </div>
+  ) : null;
+  const suggestionProps = { sections: s.sections, cardStatus: s.published ? "published" : "draft", hasOwnColours: hasCustomColours(s.themeJson), onAct: actOnSuggestion };
 
   const templatesPanel = (
     <div className="space-y-2">
@@ -878,16 +911,9 @@ export default function CardBuilder() {
         onScrollToSection={(id) => selectSection(id)}
       />
 
-      <BuilderAISuggestions sections={s.sections} />
+      <BuilderAISuggestions {...suggestionProps} />
 
-      {s.aiContent && (
-        <div className="rounded-lg bg-primary/5 border border-primary/20 p-2.5">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary mb-1">AI Tagline</p>
-          <p className="text-xs">{s.aiContent.tagline}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-primary mt-2 mb-1">AI Bio</p>
-          <p className="text-xs">{s.aiContent.bio}</p>
-        </div>
-      )}
+      {aiDraftEl}
 
       {!isPro && (
         <div className="rounded-xl border border-primary/10 bg-gradient-to-b from-primary/[0.04] to-transparent p-3.5 space-y-2.5 mt-3">
@@ -1643,7 +1669,7 @@ export default function CardBuilder() {
                   onSectionContentSave={s.handleSectionContentSave}
                   onScrollToSection={(id) => s.setEditingSection(id)}
                 />
-                <BuilderAISuggestions sections={s.sections} />
+                <BuilderAISuggestions {...suggestionProps} />
                 <Button className="h-12 w-full gap-2" onClick={() => setAiAssistantOpen(true)}>
                   <Sparkles className="h-4 w-4" /> AI Design Assistant
                 </Button>
@@ -1651,14 +1677,7 @@ export default function CardBuilder() {
                   {s.isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   {s.isGenerating ? "Writing…" : "AI Write Copy"}
                 </Button>
-                {s.aiContent && (
-                  <div className="rounded-lg bg-primary/5 border border-primary/20 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-primary mb-1">AI Tagline</p>
-                    <p className="text-sm">{s.aiContent.tagline}</p>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-primary mt-2 mb-1">AI Bio</p>
-                    <p className="text-sm">{s.aiContent.bio}</p>
-                  </div>
-                )}
+                {aiDraftEl}
                 <Button variant="outline" className="h-12 w-full gap-2" onClick={() => { closeSheet(); setAssistantOpen(true); }}>
                   <Sparkles className="h-4 w-4" /> Ask the card assistant
                 </Button>
@@ -1705,6 +1724,16 @@ export default function CardBuilder() {
             )}
 
             {sheetView === "section" && s.editingSection !== "hero" && sectionFields}
+            {/* The desktop list removes a section from its "..." menu; on the phone it is here. */}
+            {sheetView === "section" && editingSec && !["hero", "contact", "social"].includes(editingSec.id) && (
+              <Button
+                variant="ghost"
+                className="mt-4 h-12 w-full gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => { const id = editingSec.id; closeSheet(); handleDeleteSection(id); }}
+              >
+                <Trash2 className="h-4 w-4" /> Remove this section
+              </Button>
+            )}
           </EditorBottomSheet>
         </div>
       )}

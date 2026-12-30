@@ -1322,6 +1322,9 @@ export function storySlidesOf(settings: Record<string, any> | null | undefined):
  */
 export const WALLET_PASS_SUPPORT = { apple: false, google: false };
 
+/** True once at least one wallet's passes really download. Until then no wallet button shows anywhere. */
+export const walletPassesReady = (support: { apple: boolean; google: boolean } = WALLET_PASS_SUPPORT): boolean => support.apple || support.google;
+
 /** The wallet buttons to show on this device: none for a wallet that is not switched on, and never the other phone's wallet. */
 export function walletButtonsFor(userAgent: string, support: { apple: boolean; google: boolean } = WALLET_PASS_SUPPORT): { apple: boolean; google: boolean } {
   const android = /android/i.test(userAgent);

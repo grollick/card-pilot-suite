@@ -727,11 +727,18 @@ export default function CardThemeEditor({
                             </div>
                             <span className="text-[9px] font-medium text-muted-foreground truncate w-full text-center">{cp.name}</span>
                           </button>
+                          {/* Always visible: a phone has no hover. The tap area is larger than the dot. */}
                           <button
+                            type="button"
+                            data-palette-delete
+                            aria-label={`Delete saved colours: ${cp.name}`}
+                            title="Delete"
                             onClick={(e) => { e.stopPropagation(); handleDeletePalette(cp.id); }}
-                            className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute -top-2.5 -right-2.5 flex h-8 w-8 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            <Trash2 className="h-2 w-2" />
+                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground">
+                              <Trash2 className="h-2.5 w-2.5" aria-hidden />
+                            </span>
                           </button>
                         </div>
                       );

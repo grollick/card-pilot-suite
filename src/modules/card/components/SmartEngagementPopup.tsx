@@ -73,6 +73,10 @@ export default function SmartEngagementPopup({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
+          className="card-engagement-popup"
+          data-engagement-popup
+          role="dialog"
+          aria-label="Need help with something?"
           style={{
             position: "fixed",
             bottom: 20,
@@ -90,7 +94,9 @@ export default function SmartEngagementPopup({
           }}
         >
           <button
+            type="button"
             onClick={dismiss}
+            aria-label="Close"
             style={{
               position: "absolute",
               top: 10,

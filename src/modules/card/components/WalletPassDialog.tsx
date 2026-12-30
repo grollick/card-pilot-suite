@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { toast } from "sonner";
+import { walletPassesReady } from "@/lib/cardTemplates";
 
 interface WalletPassDialogProps {
   handle: string;
@@ -17,6 +18,8 @@ interface WalletPassDialogProps {
 
 export default function WalletPassDialog({ handle, name = "Card", open, onOpenChange, hideTrigger }: WalletPassDialogProps) {
   const [loading, setLoading] = useState(false);
+  // Its own button (public card, full-width layout) never shows before passes work. The Share menu decides for itself.
+  const hidden = !hideTrigger && !walletPassesReady();
 
   const handleGeneratePass = async (platform: "apple" | "google") => {
     setLoading(true);
@@ -37,6 +40,8 @@ export default function WalletPassDialog({ handle, name = "Card", open, onOpenCh
       setLoading(false);
     }
   };
+
+  if (hidden) return null;
 
   return (
     <Dialog modal={false} open={open} onOpenChange={onOpenChange}>

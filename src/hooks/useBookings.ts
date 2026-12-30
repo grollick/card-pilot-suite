@@ -164,12 +164,11 @@ export function usePublicBookingData(handle: string | undefined) {
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
     queryFn: async () => {
-      const { data: profile, error: pErr } = await supabase
-        .from("public_profiles" as any)
-        .select("id, name, company, handle, avatar_url")
-        .eq("handle", handle!)
-        .maybeSingle() as { data: any; error: any };
+      // By handle, the same way the card itself is found: a pro with a live card who is not listed
+      // in the marketplace still has a booking page behind their card's Book button.
+      const { data: found, error: pErr } = await supabase.rpc("get_public_profiles", { p_handle: handle! });
       if (pErr) throw pErr;
+      const profile = (Array.isArray(found) ? found[0] : found) as any;
       if (!profile) {
         // Demo accounts are left out of public lists; say so instead of "not found".
         const { data: demo } = await supabase.rpc("is_demo_handle", { p_handle: handle! });

@@ -450,7 +450,8 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
       name: profile.name || "",
       company: profile.company || undefined,
     });
-    if (result) toast.success("AI content generated! It will appear on your published card.");
+    // A draft only: the editor shows it with Use buttons, and nothing is on the card until one is tapped.
+    if (result) toast.success("Draft ready. Check it, then tap Use to put it on your card.");
   }, [profile, professionName, generate]);
 
   // ── Theme resolution ──

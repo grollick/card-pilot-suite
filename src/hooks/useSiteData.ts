@@ -29,12 +29,11 @@ export function useSiteData(handle: string | undefined) {
     enabled: !!handle,
     staleTime: 10 * 60 * 1000,
     queryFn: async (): Promise<SiteData> => {
-      const { data: profile, error: pErr } = await supabase
-        .from("public_profiles" as any)
-        .select("id, name, handle, company, avatar_url, bio, city, profession_id")
-        .eq("handle", handle!)
-        .single() as { data: any; error: any };
+      // By handle, the same way the card itself is found, so a link-only pro's site opens too.
+      const { data: found, error: pErr } = await supabase.rpc("get_public_profiles", { p_handle: handle! });
       if (pErr) throw pErr;
+      const profile = (Array.isArray(found) ? found[0] : found) as any;
+      if (!profile) throw new Error("Site not found");
 
       const [cardResult, servicesResult] = await Promise.all([
         supabase
