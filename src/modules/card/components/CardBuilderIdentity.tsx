@@ -59,6 +59,8 @@ interface Props {
   hideWrapper?: boolean;
   /** Offer "Scan your card". Only for a card with no name or contact details yet. */
   showScanner?: boolean;
+  /** The company logo settings, shown under Company. */
+  logoSlot?: React.ReactNode;
 }
 
 function SaveIndicator({ state }: { state: "saving" | "saved" | null }) {
@@ -85,7 +87,7 @@ export default function CardBuilderIdentity({
   nameTextStroke, setNameTextStroke,
   nameTextStrokeWidth, setNameTextStrokeWidth,
   professionName, identitySaveTimers, identitySaveState, setIdentitySaveState,
-  saveThemeField, qc, hideWrapper, showScanner = false,
+  saveThemeField, qc, hideWrapper, showScanner = false, logoSlot,
 }: Props) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
@@ -375,6 +377,9 @@ export default function CardBuilderIdentity({
           <Input value={editCompany ?? profile?.company ?? ""} onChange={makeHandler("company", "company", setEditCompany)} placeholder="Your Company" className="text-sm" />
         )}
       </div>
+
+      {/* Company logo: the same settings as Style > Photos */}
+      {logoSlot}
 
       {/* ── Advanced Typography ── */}
       <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>

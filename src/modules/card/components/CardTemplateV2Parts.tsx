@@ -239,7 +239,9 @@ export interface StorySlide {
 }
 
 /** Story: full-height slides with progress bars. Tap right or left, or use the arrow keys; hold to pause. */
-function StoryDeckRaw({ slides, avatar, label, bar, auto, headingFont, fallbackBg, titleStyle }: {
+function StoryDeckRaw({ slides, avatar, logo, label, bar, auto, headingFont, fallbackBg, titleStyle }: {
+  /** The company logo, at the end of the top row. */
+  logo?: React.ReactNode;
   /** The pro's own name style (weight, case, italic, spacing). */
   titleStyle?: React.CSSProperties;
   slides: StorySlide[]; avatar: React.ReactNode; label: string; bar: React.ReactNode;
@@ -293,6 +295,7 @@ function StoryDeckRaw({ slides, avatar, label, bar, auto, headingFont, fallbackB
         <h1 style={{ ...reset, flex: 1, minWidth: 0, fontFamily: "inherit", fontSize: 14, lineHeight: 1.3, fontWeight: 700, color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {label} <span style={{ fontWeight: 500, color: "#E2E8F0" }}>· {i + 1} of {n}</span>
         </h1>
+      {logo}
       </div>
       <button type="button" data-v2-story-prev aria-label="Previous slide" className="v2-story-tap" style={{ ...zone, left: 0 }} onClick={tap(-1)} {...hold} />
       <button type="button" data-v2-story-next aria-label="Next slide" className="v2-story-tap" style={{ ...zone, right: 0 }} onClick={tap(1)} {...hold} />

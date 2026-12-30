@@ -7,6 +7,7 @@ import { type ResolvedCardTheme, contrastRatio, isDarkHex, legibleOn, mixHex, re
 import { QRCodeSVG } from "qrcode.react";
 import { CardTextProvider, cardTextOf, nameStyleOf, scaleSize, scaleTextTree } from "@/lib/cardText";
 import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, type BrandShapeId } from "@/lib/cardTemplates";
+import { DEFAULT_LOGO, LOGO_SCALE, TEMPLATE_LOGO, logoSpotFor, type CardLogoSettings } from "@/lib/cardLogo";
 import GalleryLightbox from "./GalleryLightbox";
 import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
@@ -52,6 +53,10 @@ export interface CardTemplateV2Props {
   /** The template's own settings (theme_json.template_settings[id]): Cinematic's video, Brand Studio's shape, Story's slides. */
   settings?: Record<string, any>;
   logoUrl?: string | null;
+  /** The saved logo settings (size, corner, opacity, white backing, glow). */
+  logo?: Partial<CardLogoSettings>;
+  /** Editor only: opens the logo settings from the logo, or from "Add your logo". */
+  onEditLogo?: () => void;
   /** The card's public link, for the Wallet Pass QR code. */
   cardUrl?: string | null;
   /** Live: "Am I covered?" hands the visitor's postal code or ZIP to the quote request. Absent when the card has no quote request. */
@@ -217,6 +222,44 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       ? <img data-card-avatar src={p.avatarUrl} alt={name} loading="lazy" style={{ objectFit: "cover", display: "block", ...box }} />
       : <div data-card-avatar aria-hidden style={{ display: "flex", alignItems: "center", justifyContent: "center", background: dark ? mixHex(bg, "#FFFFFF", 0.14) : tint, color: dark ? "#FFFFFF" : tintInk, fontFamily: F1, fontWeight: 700, fontSize: typeof size === "number" ? Math.round(size * 0.4) : 32, ...box }}>{name.charAt(0).toUpperCase() || "?"}</div>;
   };
+  // ── The company logo ──
+  // Where it goes is the template's call (cardLogo.ts); its size, corner, opacity and white backing are the pro's.
+  const logoCfg = { ...DEFAULT_LOGO, ...(p.logo ?? {}) };
+  const logoSpot = logoSpotFor(id, logoCfg.position);
+  const logoEdit = p.editor && p.onEditLogo ? p.onEditLogo : null;
+  const logoOpen = logoEdit ? {
+    role: "button" as const, tabIndex: 0,
+    onClick: (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); logoEdit(); },
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); logoEdit(); } },
+  } : {};
+  /** The logo at this template's base size, scaled by the pro's S to XXL. A white plate keeps it readable on dark and busy templates. */
+  const logo = (base: number, o: { round?: boolean; plate?: boolean; /** Widest it may be, as a multiple of its height. */ wide?: number; style?: React.CSSProperties } = {}) => {
+    if (!p.logoUrl) return null;
+    const px = Math.round(base * (LOGO_SCALE[logoCfg.size] ?? 1));
+    const plate = o.plate ?? logoCfg.frosted;
+    const pad = plate ? Math.max(2, Math.round(px * (o.round ? 0.08 : 0.12))) : 0;
+    return (
+      <span data-card-logo data-logo-spot={logoSpot} {...logoOpen} {...(logoEdit ? { "aria-label": "Edit logo", className: "v2-part" } : {})}
+        style={{
+          display: "inline-flex", alignItems: "center", justifyContent: "center", flex: "none", boxSizing: "border-box", verticalAlign: "top",
+          height: px, minWidth: px, maxWidth: o.round ? px : `min(${Math.round(px * (o.wide ?? 2.4))}px, 46cqw)`, padding: pad, lineHeight: 0, overflow: "hidden",
+          borderRadius: o.round ? "50%" : Math.max(5, Math.round(px * 0.2)),
+          background: plate ? "rgba(255,255,255,0.94)" : "transparent",
+          boxShadow: [plate ? "0 2px 10px rgba(5,11,26,0.18)" : "", logoCfg.glow ? `0 0 0 2px ${rgba(brand, 0.45)}, 0 0 18px ${rgba(brand, 0.55)}` : ""].filter(Boolean).join(", ") || undefined,
+          opacity: logoCfg.opacity / 100, cursor: logoEdit ? "pointer" : undefined, ...o.style,
+        }}>
+        <img src={p.logoUrl} alt={company ? `${company} logo` : "Logo"} style={{ display: "block", height: "100%", width: "auto", maxWidth: "100%", objectFit: "contain" }} />
+      </span>
+    );
+  };
+  /** Editor only, when no logo is set: a small prompt where the logo would go. */
+  const logoHint = (ink: string = dark ? "#FFFFFF" : brandInk, style: React.CSSProperties = {}) => !p.logoUrl && logoEdit ? (
+    <span data-logo-hint {...logoOpen} style={{ display: "inline-flex", alignItems: "center", gap: 6, minHeight: 32, padding: "0 10px", boxSizing: "border-box", border: `1.5px dashed ${ink}`, borderRadius: 8, color: ink, fontFamily: F2, fontSize: 12, fontWeight: 600, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap", cursor: "pointer", ...style }}>
+      <ImagePlus size={14} aria-hidden style={{ flexShrink: 0 }} /> Add your logo
+    </span>
+  ) : null;
+  /** A logo or hint in a template's own spot. */
+  const logoOr = (base: number, o: Parameters<typeof logo>[1] = {}, ink?: string, hintStyle?: React.CSSProperties) => logo(base, o) ?? logoHint(ink, hintStyle);
   const hint = (label: string, ink: string = dark ? "#FFFFFF" : brandInk, style: React.CSSProperties = {}) => p.editor ? (
     <div data-editor-hint style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, border: `1.5px dashed ${ink}`, borderRadius: 10, color: ink, fontFamily: F2, fontSize: 13, fontWeight: 600, lineHeight: 1.3, padding: "8px 12px", textAlign: "center", textTransform: "none", letterSpacing: 0, ...style }}>
       <ImagePlus size={16} aria-hidden style={{ flexShrink: 0 }} /> {label}
@@ -261,15 +304,28 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const top = (style: React.CSSProperties, children: React.ReactNode) => (
     <div ref={motion ? gate : undefined} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
       <CardTextProvider value={cardText}>{scaleTextTree(children, cardText)}</CardTextProvider>
+      {(logoSpot === "left" || logoSpot === "right") && logo(40, { wide: 2, style: { position: "absolute", top: TEMPLATE_LOGO[id]?.top ?? 14, [logoSpot]: 14, zIndex: 6 } })}
     </div>
   );
   // The colour is always set here: the app's own heading colour must not leak onto a card.
   // A word of the name never breaks in the middle: the name shrinks until its longest word fits (FitName).
-  const h1 = (style: React.CSSProperties, children: React.ReactNode, label?: string) => (
-    <FitName label={label} watch={typeof children === "string" ? children : name} style={{ ...reset, fontFamily: F1, overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", color: dark ? "#FFFFFF" : strong, ...style, ...nameStyle, fontSize: scaleSize(style.fontSize as number | string | undefined, cardText.scales.name) }}>
-      {typeof children === "string" ? nameWords(children) : children}
-    </FitName>
-  );
+  const h1 = (style: React.CSSProperties, children: React.ReactNode, label?: string) => {
+    // The logo's fallback spot is its own line just above the name, so it can never sit on the name; the editor's "Add your logo" prompt goes there too.
+    const lead = logoSpot === "own" ? null : logoSpot === "name" ? logoOr(30, {}, style.color as string | undefined) : logoHint(style.color as string | undefined);
+    let own = style, row: React.CSSProperties | null = null;
+    if (lead) {
+      const m = typeof style.margin === "string" ? style.margin.trim().split(/\s+/) : null;
+      const side = m ? { marginRight: m[1] ?? m[0], marginLeft: m[3] ?? m[1] ?? m[0] } : { marginRight: style.marginRight, marginLeft: style.marginLeft };
+      row = { marginTop: m ? m[0] : style.marginTop, ...side, marginBottom: 12, lineHeight: 0 };
+      own = { ...style, margin: undefined, marginTop: 0, ...side, marginBottom: m ? m[2] ?? m[0] : style.marginBottom };
+    }
+    const el = (
+      <FitName label={label} watch={typeof children === "string" ? children : name} style={{ ...reset, fontFamily: F1, overflowWrap: "normal", wordBreak: "normal", hyphens: "manual", color: dark ? "#FFFFFF" : strong, ...own, ...nameStyle, fontSize: scaleSize(style.fontSize as number | string | undefined, cardText.scales.name) }}>
+        {typeof children === "string" ? nameWords(children) : children}
+      </FitName>
+    );
+    return row ? <><div data-logo-row style={row}>{lead}</div>{el}</> : el;
+  };
   const para = (style: React.CSSProperties, children: React.ReactNode) => <p style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
   const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => (cardText.headings!.add(label), para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label));
 
@@ -333,9 +389,14 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       const sky = mixHex(brand, "#FFFFFF", 0.6);
       return top({}, <>
         <div style={{ position: "relative", minHeight: 290, background: deep, clipPath: "polygon(0 0, 100% 0, 100% 78%, 0 100%)", padding: "22px 24px 84px", boxSizing: "border-box" }}>
-          {company && para({ fontSize: 13, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: sky }, company)}
+          {(company || logoOr(28, {}, sky)) && (
+            <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 17 }}>
+              {logoOr(28, {}, sky)}
+              {company && para({ minWidth: 0, fontSize: 13, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: sky }, company)}
+            </div>
+          )}
           <div style={{ width: "54%" }}>
-            {h1({ marginTop: company ? 44 : 62, fontSize: "clamp(26px, 8.7cqw, 34px)", lineHeight: 1.05, fontWeight: 800, color: "#FFFFFF", letterSpacing: "-0.02em" }, name)}
+            {h1({ marginTop: company || logoOr(28) ? 44 : 62, fontSize: "clamp(26px, 8.7cqw, 34px)", lineHeight: 1.05, fontWeight: 800, color: "#FFFFFF", letterSpacing: "-0.02em" }, name)}
             {profession && para({ marginTop: 10, fontSize: 15, color: mixHex(brand, "#FFFFFF", 0.78) }, profession)}
             {city && para({ marginTop: 4, fontSize: 13, color: mixHex(deep, "#FFFFFF", 0.62) }, city)}
           </div>
@@ -449,7 +510,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       return top({ padding: "28px 26px 0", color: strong }, <>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {avatar(48, { borderRadius: 10 })}
-          {company && <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: muted }}>{company}</span>}
+          {logoOr(32, {}, muted)}
+          {company && <span style={{ minWidth: 0, overflowWrap: "anywhere", fontSize: 12, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: muted }}>{company}</span>}
         </div>
         {h1({ marginTop: 34, fontSize: "clamp(40px, 14.4cqw, 56px)", lineHeight: 0.98, fontWeight: 600, letterSpacing: "-0.03em" }, nameWords(name, <span aria-hidden style={{ color: brandInk }}>.</span>))}
         {on("about") && (aboutText || p.editor) && part("about", aboutText
@@ -816,6 +878,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
           </div>
           <div style={{ gridRow: "span 3", borderRadius: 24, overflow: "hidden", position: "relative" }}>
             {cover({ width: "100%", height: "100%" }, p.avatarUrl)}
+            {/* The logo has the top of the photo tile to itself; the On duty label keeps the bottom. */}
+            <span style={{ position: "absolute", left: 10, top: 10, right: 10, lineHeight: 0 }}>{logoOr(30, { wide: 2 }, "#FFFFFF", { background: "rgba(5,11,26,0.55)" })}</span>
             <span style={{ position: "absolute", left: 10, bottom: 10 }}>{dutyPill("rgba(255,255,255,0.92)", "#0F1E3D", "#1D4ED8")}</span>
           </div>
           {callTile && btn(callTile, { gridRow: "span 2", borderRadius: 24, padding: 16, background: brand, color: readableOn(brand), flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left" }, <>
@@ -1019,7 +1083,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
         <div style={{ position: "relative", padding: "46px 24px 0" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {p.logoUrl
-              ? <img data-card-logo src={p.logoUrl} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "contain", background: "#FFFFFF", flex: "none" }} />
+              ? logo(46, { round: true, plate: true })
               : <span aria-hidden style={{ width: 46, height: 46, borderRadius: "50%", background: ink, flex: "none", backgroundImage: brandShapeImage(brandShapeOf(p.settings), brand), backgroundSize: "40px 40px", backgroundPosition: "center", backgroundRepeat: "no-repeat" }} />}
             {company && <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", overflowWrap: "anywhere" }}>{company}</span>}
           </div>
@@ -1178,7 +1242,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       return top({ color: "#FFFFFF" }, (
         <StoryDeck slides={slides} label={name} bar={bar} auto={!p.editor && !p.still} headingFont={F1} titleStyle={nameStyle}
           fallbackBg={`linear-gradient(160deg, ${mixHex(brand, "#05080F", 0.55)}, #05080F)`}
-          avatar={avatar(34, { border: "2px solid #FFFFFF" })} />
+          avatar={avatar(34, { border: "2px solid #FFFFFF" })} logo={logoOr(24, { wide: 2 }, "#FFFFFF")} />
       ));
     }
 
@@ -1197,7 +1261,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
         <div data-v2-pass style={{ marginTop: 14, background: deep, color: onPass, borderRadius: 22, boxShadow: "0 24px 40px rgba(15,30,61,0.28)", overflow: "hidden", position: "relative" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "16px 18px" }}>
             <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: 14, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", overflowWrap: "anywhere" }}>
-              {p.logoUrl && <img data-card-logo src={p.logoUrl} alt="" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "contain", background: "#FFFFFF", flex: "none" }} />}
+              {logoOr(22, { round: true, plate: true }, sky, { textTransform: "none" })}
               {company || name}
             </span>
             {txt("passLabel") && <span style={{ flex: "none", fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: sky }}>{txt("passLabel")}</span>}

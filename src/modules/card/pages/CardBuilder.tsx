@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import PhotoImportDialog, { type ImportedProject } from "@/modules/card/components/PhotoImportDialog";
 import ContentImportDialog, { type ImportResult } from "@/modules/card/components/ContentImportDialog";
 import CardPhotoTools from "@/modules/card/components/CardPhotoTools";
+import LogoUploader from "@/modules/card/components/LogoUploader";
 import SectionEditor, { type SectionContent } from "@/modules/card/components/SectionEditor";
 import CardAssistant from "@/modules/card/components/CardAssistant";
 import CardThemeEditor from "@/modules/card/components/CardThemeEditor";
@@ -117,6 +118,7 @@ export default function CardBuilder() {
   const [rightTab, setRightTab] = useState<"content" | "style">("content");
   // The Text panel part a tap on the card asked for (the name, or a heading).
   const [textFocus, setTextFocus] = useState<{ part: TextPart; n: number } | null>(null);
+  const [logoFocus, setLogoFocus] = useState(0);
   // Text settings as they were before each change, for the panel's Undo.
   const textUndo = useRef<Array<{ at: number; what: string; fields: Record<string, any> }>>([]);
   const [textUndoCount, setTextUndoCount] = useState(0);
@@ -750,7 +752,7 @@ export default function CardBuilder() {
     avatarUrl: s.avatarUrl, avatarBgColor: s.avatarBgColor, avatarRotation: s.avatarRotation,
     logoUrl: s.logoUrl, logoFrostedBg: s.logoFrostedBg, logoPosition: s.logoPosition,
     logoSize: s.logoSize, logoOpacity: s.logoOpacity, logoPadding: s.logoPadding,
-    logoNameGap: s.logoNameGap, logoVerticalAlign: s.logoVerticalAlign,
+    logoNameGap: s.logoNameGap, logoVerticalAlign: s.logoVerticalAlign, logoGlow: s.logoGlow,
     ctaConfig: s.ctaConfig, ctaIconsOnly: s.ctaIconsOnly,
     socialIconsOnly: s.socialIconsOnly, socialBtnColor: s.socialBtnColor, socialBtnStyle: s.socialBtnStyle,
     editName: s.editName, editCompany: s.editCompany, displayJobTitle: s.displayJobTitle,
@@ -770,12 +772,18 @@ export default function CardBuilder() {
     templateText,
     templateSettings,
     onEditText: (part: "name" | "heading") => openText(part === "name" ? "name" : "fonts"),
+    onEditLogo: () => openLogo(),
   };
 
   // ════════════════════════════════════════════════
   //  LEFT PANEL — Section Library (minimal)
   // ════════════════════════════════════════════════
   /** Desktop: open a section's settings in the right panel. */
+  /** Opens the logo settings (under Company in the hero settings): from a tap on the logo, or on "Add your logo", on the card. */
+  const openLogo = () => {
+    if (isCompact) s.setEditingSection("hero"); else selectSection("hero");
+    setLogoFocus(Date.now());
+  };
   const selectSection = (id: string | null) => {
     s.setEditingSection(id);
     if (id) setRightTab("content");
@@ -879,6 +887,22 @@ export default function CardBuilder() {
   );
 
   // ── Settings blocks shared by the desktop panel and the phone sheets ──
+  // The logo settings: under Company in "Your Details" (also the hero settings) and in Style > Photos, same values.
+  const logoTemplateId = templateForLayout(s.previewTheme.header.layout)?.id ?? null;
+  const logoEl = (
+    <LogoUploader
+      bare focusKey={logoFocus} templateId={logoTemplateId}
+      logoUrl={s.logoUrl} onLogoChange={s.handleLogoChange}
+      logoFrostedBg={s.logoFrostedBg} onLogoFrostedBgChange={s.handleLogoFrostedBgChange}
+      logoGlow={s.logoGlow} onLogoGlowChange={s.handleLogoGlowChange}
+      logoPosition={s.logoPosition} onLogoPositionChange={s.handleLogoPositionChange}
+      logoSize={s.logoSize} onLogoSizeChange={s.handleLogoSizeChange}
+      logoOpacity={s.logoOpacity} onLogoOpacityChange={s.handleLogoOpacityChange}
+      logoPadding={s.logoPadding} onLogoPaddingChange={s.handleLogoPaddingChange}
+      logoNameGap={s.logoNameGap} onLogoNameGapChange={s.handleLogoNameGapChange}
+      logoVerticalAlign={s.logoVerticalAlign} onLogoVerticalAlignChange={s.handleLogoVerticalAlignChange}
+    />
+  );
   const identityEl = (
           <CardBuilderIdentity
             profile={s.profile} editName={s.editName} setEditName={s.setEditName}
@@ -905,6 +929,7 @@ export default function CardBuilder() {
             nameTextStroke={s.nameTextStroke} setNameTextStroke={s.setNameTextStroke}
             nameTextStrokeWidth={s.nameTextStrokeWidth} setNameTextStrokeWidth={s.setNameTextStrokeWidth}
             saveThemeField={s.saveThemeField} qc={s.qc} hideWrapper
+            logoSlot={logoEl}
             showScanner={shouldOfferCardScan(s.profile as any)}
           />
   );
@@ -938,6 +963,7 @@ export default function CardBuilder() {
           logoPadding={s.logoPadding} onLogoPaddingChange={s.handleLogoPaddingChange}
           logoNameGap={s.logoNameGap} onLogoNameGapChange={s.handleLogoNameGapChange}
           logoVerticalAlign={s.logoVerticalAlign} onLogoVerticalAlignChange={s.handleLogoVerticalAlignChange}
+          logoTemplateId={logoTemplateId}
           {...avatarThemeProps}
         />
   );

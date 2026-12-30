@@ -40,6 +40,9 @@ interface Props {
   logoPadding: number;
   logoNameGap?: number;
   logoVerticalAlign?: "top" | "center" | "bottom";
+  logoGlow?: boolean;
+  /** Opens the logo settings: a tap on the logo, or on "Add your logo", on a new template. */
+  onEditLogo?: () => void;
   ctaConfig: CtaItem[];
   ctaIconsOnly: boolean;
   editName: string | null;
@@ -330,7 +333,7 @@ export const isVerifiedLevel = (level: unknown): boolean => level === "verified"
 export default function CardBuilderPreview({
   profile, previewTheme, currentThemeOverrides, sections,
   coverUrl, coverOffsetY, coverFlipX, coverHeight, avatarUrl, avatarBgColor, avatarRotation,
-  logoUrl, logoFrostedBg, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap = 8, logoVerticalAlign = "center",
+  logoUrl, logoFrostedBg, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap = 8, logoVerticalAlign = "center", logoGlow = false, onEditLogo,
   ctaConfig, ctaIconsOnly, editName, editCompany, displayJobTitle,
   boldLastName, uppercaseName, nameLetterSpacing, nameFontWeight, firstNameFontWeight, nameItalic, nameFontSize, subtitleFontSize, subtitleItalic, subtitleSpacing, showCompany = true, companyColor, nameLineHeight, nameTextStroke, nameTextStrokeWidth, onAvatarChange, setEditingSection,
   identityPosition, onIdentityPositionChange,
@@ -606,6 +609,8 @@ export default function CardBuilderPreview({
                       text={templateText}
                       settings={templateSettings}
                       logoUrl={logoUrl}
+                      logo={{ position: logoPosition as any, size: logoSize as any, opacity: logoOpacity, frosted: logoFrostedBg, glow: logoGlow }}
+                      onEditLogo={onEditLogo}
                       cardUrl={profile?.handle ? `${window.location.origin}/${profile.handle}` : null}
                       wallet={walletButtonsFor(navigator.userAgent)}
                       editor

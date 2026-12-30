@@ -56,6 +56,8 @@ interface CardPhotoToolsProps {
   onLogoNameGapChange?: (val: number) => void;
   logoVerticalAlign?: "top" | "center" | "bottom";
   onLogoVerticalAlignChange?: (val: "top" | "center" | "bottom") => void;
+  /** The new template the card wears, if any (the logo settings follow it). */
+  logoTemplateId?: string | null;
   avatarShape?: "circle" | "rounded" | "square";
   onAvatarShapeChange?: (shape: "circle" | "rounded" | "square") => void;
   avatarBorderWidth?: number;
@@ -106,6 +108,7 @@ export default function CardPhotoTools({
   onLogoNameGapChange,
   logoVerticalAlign = "center",
   onLogoVerticalAlignChange,
+  logoTemplateId = null,
   avatarShape = "circle",
   onAvatarShapeChange,
   avatarBorderWidth = 3,
@@ -650,7 +653,7 @@ export default function CardPhotoTools({
 
       {/* Logo Upload */}
       {onLogoChange && (
-        <LogoUploader logoUrl={logoUrl} onLogoChange={onLogoChange} logoFrostedBg={logoFrostedBg} onLogoFrostedBgChange={onLogoFrostedBgChange} logoGlow={logoGlow} onLogoGlowChange={onLogoGlowChange} logoPosition={logoPosition} onLogoPositionChange={onLogoPositionChange} logoSize={logoSize} onLogoSizeChange={onLogoSizeChange} logoOpacity={logoOpacity} onLogoOpacityChange={onLogoOpacityChange} logoPadding={logoPadding} onLogoPaddingChange={onLogoPaddingChange} logoNameGap={logoNameGap} onLogoNameGapChange={onLogoNameGapChange} logoVerticalAlign={logoVerticalAlign} onLogoVerticalAlignChange={onLogoVerticalAlignChange} />
+        <LogoUploader logoUrl={logoUrl} onLogoChange={onLogoChange} logoFrostedBg={logoFrostedBg} onLogoFrostedBgChange={onLogoFrostedBgChange} logoGlow={logoGlow} onLogoGlowChange={onLogoGlowChange} logoPosition={logoPosition} onLogoPositionChange={onLogoPositionChange} logoSize={logoSize} onLogoSizeChange={onLogoSizeChange} logoOpacity={logoOpacity} onLogoOpacityChange={onLogoOpacityChange} logoPadding={logoPadding} onLogoPaddingChange={onLogoPaddingChange} logoNameGap={logoNameGap} onLogoNameGapChange={onLogoNameGapChange} logoVerticalAlign={logoVerticalAlign} onLogoVerticalAlignChange={onLogoVerticalAlignChange} templateId={logoTemplateId} />
       )}
 
       {/* Profile Photo Crop Dialog */}

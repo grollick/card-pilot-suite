@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { supabase } from "@/integrations/supabase/client";
+import { LOGO_ACCEPT, LOGO_TYPES_TEXT, uploadCardLogo } from "@/lib/logoUpload";
+import { logoPositionsFor } from "@/lib/cardLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -31,7 +32,15 @@ interface LogoUploaderProps {
   onLogoNameGapChange?: (val: number) => void;
   logoVerticalAlign?: LogoVerticalAlign;
   onLogoVerticalAlignChange?: (val: LogoVerticalAlign) => void;
+  /** The new template the card wears, if any: only the settings that template uses are offered. */
+  templateId?: string | null;
+  /** Changes when the pro asked for the logo settings (a tap on the logo on the card): scrolls here. */
+  focusKey?: number;
+  /** Inside "Your Details": no divider line above. */
+  bare?: boolean;
 }
+
+const TEMPLATE_POSITION_LABEL: Partial<Record<LogoPosition, string>> = { "top-left": "Top left", "top-right": "Top right", "beside-name": "By the name" };
 
 const POSITIONS: { value: LogoPosition; label: string }[] = [
   { value: "top-left", label: "↖" },
@@ -69,7 +78,22 @@ export default function LogoUploader({
   onLogoNameGapChange,
   logoVerticalAlign = "center",
   onLogoVerticalAlignChange,
+  templateId = null,
+  focusKey,
+  bare = false,
 }: LogoUploaderProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!focusKey) return;
+    const el = rootRef.current;
+    el?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+    el?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+  }, [focusKey]);
+  // On a new template the template decides where a logo can go.
+  const templatePositions = templateId ? logoPositionsFor(templateId) : null;
+  const shownPosition: LogoPosition = templatePositions && !templatePositions.includes(logoPosition)
+    ? (logoPosition === "beside-name-right" ? "beside-name" : logoPosition === "top-left" || logoPosition === "bottom-left" ? templatePositions[0] : templatePositions.includes("top-right") ? "top-right" : templatePositions[0])
+    : logoPosition;
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -79,18 +103,11 @@ export default function LogoUploader({
     if (!file || !user) return;
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop() || "png";
-      const path = `${user.id}/logo.${ext}`;
-      const { error } = await supabase.storage
-        .from("card-assets")
-        .upload(path, file, { upsert: true });
-      if (error) throw error;
-      const { data } = supabase.storage.from("card-assets").getPublicUrl(path);
-      const url = `${data.publicUrl}?t=${Date.now()}`;
-      onLogoChange(url);
-      toast.success("Logo uploaded!");
+      // Checks the type and size, and turns phone formats (HEIC, AVIF) into one every browser shows.
+      onLogoChange(await uploadCardLogo(file, user.id));
+      toast.success("Logo added to your card");
     } catch (err: any) {
-      toast.error(err.message || "Failed to upload logo");
+      toast.error(err?.message || "The logo didn't upload. Try again.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -98,9 +115,9 @@ export default function LogoUploader({
   };
 
   return (
-    <div className="space-y-2 pt-2 border-t border-border/50">
+    <div ref={rootRef} data-logo-settings className={bare ? "space-y-2" : "space-y-2 pt-2 border-t border-border/50"}>
       <Label className="text-xs text-muted-foreground">Logo</Label>
-      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
+      <input ref={fileInputRef} type="file" accept={LOGO_ACCEPT} aria-label="Logo file" className="hidden" onChange={handleUpload} />
 
       {logoUrl ? (
         <div className="space-y-3">
@@ -109,17 +126,40 @@ export default function LogoUploader({
               <img src={logoUrl} alt="Logo" className="max-h-full max-w-full object-contain" />
             </div>
             <div className="flex gap-1.5">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+              <Button variant="outline" size="sm" className="min-h-[44px]" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
                 {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Change"}
               </Button>
-              <Button variant="ghost" size="sm" aria-label="Remove logo" title="Remove logo" onClick={() => onLogoChange(null)}>
-                <X className="h-3.5 w-3.5" />
+              <Button variant="ghost" size="sm" className="min-h-[44px]" aria-label="Remove logo" title="Remove logo" onClick={() => onLogoChange(null)}>
+                <X className="h-3.5 w-3.5 mr-1" /> Remove
               </Button>
             </div>
           </div>
 
           {/* Position selector */}
-          {onLogoPositionChange && (
+          {templatePositions && templatePositions.length === 0 && (
+            <p className="text-[11px] leading-snug text-muted-foreground">This template has its own spot for your logo.</p>
+          )}
+          {onLogoPositionChange && templatePositions && templatePositions.length > 0 && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">Position</span>
+              <div className="flex gap-0.5 rounded-md border border-border bg-muted/50 p-0.5">
+                {templatePositions.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={shownPosition === value}
+                    onClick={() => onLogoPositionChange(value)}
+                    className={`h-9 rounded px-2 text-[11px] font-medium transition-colors ${
+                      shownPosition === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {TEMPLATE_POSITION_LABEL[value]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {onLogoPositionChange && !templatePositions && (
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Position</span>
               <div className="flex gap-0.5 rounded-md border border-border bg-muted/50 p-0.5">
@@ -181,7 +221,7 @@ export default function LogoUploader({
             </div>
           )}
           {/* Name gap slider — only for beside-name positions */}
-          {onLogoNameGapChange && (logoPosition === "beside-name" || logoPosition === "beside-name-right") && (
+          {onLogoNameGapChange && !templateId && (logoPosition === "beside-name" || logoPosition === "beside-name-right") && (
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Name spacing</span>
@@ -197,7 +237,7 @@ export default function LogoUploader({
             </div>
           )}
           {/* Vertical alignment — only for beside-name positions */}
-          {onLogoVerticalAlignChange && (logoPosition === "beside-name" || logoPosition === "beside-name-right") && (
+          {onLogoVerticalAlignChange && !templateId && (logoPosition === "beside-name" || logoPosition === "beside-name-right") && (
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Vertical align</span>
               <div className="flex gap-0.5 rounded-md border border-border bg-muted/50 p-0.5">
@@ -224,11 +264,11 @@ export default function LogoUploader({
           )}
           {onLogoFrostedBgChange && (
             <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Frosted background</span>
+              <span className="text-xs text-muted-foreground">{templateId ? "White backing" : "Frosted background"}</span>
               <Switch aria-label="Frosted background" checked={logoFrostedBg} onCheckedChange={onLogoFrostedBgChange} />
             </div>
           )}
-          {logoFrostedBg && onLogoPaddingChange && (
+          {logoFrostedBg && onLogoPaddingChange && !templateId && (
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">Background size</span>
@@ -251,10 +291,13 @@ export default function LogoUploader({
           )}
         </div>
       ) : (
-        <Button variant="outline" size="sm" className="w-full" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-          {uploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ImagePlus className="h-4 w-4 mr-2" />}
-          Upload Logo
-        </Button>
+        <>
+          <Button variant="outline" size="sm" className="w-full min-h-[44px]" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+            {uploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ImagePlus className="h-4 w-4 mr-2" />}
+            {uploading ? "Uploading…" : "Upload logo"}
+          </Button>
+          <p className="text-[10px] leading-snug text-muted-foreground">{LOGO_TYPES_TEXT}, up to 25 MB.</p>
+        </>
       )}
     </div>
   );

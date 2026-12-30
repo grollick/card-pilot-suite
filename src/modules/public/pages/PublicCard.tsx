@@ -64,6 +64,7 @@ import ModernCardLayout from "@/modules/card/components/ModernCardLayout";
 import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
 import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
+import { logoSettingsOf } from "@/lib/cardLogo";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import { cardFontsOf } from "@/lib/cardText";
@@ -643,6 +644,7 @@ export default function PublicCard() {
                   text={templateTextOf(themeJson, v2.id)}
                   settings={templateSettingsOf(themeJson, v2.id)}
                   logoUrl={(themeJson.logo_url as string) || null}
+                  logo={logoSettingsOf(themeJson)}
                   cardUrl={`${window.location.origin}/${handle}`}
                   onCovered={enabledSections.has("quote_request") ? (code) => {
                     setCoveredCode(code);

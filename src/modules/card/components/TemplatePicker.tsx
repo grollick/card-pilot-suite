@@ -1,3 +1,4 @@
+import { logoSettingsOf } from "@/lib/cardLogo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Lock, Sparkles, Wand2, X } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
@@ -101,6 +102,7 @@ export function TemplateSlide({ template, data, keepColours, width, height, movi
           text={templateTextOf(data.themeJson, template.id)}
           settings={templateSettingsOf(data.themeJson, template.id)}
           logoUrl={data.logoUrl}
+          logo={logoSettingsOf(data.themeJson)}
           cardUrl={data.handle ? `${window.location.origin}/${data.handle}` : null}
           wallet={walletButtonsFor(navigator.userAgent)}
         />
