@@ -7,8 +7,11 @@ import {
   CARD_TEMPLATES_V2, WHOLE_CARD_TEMPLATES, buildTemplateLook, applyTemplateSections, pickTemplateLookFields,
   activeWholeTemplateId, getWholeTemplate, hasCustomColours, isProTemplate, suggestedTemplateIdsV2, themeForPlan,
   templateTextOf, withTemplateText, templateSettingsOf, withTemplateSettings, storySlidesOf, walletButtonsFor,
-  BRAND_FONT_PAIRS, BRAND_SHAPES, COVER_VIDEO_LIMITS, STORY_MAX_SLIDES, WALLET_PASS_SUPPORT, type WholeCardTemplate,
+  BRAND_FONT_PAIRS, BRAND_SHAPES, COVER_VIDEO_LIMITS, STORY_MAX_SLIDES, WALLET_PASS_SUPPORT, MOTION_TEMPLATE_IDS, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
+import { MOTION_LIMITS, particleCount } from "@/modules/card/components/CardMotionCanvas";
+import { KINETIC_MAX_SECONDS, typingStep } from "@/modules/card/components/CardTemplateV2Motion";
+import fs from "node:fs";
 import CardTemplateV2 from "@/modules/card/components/CardTemplateV2";
 import TemplateSettingsPanel, { coverVideoProblem, cardAssetPath } from "@/modules/card/components/TemplateSettingsPanel";
 import { resolveThemeFromJson, contrastRatio, legibleOn, mixHex } from "@/lib/cardTokens";
@@ -20,6 +23,8 @@ vi.stubGlobal("IntersectionObserver", QuietObserver);
 vi.stubGlobal("ResizeObserver", QuietObserver);
 // The card records a view when the browser is idle; in tests that timer would outlive the page.
 vi.stubGlobal("requestIdleCallback", () => 0);
+// jsdom has no canvas: the Motion templates' particle canvas draws nothing here, as it would in a browser without one.
+HTMLCanvasElement.prototype.getContext = (() => null) as any;
 
 // ── One made-up pro's card, used for the public card, the editor preview and the picker ──
 const PALETTE = { primary: "#4361ee", secondary: "#6b7280", accent: "#7c3aed", background: "#ffffff" };
@@ -138,11 +143,16 @@ const named = (ts: WholeCardTemplate[]) => ts.map((t) => [t.name, t] as const);
 const tplOf = (id: string) => getWholeTemplate(id)!;
 
 describe("template set two", () => {
-  it("has the eight free and twelve Pro templates, each with its own layout", () => {
-    const names = (pro: boolean) => CARD_TEMPLATES_V2.filter((t) => isProTemplate(t) === pro).map((t) => t.name);
+  it("has the eight free, twelve Pro and twelve Motion templates, each with its own layout", () => {
+    const names = (pro: boolean) => CARD_TEMPLATES_V2.filter((t) => isProTemplate(t) === pro && t.kind !== "motion").map((t) => t.name);
+    const motion = CARD_TEMPLATES_V2.filter((t) => t.kind === "motion");
+    expect(motion.map((t) => t.name)).toEqual(["Water", "Kinetic", "Tape", "Blob", "Stack", "Snow", "Spark", "Pipeline", "Terminal", "Holo", "Lava Lamp", "Radar"]);
+    expect(motion.map((t) => t.id)).toEqual([...MOTION_TEMPLATE_IDS]);
+    // Every Motion template is Pro.
+    expect(motion.every(isProTemplate)).toBe(true);
     expect(names(false)).toEqual(["Horizon", "Panel", "Float", "Backdrop", "Ledger", "Storefront", "Work Truck", "Portfolio"]);
     expect(names(true)).toEqual(["Luxe", "Aurora", "Magazine", "Bento", "Blueprint", "Neon", "Cinematic", "Before and After", "Brand Studio", "Live", "Story", "Wallet Pass"]);
-    expect(new Set(CARD_TEMPLATES_V2.map((t) => t.tokens.header.layout)).size).toBe(20);
+    expect(new Set(CARD_TEMPLATES_V2.map((t) => t.tokens.header.layout)).size).toBe(32);
     for (const t of CARD_TEMPLATES_V2) {
       expect(t.tokens.header.layout).toBe(`v2_${t.id}`);
       // Every Pro template names the free template a card falls back to.
@@ -191,6 +201,7 @@ describe("the public card matches the editor preview", () => {
 
     // The mockups' labels and made-up details never reach a real card.
     expect(pubText).not.toMatch(/Example|\bPRO\b|Dan Ortiz|555|since 20|Est\. |No guzzl\.pro badge|across town|Google/);
+    expect(pubText).not.toMatch(/No\. 001|Seasonal|Winter ready|Fast response|Licensed|insured|Groovy|40 km|half a day|free quotes/i);
     expect(pubText).toContain("Test Pro");
 
     // Buttons are at least 44px tall.
@@ -377,9 +388,17 @@ describe("the carousel picker", () => {
     expect(onApply).toHaveBeenCalledWith(centre());
   });
 
-  it("filters by Free and Pro, hides Motion until there are Motion templates, and locks Pro on the Free plan", () => {
+  it("filters by Free, Pro and Motion, badges Motion slides, and locks Pro and Motion on the Free plan", () => {
     show(false);
-    expect(screen.queryByRole("button", { name: "Motion" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Motion" }));
+    expect(tplOf(centre()!).kind).toBe("motion");
+    expect(document.querySelector("[data-centre] [data-template-motion]")!.textContent).toContain("Motion");
+    expect(screen.getByRole("button", { name: "Unlock with Pro" })).toBeTruthy();
+    // Only the middle slide moves; the slides beside it are still pictures.
+    expect(document.querySelector("[data-centre] [data-v2-top]")!.hasAttribute("data-v2-still")).toBe(false);
+    const sides = [...document.querySelectorAll("[data-template-slide]:not([data-centre]) [data-v2-top]")];
+    expect(sides.length).toBeGreaterThan(0);
+    for (const side of sides) expect(side.hasAttribute("data-v2-still")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Pro" }));
     expect(isProTemplate(tplOf(centre()!))).toBe(true);
     expect(screen.getByRole("button", { name: "Unlock with Pro" })).toBeTruthy();
@@ -707,5 +726,178 @@ describe("batch 2 templates", () => {
       fireEvent.click(c.querySelector("[data-v2-wallet]")!);
       expect(onWallet).toHaveBeenCalledWith("apple");
     });
+  });
+});
+
+describe("Motion templates", () => {
+  beforeEach(() => cleanup());
+  const MOTION = MOTION_TEMPLATE_IDS.map((id) => tplOf(id));
+  const css = fs.readFileSync("src/index.css", "utf8");
+  const draw = (id: string, props: Record<string, any> = {}, o: Opts = {}) => {
+    const tpl = tplOf(id);
+    const { theme_json, sections } = cardFor(tpl, o);
+    return render(
+      <CardTemplateV2
+        theme={resolveThemeFromJson(null, PALETTE, theme_json)} name="Test Pro" profession="Plumber" company="Test Plumbing Co" city="Thunder Bay"
+        avatarUrl={PROFILE.avatar_url} coverUrl={BASE_THEME_JSON.cover_url} actions={CTAS as any} sections={sections}
+        text={templateTextOf(theme_json, id)} {...props}
+      />,
+    ).container;
+  };
+
+  it("moves with transform and opacity only, and every moving class has a still version", () => {
+    const frames = [...css.matchAll(/@keyframes (v2m-[\w-]+) \{([\s\S]*?)\n?\}\n/g)];
+    expect(frames.length).toBeGreaterThan(25);
+    for (const [, name, body] of frames) {
+      const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+      for (const prop of props) expect(["transform", "opacity", "z-index"], `${name} animates ${prop}`).toContain(prop);
+    }
+    // Reduced motion and picker side slides: no animation at all, so each element rests in its drawn, finished place.
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\[class\*="v2m-"\] \{ animation: none !important; \}/);
+    expect(css).toContain('[data-v2-still] [class*="v2m-"] { animation: none !important; }');
+    // Off screen or in a hidden tab, everything inside the card is paused.
+    expect(css).toContain("[data-v2-paused] *");
+    expect(css).toMatch(/\[data-v2-paused\][^{]*\{ animation-play-state: paused !important; \}/);
+  });
+
+  it.each(named(MOTION))("%s: marked as moving, at most one canvas, and nothing starts hidden", (_n, tpl) => {
+    const root = draw(tpl.id, { isOnDuty: true, hours: "Mon to Sat, 7 am to 6 pm", slots: ["Today, 2:30 PM"] });
+    const top = root.querySelector("[data-v2-top]")!;
+    expect(top.hasAttribute("data-v2-motion")).toBe(true);
+    expect(top.querySelectorAll("canvas").length).toBeLessThanOrEqual(1);
+    // With animations switched off (reduced motion), text must already be in place: nothing readable is drawn with opacity 0.
+    for (const el of top.querySelectorAll<HTMLElement>("h1, p, button, span")) {
+      if (el.textContent?.trim() && !el.closest("[aria-hidden]")) expect(el.style.opacity === "0", `${tpl.id} hides text`).toBe(false);
+    }
+    expect(top.querySelector("h1")!.textContent!.replace(/\s+/g, " ")).toContain("Test Pro");
+  });
+
+  it("a picker slide that is not in the middle is a still picture", () => {
+    const root = draw("snow", { still: true });
+    expect(root.querySelector("[data-v2-top]")!.hasAttribute("data-v2-still")).toBe(true);
+  });
+
+  it("the canvas is capped: particles, frame rate and sharpness", () => {
+    expect(MOTION_LIMITS.fps).toBeLessThanOrEqual(30);
+    expect(MOTION_LIMITS.maxPixelRatio).toBeLessThanOrEqual(2);
+    for (const mode of ["snow", "bubbles", "spark"] as const) {
+      expect(particleCount(mode, 4000, 4000)).toBeLessThanOrEqual(MOTION_LIMITS[mode]);
+      expect(particleCount(mode, 390, 844)).toBeGreaterThan(0);
+    }
+    expect(particleCount("snow", 390, 844)).toBe(34);
+    expect(MOTION_LIMITS.snow).toBeLessThanOrEqual(40);
+  });
+
+  it("pauses while the card is off screen or the tab is hidden, and starts again when it is back", () => {
+    let report: (e: any[]) => void = () => {};
+    class Watcher { constructor(cb: any) { report = cb; } observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
+    vi.stubGlobal("IntersectionObserver", Watcher);
+    try {
+      const top = draw("lava").querySelector("[data-v2-top]")!;
+      expect(top.hasAttribute("data-v2-paused")).toBe(false);
+      act(() => report([{ isIntersecting: false }]));
+      expect(top.hasAttribute("data-v2-paused")).toBe(true);
+      act(() => report([{ isIntersecting: true }]));
+      expect(top.hasAttribute("data-v2-paused")).toBe(false);
+      const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(top.hasAttribute("data-v2-paused")).toBe(true);
+      hidden.mockRestore();
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(top.hasAttribute("data-v2-paused")).toBe(false);
+    } finally { vi.stubGlobal("IntersectionObserver", QuietObserver); }
+  });
+
+  it("Terminal types the pro's real name, trade and services, and is done inside three seconds", () => {
+    const root = draw("terminal", { isOnDuty: false, slots: ["Today, 2:30 PM"] });
+    const box = root.querySelector("[data-v2-typed]")!;
+    expect(box.textContent).toContain("Test Pro, plumber");
+    expect(box.textContent).toContain("drain cleaning · leak repair · water heaters");
+    expect(box.textContent).toContain("next open: Today, 2:30 PM");
+    const delays = [...box.querySelectorAll<HTMLElement>(".v2m-char")].map((n) => parseFloat(n.style.animationDelay));
+    expect(delays.length).toBe(Number(box.getAttribute("data-v2-typed")));
+    expect(Math.max(...delays)).toBeLessThan(KINETIC_MAX_SECONDS);
+    // Typed once: the characters' animation never repeats.
+    expect(css).toMatch(/\.v2m-char \{ animation: v2m-char [^;]*both; \}/);
+    expect(css).not.toMatch(/\.v2m-char \{[^}]*infinite/);
+    // However much there is to type, it still ends in time.
+    expect(typingStep(2000) * 2000).toBeLessThan(KINETIC_MAX_SECONDS);
+    cleanup();
+    // No status that is not real: with no open time and off duty, the availability lines are not there.
+    const bare = draw("terminal", { isOnDuty: false, slots: null });
+    expect(bare.querySelector("[data-v2-typed]")!.textContent).not.toMatch(/availability|open|duty/);
+    cleanup();
+    expect(draw("terminal", { isOnDuty: true }).querySelector("[data-v2-typed]")!.textContent).toContain("on duty now");
+  });
+
+  it("Kinetic's name is the pro's own, hops in once inside three seconds, and its services are their real ones", () => {
+    const root = draw("kinetic");
+    const h1 = root.querySelector("h1")!;
+    expect(h1.getAttribute("aria-label")).toBe("Test Pro");
+    const hops = [...h1.querySelectorAll<HTMLElement>(".v2m-hop")];
+    expect(hops.map((n) => n.textContent).join("")).toBe("TestPro");
+    expect(Math.max(...hops.map((n) => parseFloat(n.style.animationDelay))) + 0.7).toBeLessThan(KINETIC_MAX_SECONDS);
+    expect(css).toMatch(/\.v2m-hop \{ animation: v2m-hop [^;]*both; \}/);
+    expect(css).not.toMatch(/\.v2m-hop \{[^}]*infinite/);
+    const slot = root.querySelector("[data-v2-slot]")!;
+    expect(slot.textContent).toContain("I do");
+    expect(slot.textContent).toContain("Drain cleaning.");
+    expect(slot.querySelector(".v2m-slot-3")).not.toBeNull();
+    cleanup();
+    // The words before the services are the pro's to change.
+    const own = draw("kinetic", {}, { themeJson: { template_text: { kinetic: { lead: "We handle" } } } });
+    expect(own.querySelector("[data-v2-slot]")!.textContent).toContain("We handle");
+  });
+
+  it("Tape's top strip is the pro's own button names unless they write their own, and never a made-up offer", () => {
+    const root = draw("tape", { isOnDuty: false });
+    const text = root.querySelector("[data-v2-top]")!.textContent!;
+    expect(text).toContain("Call now");
+    expect(text).not.toMatch(/free quotes|on duty/i);
+    cleanup();
+    expect(draw("tape", { isOnDuty: true }).textContent).toContain("On duty");
+    cleanup();
+    const own = draw("tape", {}, { themeJson: { template_text: { tape: { tape: "Same-day visits, Ask for Sam" } } } });
+    expect(own.textContent).toContain("Same-day visits");
+    expect(own.textContent).toContain("Ask for Sam");
+  });
+
+  it("Stack deals the pro's own photos: three cycle, two cycle, one stays put", () => {
+    const withPhotos = (n: number) => FILLED.map((s) => s.id === "gallery" ? { ...s, content: { images: CONTENT.gallery.images.slice(0, n) } } : s);
+    expect(draw("stack").querySelectorAll(".v2m-deal-3").length).toBe(3);
+    cleanup();
+    expect(draw("stack", {}, { sections: withPhotos(2) }).querySelectorAll(".v2m-deal-2").length).toBe(2);
+    cleanup();
+    const one = draw("stack", {}, { sections: withPhotos(1) });
+    expect(one.querySelector("[data-v2-deck]")!.getAttribute("data-v2-deck")).toBe("1");
+    expect(one.querySelector("[class*='v2m-deal']")).toBeNull();
+  });
+
+  it("Holo shows only what is real: trade, town, and 'On duty' only while on duty", () => {
+    const off = draw("holo", { isOnDuty: false }).querySelector("[data-v2-top]")!.textContent!;
+    expect(off).toContain("Plumber");
+    expect(off).toContain("Thunder Bay");
+    expect(off).not.toMatch(/On duty|Status|Since/);
+    cleanup();
+    expect(draw("holo", { isOnDuty: true }).querySelector("[data-card-duty]")!.textContent).toContain("On duty");
+  });
+
+  it("Radar's 'Am I covered?' hands the visitor's postal code or ZIP to the quote request, and is absent without one", () => {
+    const onCovered = vi.fn();
+    const root = draw("radar", { onCovered });
+    fireEvent.change(root.querySelector("[data-v2-covered-form] input")!, { target: { value: "P7B 1A1" } });
+    fireEvent.submit(root.querySelector("[data-v2-covered-form]")!);
+    expect(onCovered).toHaveBeenCalledWith("P7B 1A1");
+    expect(root.querySelector<HTMLElement>("[data-v2-covered]")!.style.height).toBe("44px");
+    cleanup();
+    expect(draw("radar").querySelector("[data-v2-covered-form]")).toBeNull();
+  });
+
+  it("white text over the moving backgrounds sits on a scrim dark enough for AA", () => {
+    // Snow: flakes pass behind the frosted card and chips; at their brightest (white) the frost still leaves 4.5:1 for white text.
+    const snow = tplOf("snow").palette.background;
+    expect(contrastRatio("#FFFFFF", mixHex("#FFFFFF", snow, 0.66))).toBeGreaterThanOrEqual(4.5);
+    // Stack: a caption starts where the fade over the photo is already dark.
+    expect(contrastRatio("#FFFFFF", mixHex("#FFFFFF", tplOf("stack").palette.background, 0.94))).toBeGreaterThanOrEqual(4.5);
   });
 });

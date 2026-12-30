@@ -9,6 +9,8 @@ import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, t
 import GalleryLightbox from "./GalleryLightbox";
 import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
+import { useMotionGate } from "./CardMotionCanvas";
+import { drawMotionTemplate } from "./CardTemplateV2Motion";
 
 /**
  * The second template set. One component draws the whole top of the card for a template,
@@ -111,6 +113,9 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const { palette, fonts } = theme;
   const tpl = templateForLayout(theme.header.layout);
   const id = tpl?.id ?? "horizon";
+  // Motion templates stop moving while the card is off screen or the tab is hidden.
+  const gate = useMotionGate();
+  const motion = tpl?.kind === "motion";
   const owns = tpl?.owns ?? [];
 
   // ── Colours, all worked out from the card's four ──
@@ -232,14 +237,22 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   ) : null;
   const slotParts = (slot: string): [string, string] => { const i = slot.lastIndexOf(", "); return i === -1 ? ["", slot] : [slot.slice(0, i), slot.slice(i + 2)]; };
   const top = (style: React.CSSProperties, children: React.ReactNode) => (
-    <div data-v2-top={id} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
+    <div ref={motion ? gate : undefined} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
       {children}
     </div>
   );
   // The colour is always set here: the app's own heading colour must not leak onto a card.
-  const h1 = (style: React.CSSProperties, children: React.ReactNode) => <h1 style={{ ...reset, fontFamily: F1, overflowWrap: "anywhere", color: dark ? "#FFFFFF" : strong, ...style }}>{children}</h1>;
+  const h1 = (style: React.CSSProperties, children: React.ReactNode, label?: string) => <h1 aria-label={label} style={{ ...reset, fontFamily: F1, overflowWrap: "anywhere", color: dark ? "#FFFFFF" : strong, ...style }}>{children}</h1>;
   const para = (style: React.CSSProperties, children: React.ReactNode) => <p style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
   const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label);
+
+  if (motion) {
+    return drawMotionTemplate({
+      p, id, top, h1, para, btn, avatar, hint, part, photos, icon, txt, on, callLabel, dot, rgba,
+      c: { bg, brand, acc, surface, strong, text, muted, line, brandInk, tint, tintInk, accInk, deep },
+      F1, F2, name, company, profession, city, aboutText, services, gallery, acts, callAct, quoteAct,
+    });
+  }
 
   switch (id) {
     // ─── Horizon: wave under the photo, round photo, round icon buttons, soft cards ───

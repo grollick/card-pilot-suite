@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Lock, Sparkles, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Lock, Sparkles, Wand2, X } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -54,8 +54,11 @@ function useFontLink(url: string | null) {
   }, [url]);
 }
 
-/** A small, still picture of the pro's own card in one template. Drawn once at full size, shrunk with CSS. */
-export function TemplateSlide({ template, data, keepColours, width, height }: { template: WholeCardTemplate; data: TemplateCardData; keepColours: boolean; width: number; height?: number }) {
+/**
+ * A small picture of the pro's own card in one template. Drawn once at full size, shrunk with CSS.
+ * It is a still picture unless `moving` is set: only the carousel's middle slide moves, and only for a Motion template.
+ */
+export function TemplateSlide({ template, data, keepColours, width, height, moving }: { template: WholeCardTemplate; data: TemplateCardData; keepColours: boolean; width: number; height?: number; moving?: boolean }) {
   const look = useMemo(() => buildTemplateLook(template, data.themeJson, { keepColours }), [template, data.themeJson, keepColours]);
   const theme: ResolvedCardTheme = useMemo(
     () => resolveThemeFromJson(data.packTokens, data.basePalette, { ...data.themeJson, ...look }),
@@ -79,7 +82,7 @@ export function TemplateSlide({ template, data, keepColours, width, height }: { 
         style={{ width: CARD_W, minHeight: CARD_H, transform: `scale(${scale})`, transformOrigin: "top left", pointerEvents: "none" }}
       >
         <CardTemplateV2
-          still
+          still={!(moving && template.kind === "motion")}
           theme={theme}
           name={data.name || "Your Name"}
           profession={data.profession}
@@ -273,11 +276,16 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
             >
               {/* Only the slides near the middle are drawn. */}
               {far <= 2
-                ? <TemplateSlide template={t} data={data} keepColours={keepColours} width={slideW} height={slideH} />
+                ? <TemplateSlide template={t} data={data} keepColours={keepColours} width={slideW} height={slideH} moving={d === 0} />
                 : <div className="rounded-[18px] border border-border bg-muted" style={{ width: slideW, height: slideH }} />}
               {isProTemplate(t) && (
                 <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[hsl(var(--brand-orange))] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow">
                   {!hasPro && <Lock className="h-3 w-3" aria-hidden />} Pro
+                </span>
+              )}
+              {t.kind === "motion" && (
+                <span data-template-motion className="absolute right-2 top-9 flex items-center gap-1 rounded-full bg-primary px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-primary-foreground shadow">
+                  <Wand2 className="h-3 w-3" aria-hidden /> Motion
                 </span>
               )}
               {t.id === activeId && (

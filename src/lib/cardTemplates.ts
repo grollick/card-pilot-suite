@@ -1045,7 +1045,106 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
       HEADING("servicesHeading", "What I do", "Services heading"),
     ],
   }),
+
+  // ── Motion: Pro templates where the whole card moves. Drawn by CardTemplateV2Motion.tsx. ──
+  v2({
+    id: "water", name: "Water", tier: "pro", kind: "motion", fallbackId: "horizon", description: "Best for plumbers, pool and pressure washing pros: waves and rising bubbles",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"],
+    palette: { primary: "#0E4D92", secondary: "#1E4F8A", accent: "#0EA5E9", background: "#E0F2FE" }, surface: "#FFFFFF",
+    fonts: { primary: "Lexend", secondary: "Lexend" },
+    radius: [22, 999], cardStyle: "solid", headingStyle: "plain", buttonShape: "pill",
+  }),
+  v2({
+    id: "kinetic", name: "Kinetic", tier: "pro", kind: "motion", fallbackId: "panel", description: "Best for bold names: big letters that hop in and services that roll past",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services", "gallery"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Syne", secondary: "Inter" },
+    radius: [16, 16], cardStyle: "outlined", headingStyle: "bold",
+    textFields: [HEADING("lead", "I do", "Words before your services")],
+  }),
+  v2({
+    id: "tape", name: "Tape", tier: "pro", kind: "motion", fallbackId: "work_truck", description: "Best for urgent trades: caution tape scrolling across the top",
+    sectionOrder: ["gallery", "services", "about", "testimonials", "contact"], owns: ["gallery"], dark: true,
+    palette: { primary: "#EA580C", secondary: "#D1D5DB", accent: "#FBBF24", background: "#111318" },
+    fonts: { primary: "Archivo Black", secondary: "Archivo" },
+    radius: [14, 14], cardStyle: "outlined", headingStyle: "caps", needs: { hours: true },
+    textFields: [
+      { key: "tape", label: "Top tape wording, separated by commas", placeholder: "Your button names", max: 60 },
+      HEADING("hoursHeading", "Hours", "Hours heading"),
+      HEADING("areaHeading", "Area", "Area heading"),
+    ],
+  }),
+  v2({
+    id: "blob", name: "Blob", tier: "pro", kind: "motion", fallbackId: "horizon", description: "Best for friendly, family-run businesses: a soft shape that turns behind your photo",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"],
+    palette: { primary: BRAND_BLUE, secondary: "#3730A3", accent: "#FB923C", background: "#EEF2FF" }, surface: "#FFFFFF",
+    fonts: { primary: "Fredoka", secondary: "Inter" },
+    radius: [24, 999], cardStyle: "solid", headingStyle: "plain", buttonShape: "pill",
+  }),
+  v2({
+    id: "stack", name: "Stack", tier: "pro", kind: "motion", fallbackId: "portfolio", description: "Best for showing recent jobs: your photos shuffle like a deck of cards",
+    sectionOrder: ["gallery", "about", "services", "testimonials", "contact"], owns: ["gallery", "about"], dark: true,
+    palette: { primary: BRAND_BLUE, secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#0B1220" },
+    fonts: { primary: "Inter Tight", secondary: "Inter Tight" },
+    radius: [26, 18], cardStyle: "solid", headingStyle: "caps",
+    textFields: [HEADING("galleryHeading", "Recent jobs", "Photos heading")],
+  }),
+  v2({
+    id: "snow", name: "Snow", tier: "pro", kind: "motion", fallbackId: "float", description: "Best for winter work: snow falling behind a frosted card",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"], dark: true,
+    palette: { primary: "#60A5FA", secondary: "#DBEAFE", accent: "#EA580C", background: "#0B1733" },
+    fonts: { primary: "Outfit", secondary: "Outfit" },
+    radius: [28, 18], cardStyle: "solid", headingStyle: "caps",
+    textFields: [{ key: "kicker", label: "Small line above your name", from: "profession", max: 30 }],
+  }),
+  v2({
+    id: "spark", name: "Spark", tier: "pro", kind: "motion", fallbackId: "work_truck", description: "Best for electricians and fast call-outs: live wires and a charging Call button",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services", "gallery"], dark: true,
+    palette: { primary: "#FACC15", secondary: "#CBD5E1", accent: "#60A5FA", background: "#0A0F1F" },
+    fonts: { primary: "Chakra Petch", secondary: "Inter" },
+    radius: [14, 14], cardStyle: "outlined", headingStyle: "caps",
+    textFields: [{ key: "kicker", label: "Small line under your name", from: "profession", max: 30 }],
+  }),
+  v2({
+    id: "pipeline", name: "Pipeline", tier: "pro", kind: "motion", fallbackId: "panel", description: "Best for plumbers and HVAC: water runs down a pipe to each button",
+    sectionOrder: ["services", "about", "gallery", "testimonials", "contact"], owns: ["services"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: "#0EA5E9", background: "#F4F7FB" }, surface: "#FFFFFF",
+    fonts: { primary: "Rubik", secondary: "Rubik" },
+    radius: [14, 14], cardStyle: "solid", headingStyle: "plain", shadow: "subtle", needs: { hours: true },
+  }),
+  v2({
+    id: "terminal", name: "Terminal", tier: "pro", kind: "motion", fallbackId: "ledger", description: "Best for IT, alarm and tech pros: your details type themselves out",
+    sectionOrder: ["services", "about", "gallery", "testimonials", "contact"], owns: [], dark: true,
+    palette: { primary: BRAND_BLUE, secondary: "#9BA5B1", accent: "#FB923C", background: "#0D1117" },
+    fonts: { primary: "JetBrains Mono", secondary: "JetBrains Mono" },
+    radius: [12, 10], cardStyle: "outlined", headingStyle: "plain", needs: { slots: true, hours: true },
+  }),
+  v2({
+    id: "holo", name: "Holo", tier: "pro", kind: "motion", fallbackId: "backdrop", description: "Best for personal brands: your photo on a tilting, shimmering trading card",
+    sectionOrder: ["services", "about", "gallery", "testimonials", "contact"], owns: ["services"], dark: true,
+    palette: { primary: "#6366F1", secondary: "#C7D2FE", accent: BRAND_BLUE, background: "#0C0A1D" },
+    fonts: { primary: "Space Grotesk", secondary: "Space Grotesk" },
+    radius: [22, 16], cardStyle: "outlined", headingStyle: "plain",
+    textFields: [HEADING("tradeLabel", "Trade", "First label on the card"), HEADING("areaLabel", "Area", "Second label on the card"), HEADING("statusLabel", "Status", "Third label on the card")],
+  }),
+  v2({
+    id: "lava", name: "Lava Lamp", tier: "pro", kind: "motion", fallbackId: "horizon", description: "Best for salons, studios and anyone with a retro streak",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"],
+    palette: { primary: "#2B0F24", secondary: "#5B2140", accent: "#FB923C", background: "#FFF1E6" }, surface: "#FFFFFF",
+    fonts: { primary: "Righteous", secondary: "DM Sans" },
+    radius: [24, 999], cardStyle: "solid", headingStyle: "plain", buttonShape: "pill",
+  }),
+  v2({
+    id: "radar", name: "Radar", tier: "pro", kind: "motion", fallbackId: "storefront", description: "Best for mobile pros who cover an area: a radar sweep around your photo",
+    sectionOrder: ["services", "quote_request", "about", "gallery", "testimonials", "contact"], owns: ["services"], dark: true,
+    palette: { primary: "#38BDF8", secondary: "#7DD3FC", accent: "#EA580C", background: "#06121F" },
+    fonts: { primary: "Sora", secondary: "Sora" },
+    radius: [16, 16], cardStyle: "outlined", headingStyle: "plain", needs: { hours: true },
+  }),
 ];
+
+/** The Motion templates, in the mockups' order. */
+export const MOTION_TEMPLATE_IDS = ["water", "kinetic", "tape", "blob", "stack", "snow", "spark", "pipeline", "terminal", "holo", "lava", "radar"] as const;
 
 const ALL_WHOLE_TEMPLATES = [...CARD_TEMPLATES_V2, ...WHOLE_CARD_TEMPLATES];
 
