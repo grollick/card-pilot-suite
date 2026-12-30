@@ -64,7 +64,7 @@ import ProjectShowcase from "@/modules/card/components/ProjectShowcase";
 import QuoteCalculator, { getSavedCalcPreset } from "@/modules/card/components/QuoteCalculator";
 import ScanToSaveWidget from "@/modules/card/components/ScanToSaveWidget";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
-import { showsBranding } from "@/lib/plans";
+import PoweredByFooter from "@/modules/card/components/PoweredByFooter";
 import ModernCardLayout from "@/modules/card/components/ModernCardLayout";
 import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
 import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
@@ -1704,9 +1704,10 @@ export default function PublicCard() {
             Downloads .vcf to your phone
           </p>
 
-          {showsBranding((profile as any)?.plan ?? "free") && (
-            <div style={{ textAlign: "center", paddingTop: 12, borderTop: `1px solid ${palette.secondary}15`, marginTop: 8 }}>
-              <a
+          {/* Always shown: every plan, every template. */}
+            <div style={{ textAlign: "center", paddingTop: 4, borderTop: `1px solid ${palette.secondary}15`, marginTop: 8 }}>
+              <PoweredByFooter
+                backgrounds={[palette.background, gradientBg?.enabled ? gradientBg.color2 : null]}
                 href={`/?ref=card&from=${handle}`}
                 onClick={() => {
                   supabase.from("analytics_events").insert({
@@ -1716,11 +1717,7 @@ export default function PublicCard() {
                     meta_json: { cta: "powered_by_footer", referrer_handle: handle },
                   }).then();
                 }}
-                style={{ fontSize: 11, color: `${palette.secondary}90`, textDecoration: "none", display: "inline-block" }}
-              >
-                Powered by{" "}
-                <span><span style={{ fontWeight: 700, color: palette.primary }}>guzzl</span><span style={{ fontWeight: 400 }}>.pro</span></span>
-              </a>
+              />
               <p style={{ fontSize: 10, color: `${palette.secondary}60`, margin: "4px 0 0" }}>
                 <a
                   href={`/auth?ref=card&from=${handle}`}
@@ -1755,7 +1752,6 @@ export default function PublicCard() {
                 </a>
               </p>}
             </div>
-          )}
           </CardSlots>
         </div>
       </motion.div>

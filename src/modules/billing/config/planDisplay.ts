@@ -25,7 +25,7 @@ export interface DisplayPlan {
 
 const formatLimit = (limit: number) => limit === -1 ? "Unlimited" : String(limit);
 
-// Capacity and branding values come from enforcement, not a separate marketing limit list.
+// Capacity values come from enforcement, not a separate marketing limit list.
 export const PLAN_DISPLAY: DisplayPlan[] = [
   {
     key: "free",
@@ -60,7 +60,6 @@ export const PLAN_DISPLAY: DisplayPlan[] = [
       { key: "services", label: "Services listed", bullet: "List every service you offer", value: formatLimit(PLAN_CONFIGS.growth.limits.services) },
       { key: "contacts", label: "Contacts", bullet: "Unlimited contacts", value: formatLimit(PLAN_CONFIGS.growth.limits.contacts) },
       { key: "scanner", label: "Business card scanner", bullet: "Scan a business card to save a contact", value: true },
-      { key: "branding", label: "Remove guzzl.pro branding", bullet: "Remove guzzl.pro branding from your card", value: PLAN_CONFIGS.growth.features.removeBranding },
       { key: "estimates", label: "Estimates and invoices", bullet: "Create and send estimates and invoices", value: true },
       { key: "pipeline", label: "Customer tracking", bullet: "Track customers from first call to invoice", value: true },
       { key: "email", label: "Email campaigns", bullet: "Email offers and reminders to past customers", value: true },
@@ -84,7 +83,6 @@ export const PLAN_DISPLAY: DisplayPlan[] = [
       { key: "services", label: "Services listed", bullet: "List every service you offer", value: formatLimit(PLAN_CONFIGS.pro.limits.services) },
       { key: "contacts", label: "Contacts", bullet: "Unlimited contacts", value: formatLimit(PLAN_CONFIGS.pro.limits.contacts) },
       { key: "scanner", label: "Business card scanner", bullet: "Scan a business card to save a contact", value: true },
-      { key: "branding", label: "Remove guzzl.pro branding", bullet: "Remove guzzl.pro branding from your card", value: PLAN_CONFIGS.pro.features.removeBranding },
       { key: "estimates", label: "Estimates and invoices", bullet: "Create and send estimates and invoices", value: true },
       { key: "pipeline", label: "Customer tracking", bullet: "Track customers from first call to invoice", value: true },
       { key: "email", label: "Email campaigns", bullet: "Email offers and reminders to past customers", value: true },
@@ -111,7 +109,7 @@ agency.features = PLAN_DISPLAY[2].features.map(feature => ({ ...feature,
   value: feature.key === "services" ? formatLimit(PLAN_CONFIGS.agency.limits.services)
     : feature.key === "booking" ? formatLimit(PLAN_CONFIGS.agency.limits.bookingsPerMonth)
     : feature.key === "contacts" ? formatLimit(PLAN_CONFIGS.agency.limits.contacts)
-    : feature.key === "branding" ? PLAN_CONFIGS.agency.features.removeBranding : feature.value,
+    : feature.value,
 }));
 
 // Quantities and gated capabilities are read from enforcement for every pricing column.

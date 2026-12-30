@@ -11,6 +11,7 @@ export interface PlanConfig {
     contacts: number;         // -1 = unlimited
   };
   features: {
+    /** Agency workspaces only (white-label settings). The "Powered by guzzl.pro" line stays on every public card on every plan. */
     removeBranding: boolean;
     analytics: boolean;
     advancedAnalytics: boolean;
@@ -64,7 +65,7 @@ export const PLAN_CONFIGS: Record<string, PlanConfig> = {
     label: tierName("growth"),
     limits: { services: -1, bookingsPerMonth: -1, contacts: -1 },
     features: {
-      removeBranding: true,
+      removeBranding: false,
       analytics: true,
       advancedAnalytics: false,
       reviewTools: true,
@@ -81,7 +82,7 @@ export const PLAN_CONFIGS: Record<string, PlanConfig> = {
     label: tierName("pro"),
     limits: { services: -1, bookingsPerMonth: -1, contacts: -1 },
     features: {
-      removeBranding: true,
+      removeBranding: false,
       analytics: true,
       advancedAnalytics: true,
       reviewTools: true,
@@ -98,7 +99,7 @@ export const PLAN_CONFIGS: Record<string, PlanConfig> = {
     label: tierName("pro_plus"),
     limits: { services: -1, bookingsPerMonth: -1, contacts: -1 },
     features: {
-      removeBranding: true,
+      removeBranding: false,
       analytics: true,
       advancedAnalytics: true,
       reviewTools: true,
@@ -131,7 +132,7 @@ export const PLAN_CONFIGS: Record<string, PlanConfig> = {
 
 PLAN_CONFIGS.business = { ...PLAN_CONFIGS.pro, key: "business" };
 
-export type UpgradeTrigger = "service_limit" | "booking_limit" | "branding" | "visibility" | "analytics" | "reviews" | "lead_management" | "generic";
+export type UpgradeTrigger = "service_limit" | "booking_limit" | "visibility" | "analytics" | "reviews" | "lead_management" | "generic";
 
 export interface UpgradeScenario {
   trigger: UpgradeTrigger;
@@ -163,18 +164,6 @@ export const UPGRADE_SCENARIOS: Record<UpgradeTrigger, UpgradeScenario> = {
       "Accept unlimited bookings every month",
       "Never turn away a paying customer",
       "Automated reminders cut down on no-shows",
-    ],
-    suggestedPlan: "growth",
-  },
-  branding: {
-    trigger: "branding",
-    icon: Shield,
-    headline: "Look more professional",
-    message: "Remove guzzl branding and present your business on your own terms.",
-    bullets: [
-      "Remove \"Powered by guzzl\" from your card",
-      "Build trust with a clean, professional look",
-      "Customers take you more seriously",
     ],
     suggestedPlan: "growth",
   },
@@ -233,7 +222,7 @@ export const UPGRADE_SCENARIOS: Record<UpgradeTrigger, UpgradeScenario> = {
     message: "Upgrade to unlock powerful tools that help you get more customers and make more money.",
     bullets: [
       "Unlimited services and bookings",
-      "Professional branding and analytics",
+      "Card analytics and review tools",
       "Automated lead follow-ups that close deals",
     ],
     suggestedPlan: "growth",

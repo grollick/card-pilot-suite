@@ -11,6 +11,7 @@ import type { CtaItem } from "./CtaEditor";
 import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } from "@/lib/cardTokens";
 import { templateForLayout, walletButtonsFor } from "@/lib/cardTemplates";
 import CardTemplateV2, { v2PageBackground } from "./CardTemplateV2";
+import PoweredByFooter from "./PoweredByFooter";
 import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "./CardTemplateHero";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import { useAvailability } from "@/hooks/useBookings";
@@ -802,6 +803,12 @@ export default function CardBuilderPreview({
                         </div>
                       );
                     })()}
+
+                    {/* The same line every public card carries, on every plan */}
+                    <PoweredByFooter
+                      className="mt-4"
+                      backgrounds={[previewTheme.palette.background, currentThemeOverrides.gradientBg?.enabled ? currentThemeOverrides.gradientBg.color2 : null]}
+                    />
                   </div>
                 </div>
               </div>

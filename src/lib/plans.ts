@@ -77,7 +77,6 @@ export const PLAN_TIERS = [
       "Full CRM pipeline",
       "Social media scheduler",
       "Promotion banners on your card",
-      "Remove guzzl.pro watermark",
       "50 AI requests per month",
       "Unlimited before/after gallery",
       "Automated review collection",
@@ -141,7 +140,6 @@ export const PLAN_TIERS = [
       "Google Business Profile sync",
       "Expense tracker",
       "Custom domain support",
-      "White-label branding option",
       "Priority support",
       "500 AI requests per month",
     ],
@@ -312,7 +310,7 @@ export const AI_LIMITS: Record<string, number> = new Proxy(
   { get: (limits, key) => typeof key === "string" ? limits[key] ?? getPlanLimits(key).ai_requests_monthly : undefined },
 );
 
-/** Whether this plan shows "Powered by guzzl.pro" branding */
+/** Whether invoice and estimate PDFs from this plan carry the "Powered by guzzl.pro" line. Public cards always show it, on every plan. */
 export function showsBranding(planKey: string): boolean {
   return tierOf(planKey) === "free";
 }

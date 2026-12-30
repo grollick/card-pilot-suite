@@ -43,9 +43,11 @@ describe.each(cases)("saved key %s", (key, tier, name, price, services, paid, ad
     expect(getPlanConfig(key).limits.services).toBe(services);
     expect(PLAN_DISPLAY.find(plan => plan.key === KEY_FOR_TIER[tier])?.features.find(feature => feature.key === "services")?.value).toBe(services === -1 ? "Unlimited" : "3");
   });
-  it("enforces branding and online payments for paid tiers", () => {
-    expect(showsBranding(key)).toBe(!paid);
-    expect(getPlanConfig(key).features.removeBranding).toBe(paid);
+  it("never promises a card without the guzzl.pro line, and enforces online payments for paid tiers", () => {
+    expect(showsBranding(key)).toBe(!paid); // invoice and estimate PDFs only
+    expect(getPlanConfig(key).features.removeBranding).toBe(tier === "agency");
+    expect(PLAN_DISPLAY.flatMap(plan => plan.features).some(feature => /brand|white-?label|watermark/i.test(`${feature.key} ${feature.label} ${feature.bullet}`))).toBe(false);
+    expect(getPlanByKey(key)?.features.some(line => tier !== "agency" && /brand|white-?label|watermark/i.test(line))).toBe(false);
     expect(getPlanConfig(key).features.online_invoice_payments).toBe(paid);
     expect(planHasOnlinePayments(key)).toBe(paid);
   });
@@ -90,7 +92,7 @@ it("Agency enables every flag and has unlimited numeric capacity", () => {
 });
 it("suggests growth for Pro upgrades and pro for higher visibility", () => {
   expect(UPGRADE_SCENARIOS.visibility.suggestedPlan).toBe("pro");
-  for (const trigger of ["service_limit", "booking_limit", "branding", "analytics", "reviews", "lead_management", "generic"] as const) {
+  for (const trigger of ["service_limit", "booking_limit", "analytics", "reviews", "lead_management", "generic"] as const) {
     expect(UPGRADE_SCENARIOS[trigger].suggestedPlan).toBe("growth");
   }
 });

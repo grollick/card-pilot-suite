@@ -43,7 +43,7 @@ export function usePlanLimits() {
     return "generic";
   };
 
-  /** Whether the current plan shows guzzl branding */
+  /** Whether this plan's invoice and estimate PDFs carry guzzl.pro branding (cards always do) */
   const hasBranding = showsBranding(planKey);
 
   /** Label for the current plan */

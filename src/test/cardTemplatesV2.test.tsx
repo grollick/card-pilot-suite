@@ -14,6 +14,7 @@ import { KINETIC_MAX_SECONDS, typingStep, wholeItems } from "@/modules/card/comp
 import { FitName, fittedNameSize, nameWords, NAME_MIN_PX } from "@/modules/card/components/CardTemplateV2Parts";
 import fs from "node:fs";
 import CardTemplateV2 from "@/modules/card/components/CardTemplateV2";
+import { poweredByColor } from "@/modules/card/components/PoweredByFooter";
 import TemplateSettingsPanel, { coverVideoProblem, cardAssetPath } from "@/modules/card/components/TemplateSettingsPanel";
 import { resolveThemeFromJson, contrastRatio, legibleOn, mixHex } from "@/lib/cardTokens";
 import { summariseHours } from "@/hooks/useNextBookingSlots";
@@ -1034,5 +1035,47 @@ describe("templates v2 polish", () => {
       expect(footer.querySelector("[data-template-name]")).not.toBeNull();
       expect(footer.querySelector("[data-template-apply]")).not.toBeNull();
     });
+  });
+});
+
+describe("Powered by guzzl.pro", () => {
+  beforeEach(() => cleanup());
+  const line = (root: HTMLElement) => root.querySelectorAll<HTMLElement>("[data-card-powered]");
+  const ALL = [...WHOLE_CARD_TEMPLATES, ...CARD_TEMPLATES_V2];
+
+  it.each(["free", "starter", "growth", "pro", "pro_plus", "business", "agency"])("shows on a card on the %s plan", (plan) => {
+    const found = line(renderPublic(tplOf("neon"), { plan }));
+    expect(found).toHaveLength(1);
+    expect(found[0].textContent).toBe("Powered by\u00a0guzzl.pro");
+    expect(found[0].querySelector("a")!.getAttribute("href")).toBe("/?ref=card&from=test-pro");
+  });
+
+  it("shows on a Pro card with the older full-width layout too", () => {
+    expect(line(renderPublic(tplOf("horizon"), { plan: "pro", themeJson: { cardLayout: "modern" } }))).toHaveLength(1);
+  });
+
+  it.each(named(ALL))("%s: on the public card and in the editor preview, readable at AA", (_n, tpl) => {
+    const pub = line(renderPublic(tpl, { plan: "pro" }));
+    expect(pub).toHaveLength(1);
+    cleanup();
+    const pre = line(renderPreview(tpl));
+    expect(pre).toHaveLength(1);
+    expect(pre[0].textContent).toBe(pub[0].textContent);
+    // The editor draws the line but it does not leave the editor.
+    expect(pre[0].querySelector("a")).toBeNull();
+
+    const theme = resolveThemeFromJson(null, PALETTE, cardFor(tpl).theme_json);
+    const color = poweredByColor([theme.palette.background])!;
+    expect(contrastRatio(color, theme.palette.background)).toBeGreaterThanOrEqual(4.5);
+    const hex = (rgb: string) => "#" + rgb.match(/\d+/g)!.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    expect(hex(pre[0].querySelector("span")!.style.color).toLowerCase()).toBe(color.toLowerCase());
+  });
+
+  it("picks a tone that reads on both ends of a gradient, light or dark", () => {
+    for (const bgs of [["#ffffff"], ["#0b1220"], ["#2563eb"], ["#ffffff", "#e2e8f0"], ["#0b1220", "#1e293b"], ["#f97316"]]) {
+      const color = poweredByColor(bgs)!;
+      for (const bg of bgs) expect(contrastRatio(color, bg)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(poweredByColor([])).toBeUndefined();
   });
 });
