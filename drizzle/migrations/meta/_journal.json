@@ -246,6 +246,13 @@
       "when": 1798120463236,
       "tag": "0034_waitlist_area_message_us_and_canada",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798592080861,
+      "tag": "0035_card_assets_allow_cover_video",
+      "breakpoints": true
     }
   ]
 }

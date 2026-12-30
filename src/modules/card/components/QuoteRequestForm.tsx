@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { detectBot } from "@/lib/contactProtection";
 import { FileText, Upload, X, Send, Loader2 } from "lucide-react";
@@ -16,6 +16,8 @@ interface QuoteRequestFormProps {
   handle: string;
   metallicEffect?: MetallicEffect;
   sectionContent?: Record<string, any>;
+  /** Fills in the location and the message once, when a visitor arrives from "Am I covered?". They can change both. */
+  prefill?: { location?: string; description?: string };
 }
 
 export default function QuoteRequestForm({
@@ -24,6 +26,7 @@ export default function QuoteRequestForm({
   handle,
   metallicEffect,
   sectionContent,
+  prefill,
 }: QuoteRequestFormProps) {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -39,6 +42,10 @@ export default function QuoteRequestForm({
     timeline: "",
     description: "",
   });
+  useEffect(() => {
+    if (!prefill) return;
+    setForm((f) => ({ ...f, location: prefill.location ?? f.location, description: f.description.trim() ? f.description : prefill.description ?? f.description }));
+  }, [prefill?.location, prefill?.description]);
   const [photos, setPhotos] = useState<File[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
 

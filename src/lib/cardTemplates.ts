@@ -672,7 +672,7 @@ export interface WholeCardTemplate {
   /** Wording that belongs to this template, edited in the card editor and saved in theme_json.template_text[id]. */
   textFields?: TemplateTextField[];
   /** What the template shows from the pro's booking hours. */
-  needs?: { slots?: boolean; hours?: boolean };
+  needs?: { slots?: boolean; hours?: boolean; /** Several open times on the same day, instead of one per day. */ slotsSameDay?: boolean };
 }
 
 export interface TemplateTextField {
@@ -683,7 +683,7 @@ export interface TemplateTextField {
   /** Used until the pro writes their own. Layout words only ("Recent jobs"), never a claim. */
   fallback?: string;
   /** Where the starting text comes from when there is no fallback. */
-  from?: "about" | "city" | "service1" | "service2" | "service3" | "lastName";
+  from?: "about" | "city" | "service1" | "service2" | "service3" | "lastName" | "company" | "profession" | "hiName";
   max: number;
 }
 
@@ -979,6 +979,72 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
     radius: [18, 27], cardStyle: "outlined", headingStyle: "bold", buttonShape: "pill",
     textFields: [{ key: "sign", label: "Sign above your photo", placeholder: "Leave empty to show \"On duty\" only while you are on duty", max: 14 }],
   }),
+  // ── Pro, each with a feature of its own ──
+  v2({
+    id: "cinematic", name: "Cinematic", tier: "pro", fallbackId: "backdrop", description: "Best for pros with a great photo or a short video of the work",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about"], dark: true,
+    palette: { primary: BRAND_BLUE, secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#05080F" }, surface: "#0E1422",
+    fonts: { primary: "Sora", secondary: "Sora" },
+    radius: [18, 16], cardStyle: "plain", headingStyle: "bold",
+    textFields: [
+      { key: "watchTitle", label: "Video row title", fallback: "Watch the video", max: 40 },
+      { key: "watchNote", label: "Video row note", fallback: "Plays right on the card", max: 50 },
+    ],
+  }),
+  v2({
+    id: "before_after", name: "Before and After", tier: "pro", fallbackId: "portfolio", description: "Best for renovators, detailers, cleaners and landscapers",
+    sectionOrder: ["projects", "services", "testimonials", "about", "contact"], owns: ["projects"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Inter", secondary: "Inter" },
+    radius: [16, 16], cardStyle: "outlined", headingStyle: "bold",
+    textFields: [HEADING("kicker", "Latest job", "Line above the job title"), HEADING("moreHeading", "More before and afters", "Heading above the other jobs")],
+  }),
+  v2({
+    id: "brand_studio", name: "Brand Studio", tier: "pro", fallbackId: "panel", description: "Best for businesses with a logo and colours of their own",
+    sectionOrder: ["about", "services", "testimonials", "gallery", "contact"], owns: ["about", "services"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFF7ED" }, surface: "#FFFFFF",
+    fonts: { primary: "Bricolage Grotesque", secondary: "Bricolage Grotesque" },
+    radius: [18, 999], cardStyle: "solid", headingStyle: "bold", buttonShape: "pill",
+    textFields: [{ key: "headline", label: "Big headline", from: "company", placeholder: "Your business name or your own line", max: 40 }],
+  }),
+  v2({
+    id: "live", name: "Live", tier: "pro", fallbackId: "storefront", description: "Best for on-call pros: who is open, where, and when",
+    sectionOrder: ["booking", "quote_request", "services", "testimonials", "about", "contact"], owns: ["booking"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#F3F6FC" }, surface: "#FFFFFF",
+    fonts: { primary: "Inter", secondary: "Inter" },
+    radius: [22, 16], cardStyle: "solid", headingStyle: "plain", shadow: "subtle", needs: { slots: true, slotsSameDay: true },
+    textFields: [HEADING("areaHeading", "Service area", "Map heading")],
+  }),
+  v2({
+    id: "story", name: "Story", tier: "pro", fallbackId: "backdrop", description: "Best for showing your work one screen at a time",
+    sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: [], dark: true,
+    palette: { primary: BRAND_BLUE, secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#05080F" }, surface: "#0E1422",
+    fonts: { primary: "Inter", secondary: "Inter" },
+    radius: [18, 999], cardStyle: "plain", headingStyle: "bold", buttonShape: "pill", needs: { slots: true },
+    textFields: [
+      { key: "introKicker", label: "First slide: small line", from: "hiName", max: 30 },
+      { key: "introTitle", label: "First slide: big line", from: "profession", placeholder: "Your trade", max: 40 },
+      { key: "introNote", label: "First slide: note", fallback: "Tap the right side to see more.", max: 60 },
+      HEADING("servicesTitle", "What I do", "Services slide: title"),
+      HEADING("photoKicker", "Recent work", "Photo slide: small line"),
+      { key: "photoTitle", label: "Photo slide: title", placeholder: "Leave empty to use the photo's caption", max: 60 },
+      HEADING("aboutTitle", "About", "About slide: title"),
+      HEADING("bookTitle", "Need a hand?", "Last slide: title"),
+    ],
+  }),
+  v2({
+    id: "wallet_pass", name: "Wallet Pass", tier: "pro", fallbackId: "panel", description: "Best for handing out in person: scan and save",
+    sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: ["services", "gallery"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#E6EAF1" }, surface: "#FFFFFF",
+    fonts: { primary: "Inter", secondary: "Inter" },
+    radius: [18, 14], cardStyle: "solid", headingStyle: "plain", needs: { hours: true },
+    textFields: [
+      HEADING("passLabel", "Service pass", "Small label on the pass"),
+      HEADING("scanTitle", "Scan to save", "Line beside the QR code"),
+      { key: "scanNote", label: "Note beside the QR code", fallback: "Opens this card on your phone.", max: 60 },
+      HEADING("servicesHeading", "What I do", "Services heading"),
+    ],
+  }),
 ];
 
 const ALL_WHOLE_TEMPLATES = [...CARD_TEMPLATES_V2, ...WHOLE_CARD_TEMPLATES];
@@ -1004,7 +1070,7 @@ export function templateTextOf(themeJson: Record<string, any> | null | undefined
 /** What a template field shows until the pro writes their own: layout words, or text already on their card. Never invented. */
 export function templateStartingText(
   field: TemplateTextField | undefined,
-  card: { about?: string; city?: string | null; name: string; services: string[] },
+  card: { about?: string; city?: string | null; name: string; services: string[]; company?: string | null; profession?: string | null },
 ): string {
   if (!field) return "";
   if (field.fallback) return field.fallback;
@@ -1013,6 +1079,9 @@ export function templateStartingText(
     case "about": return card.about ?? "";
     case "city": return card.city ?? "";
     case "lastName": return words[words.length - 1] ?? "";
+    case "company": return (card.company ?? "").trim() || card.name.trim();
+    case "profession": return (card.profession ?? "").trim() || (card.company ?? "").trim();
+    case "hiName": return words[0] ? `Hi, I'm ${words[0]}` : "";
     case "service1": return card.services[0] ?? "";
     case "service2": return card.services[1] ?? "";
     case "service3": return card.services[2] ?? "";
@@ -1024,6 +1093,85 @@ export function templateStartingText(
 export function withTemplateText(themeJson: Record<string, any> | null | undefined, id: string, key: string, value: string): Record<string, Record<string, string>> {
   const all = themeJson?.template_text && typeof themeJson.template_text === "object" ? themeJson.template_text : {};
   return { ...all, [id]: { ...(all[id] ?? {}), [key]: value } };
+}
+
+// ── Settings that belong to one template (theme_json.template_settings[id]) ──
+
+/** A template's own settings: Cinematic's video, Brand Studio's shape, Story's slides. */
+export function templateSettingsOf(themeJson: Record<string, any> | null | undefined, id: string): Record<string, any> {
+  const all = themeJson?.template_settings;
+  const mine = all && typeof all === "object" ? all[id] : null;
+  return mine && typeof mine === "object" ? mine : {};
+}
+
+/** theme_json.template_settings with some settings of one template changed. Other templates' settings are kept. */
+export function withTemplateSettings(themeJson: Record<string, any> | null | undefined, id: string, patch: Record<string, any>): Record<string, Record<string, any>> {
+  const all = themeJson?.template_settings && typeof themeJson.template_settings === "object" ? themeJson.template_settings : {};
+  return { ...all, [id]: { ...(all[id] ?? {}), ...patch } };
+}
+
+/** Cinematic's cover video: what the editor accepts. The storage bucket refuses anything larger. */
+export const COVER_VIDEO_LIMITS = { maxBytes: 25 * 1024 * 1024, maxSeconds: 30, types: ["video/mp4", "video/webm"] } as const;
+
+/** Brand Studio: the pattern shape used when the pro has no logo. */
+export const BRAND_SHAPES = [
+  { id: "drop", label: "Drop" }, { id: "circle", label: "Circle" }, { id: "diamond", label: "Diamond" }, { id: "bolt", label: "Bolt" },
+] as const;
+export type BrandShapeId = (typeof BRAND_SHAPES)[number]["id"];
+export const brandShapeOf = (settings: Record<string, any> | null | undefined): BrandShapeId =>
+  BRAND_SHAPES.some((x) => x.id === settings?.shape) ? settings!.shape : "drop";
+
+/** Brand Studio: headline and body fonts that go together. Only the pair in use is loaded. */
+export const BRAND_FONT_PAIRS: Array<{ id: string; label: string; primary: string; secondary: string }> = [
+  { id: "bricolage", label: "Bricolage", primary: "Bricolage Grotesque", secondary: "Bricolage Grotesque" },
+  { id: "sora", label: "Sora + Inter", primary: "Sora", secondary: "Inter" },
+  { id: "archivo", label: "Archivo Black + Archivo", primary: "Archivo Black", secondary: "Archivo" },
+  { id: "playfair", label: "Playfair + Lato", primary: "Playfair Display", secondary: "Lato" },
+  { id: "oswald", label: "Oswald + Source Sans", primary: "Oswald", secondary: "Source Sans 3" },
+  { id: "space", label: "Space Grotesk", primary: "Space Grotesk", secondary: "Space Grotesk" },
+  { id: "dmserif", label: "DM Serif + DM Sans", primary: "DM Serif Display", secondary: "DM Sans" },
+  { id: "barlow", label: "Barlow Condensed + Barlow", primary: "Barlow Condensed", secondary: "Barlow" },
+  { id: "fraunces", label: "Fraunces + Inter", primary: "Fraunces", secondary: "Inter" },
+  { id: "anton", label: "Anton + Roboto", primary: "Anton", secondary: "Roboto" },
+  { id: "poppins", label: "Poppins", primary: "Poppins", secondary: "Poppins" },
+  { id: "rubik", label: "Rubik", primary: "Rubik", secondary: "Rubik" },
+];
+
+/** Story: the slides a card can show, in their starting order. The last two start hidden. */
+export const STORY_SLIDES = [
+  { id: "intro", label: "Hello", hidden: false },
+  { id: "services", label: "Services", hidden: false },
+  { id: "photo", label: "Latest job photo", hidden: false },
+  { id: "about", label: "About", hidden: true },
+  { id: "photo2", label: "Second photo", hidden: true },
+  { id: "book", label: "Book or ask", hidden: false },
+] as const;
+export const STORY_MAX_SLIDES = 6;
+
+/** Story's slides in the pro's order, each on or off. Unknown ids are dropped and new ones are added at the end. */
+export function storySlidesOf(settings: Record<string, any> | null | undefined): Array<{ id: string; label: string; hidden: boolean }> {
+  const saved = Array.isArray(settings?.slides) ? (settings!.slides as Array<{ id?: string; hidden?: boolean }>) : [];
+  const out: Array<{ id: string; label: string; hidden: boolean }> = [];
+  for (const sv of saved) {
+    const def = STORY_SLIDES.find((d) => d.id === sv?.id);
+    if (def && !out.some((o) => o.id === def.id)) out.push({ id: def.id, label: def.label, hidden: sv.hidden === true });
+  }
+  for (const def of STORY_SLIDES) if (!out.some((o) => o.id === def.id)) out.push({ id: def.id, label: def.label, hidden: def.hidden });
+  return out.slice(0, STORY_MAX_SLIDES);
+}
+
+/**
+ * Wallet buttons on the Wallet Pass template. Neither pass can be made yet (the wallet
+ * feature has no Apple or Google credentials), so neither button shows. Switch one on here
+ * once its pass really downloads.
+ */
+export const WALLET_PASS_SUPPORT = { apple: false, google: false };
+
+/** The wallet buttons to show on this device: none for a wallet that is not switched on, and never the other phone's wallet. */
+export function walletButtonsFor(userAgent: string, support: { apple: boolean; google: boolean } = WALLET_PASS_SUPPORT): { apple: boolean; google: boolean } {
+  const android = /android/i.test(userAgent);
+  const apple = /iphone|ipad|ipod|macintosh/i.test(userAgent);
+  return { apple: support.apple && !android, google: support.google && !(apple && !android) };
 }
 
 /**

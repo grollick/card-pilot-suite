@@ -9,7 +9,7 @@ import { getPatternSvg, type CardThemeOverrides, METALLIC_GRADIENTS, type Metall
 import { CTA_ICON_MAP } from "./CtaEditor";
 import type { CtaItem } from "./CtaEditor";
 import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } from "@/lib/cardTokens";
-import { templateForLayout } from "@/lib/cardTemplates";
+import { templateForLayout, walletButtonsFor } from "@/lib/cardTemplates";
 import CardTemplateV2, { v2PageBackground } from "./CardTemplateV2";
 import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "./CardTemplateHero";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
@@ -84,6 +84,8 @@ interface Props {
   lookChangeRef?: React.MutableRefObject<(() => void) | null>;
   /** The pro's wording for the template on show (theme_json.template_text[id]). */
   templateText?: Record<string, string>;
+  /** The worn template's own settings (theme_json.template_settings[id]). */
+  templateSettings?: Record<string, any>;
 }
 
 /** Where a logo may sit on the cover, as a percentage of the cover's width and height. */
@@ -344,7 +346,7 @@ export default function CardBuilderPreview({
   logoCustomPosition, onLogoCustomPositionChange,
   previewDevice: externalDevice, hideToolbar,
   frameless = false, onHeaderTap, activeSectionId,
-  repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText,
+  repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText, templateSettings,
 }: Props) {
   const calm = !!useReducedMotion();
 
@@ -362,7 +364,7 @@ export default function CardBuilderPreview({
   const templateHero = isTemplateHeaderLayout(previewTheme.header.layout);
   const bookingOn = sections.some((sec) => sec.id === "booking" && sec.enabled);
   const { data: ownHours } = useAvailability();
-  const nextSlots = useNextBookingSlots(profile?.handle, (previewTheme.header.layout === "compact" || !!v2?.needs?.slots) && bookingOn, ownHours as any[] | undefined, 3, !!v2);
+  const nextSlots = useNextBookingSlots(profile?.handle, (previewTheme.header.layout === "compact" || !!v2?.needs?.slots) && bookingOn, ownHours as any[] | undefined, v2?.needs?.slotsSameDay ? 6 : 3, !!v2 && !v2.needs?.slotsSameDay);
   const hoursLine = useTemplateHours(profile?.handle, !!v2?.needs?.hours, ownHours as any[] | undefined);
   // Sections the template draws itself are part of the top of the card, not the list under it.
   const ownedByTemplate = (id: string) => !!v2?.owns?.includes(id);
@@ -610,6 +612,10 @@ export default function CardBuilderPreview({
                       slots={nextSlots}
                       hours={hoursLine}
                       text={templateText}
+                      settings={templateSettings}
+                      logoUrl={logoUrl}
+                      cardUrl={profile?.handle ? `${window.location.origin}/${profile.handle}` : null}
+                      wallet={walletButtonsFor(navigator.userAgent)}
                       editor
                       onEditPart={setEditingSection}
                       activePart={activeSectionId}

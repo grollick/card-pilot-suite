@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AskForMoreRoom from "@/components/beta/AskForMoreRoom";
 import {
-  CARD_TEMPLATES_V2, buildTemplateLook, isProTemplate, templateTextOf,
+  CARD_TEMPLATES_V2, buildTemplateLook, isProTemplate, templateTextOf, templateSettingsOf, walletButtonsFor,
   type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { resolveThemeFromJson, getGoogleFontsUrl, type ResolvedCardTheme } from "@/lib/cardTokens";
@@ -36,6 +36,7 @@ export interface TemplateCardData {
   canBook?: boolean;
   slots?: string[] | null;
   hours?: string | null;
+  handle?: string | null;
 }
 
 /** The mockups were drawn on a 390 x 844 phone; a slide is that, shrunk. */
@@ -96,6 +97,10 @@ export function TemplateSlide({ template, data, keepColours, width, height }: { 
           slots={data.slots}
           hours={data.hours}
           text={templateTextOf(data.themeJson, template.id)}
+          settings={templateSettingsOf(data.themeJson, template.id)}
+          logoUrl={data.logoUrl}
+          cardUrl={data.handle ? `${window.location.origin}/${data.handle}` : null}
+          wallet={walletButtonsFor(navigator.userAgent)}
         />
       </div>
     </div>

@@ -4,8 +4,10 @@ import {
   ChevronRight, ArrowUpRight, ArrowRight, Instagram, Facebook, Linkedin, Twitter, Youtube, BadgeCheck, type LucideIcon,
 } from "lucide-react";
 import { type ResolvedCardTheme, contrastRatio, isDarkHex, legibleOn, mixHex, readableOn } from "@/lib/cardTokens";
-import { templateForLayout, templateStartingText } from "@/lib/cardTemplates";
+import { QRCodeSVG } from "qrcode.react";
+import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, type BrandShapeId } from "@/lib/cardTemplates";
 import GalleryLightbox from "./GalleryLightbox";
+import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 
 /**
@@ -44,6 +46,16 @@ export interface CardTemplateV2Props {
   hours?: string | null;
   /** The pro's own wording for this template (theme_json.template_text[id]). */
   text?: Record<string, string>;
+  /** The template's own settings (theme_json.template_settings[id]): Cinematic's video, Brand Studio's shape, Story's slides. */
+  settings?: Record<string, any>;
+  logoUrl?: string | null;
+  /** The card's public link, for the Wallet Pass QR code. */
+  cardUrl?: string | null;
+  /** Live: "Am I covered?" hands the visitor's postal code or ZIP to the quote request. Absent when the card has no quote request. */
+  onCovered?: (code: string) => void;
+  /** Wallet Pass: which wallet buttons to show, and what they do. */
+  wallet?: { apple?: boolean; google?: boolean };
+  onWallet?: (platform: "apple" | "google") => void;
   /** Editor only: friendly hints where something is still to add, and click-to-edit parts. */
   editor?: boolean;
   onEditPart?: (id: string) => void;
@@ -60,7 +72,17 @@ const ICONS: Record<string, LucideIcon> = {
 const SOCIAL: Record<string, LucideIcon> = {
   instagram: Instagram, facebook: Facebook, linkedin: Linkedin, twitter: Twitter, youtube: Youtube,
 };
-const PART_LABEL: Record<string, string> = { about: "About", services: "Services", gallery: "Gallery", booking: "Booking", social: "Social Links" };
+const PART_LABEL: Record<string, string> = { about: "About", services: "Services", gallery: "Gallery", booking: "Booking", social: "Social Links", projects: "Before / After Projects" };
+
+/** Brand Studio: one of four simple shapes, as a repeating background, for a pro with no logo. */
+const SHAPE_PATHS: Record<BrandShapeId, string> = {
+  drop: "M28 12c6 9 11 15 11 21a11 11 0 0 1-22 0c0-6 5-12 11-21z",
+  circle: "M28 15a13 13 0 1 0 0.01 0z",
+  diamond: "M28 12l14 16-14 16-14-16z",
+  bolt: "M31 10L17 31h9l-3 15 15-22h-9z",
+};
+const brandShapeImage = (shape: BrandShapeId, color: string) =>
+  `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><path d='${SHAPE_PATHS[shape]}' fill='${color}'/></svg>`)}")`;
 
 const stack = (name: string | undefined, kind: "sans" | "serif" | "mono" | "display" = "sans") =>
   `'${name || "Inter"}', ${kind === "serif" ? "Georgia, serif" : kind === "mono" ? "ui-monospace, monospace" : kind === "display" ? "Impact, sans-serif" : "system-ui, sans-serif"}`;
@@ -127,7 +149,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   const txt = (key: string): string => {
     const own = (p.text?.[key] ?? "").trim();
     if (own) return own;
-    return templateStartingText(tpl?.textFields?.find((x) => x.key === key), { about: aboutText, city, name, services: services.map((x) => x.name ?? "") });
+    return templateStartingText(tpl?.textFields?.find((x) => x.key === key), { about: aboutText, city, name, services: services.map((x) => x.name ?? ""), company, profession });
   };
 
   // ── Buttons ──
@@ -172,6 +194,10 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     <div data-editor-hint style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, border: `1.5px dashed ${ink}`, borderRadius: 10, color: ink, fontFamily: F2, fontSize: 13, fontWeight: 600, lineHeight: 1.3, padding: "8px 12px", textAlign: "center", textTransform: "none", letterSpacing: 0, ...style }}>
       <ImagePlus size={16} aria-hidden style={{ flexShrink: 0 }} /> {label}
     </div>
+  ) : null;
+  /** Editor only, and always there: a note about something the public card never shows (not a prompt to fill something in). */
+  const note = (label: string, ink: string, style: React.CSSProperties = {}) => p.editor ? (
+    <div data-editor-note style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 52, border: `1.5px dashed ${ink}`, borderRadius: 10, color: ink, fontFamily: F2, fontSize: 13, fontWeight: 600, lineHeight: 1.3, padding: "8px 12px", textAlign: "center", ...style }}>{label}</div>
   ) : null;
   /** A part of the template that belongs to a section: in the editor, clicking it opens that section's settings. */
   const part = (sid: string, children: React.ReactNode, style: React.CSSProperties = {}) => {
@@ -847,6 +873,355 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
             ].map(([l, v], i) => cell(l, v, i, n))}
           </div>
         </div>
+      </>);
+    }
+
+    // ─── Cinematic: tall cover with a slow zoom (or the pro's short video), big name over it, a sweep of light on Call ───
+    case "cinematic": {
+      const video = typeof p.settings?.video_url === "string" ? p.settings.video_url.trim() : "";
+      const three = acts.filter((a) => a !== callAct);
+      const glass: React.CSSProperties = { background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#FFFFFF" };
+      const sky = mixHex(brand, "#FFFFFF", 0.6);
+      return top({ color: "#FFFFFF", overflow: "hidden" }, <>
+        <div style={{ position: "relative", overflow: "hidden" }}>
+          <div className="v2-kb" style={{ position: "absolute", inset: 0 }}>{cover({ width: "100%", height: "100%" })}</div>
+          {video && <CoverVideo src={video} poster={p.coverUrl} still={p.still} />}
+          <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 0, height: 120, background: `linear-gradient(180deg, ${rgba(bg, 0.55)}, ${rgba(bg, 0)})` }} />
+          <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
+            <div aria-hidden style={{ height: "min(300px, 77cqw)" }} />
+            {/* Text starts below the first 72px of this fade, where it is already at least 88% dark: white reads at AA on any photo or video. */}
+            <div data-photo-fade className="v2-rise" style={{ background: `linear-gradient(180deg, ${rgba(bg, 0)} 0px, ${rgba(bg, 0.88)} 72px, ${bg} 100%)`, padding: "84px 24px 0" }}>
+              {company && para({ fontSize: 13, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: sky }, company)}
+              {h1({ marginTop: 8, fontSize: "clamp(36px, 12.8cqw, 50px)", lineHeight: 0.95, fontWeight: 800, letterSpacing: "-0.035em", color: "#FFFFFF" },
+                words.length === 2 ? <>{words[0]}{" "}<br />{words[1]}</> : name)}
+              {on("about") && (aboutText || p.editor) && part("about", aboutText
+                ? para({ fontSize: 15, lineHeight: 1.5, color: text, maxWidth: 320 }, aboutText)
+                : hint("Add a line or two about your work"), { marginTop: 12 })}
+              {!on("about") && dot(profession, city) && para({ marginTop: 12, fontSize: 15, color: text }, dot(profession, city))}
+            </div>
+          </div>
+        </div>
+        <div style={{ padding: "22px 24px 0", display: "flex", flexDirection: "column", gap: 10 }}>
+          {callAct && (
+            <div data-card-actions="v2" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {btn(callAct, { position: "relative", overflow: "hidden", height: 56, borderRadius: 18, background: brand, color: readableOn(brand), fontSize: 16 }, <>
+                <span aria-hidden className="v2-sweep" style={{ position: "absolute", top: 0, bottom: 0, left: 0, width: "40%", background: "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.28), rgba(255,255,255,0))", transform: "translateX(-120%)", pointerEvents: "none" }} />
+                {icon(callAct.id, 18, readableOn(brand), 2.2)}{callLabel(callAct)}
+              </>)}
+              {three.length > 0 && (
+                <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(three.length, 3)}, minmax(0, 1fr))`, gap: 10 }}>
+                  {three.map((a) => btn(a, { height: 50, borderRadius: 16, fontSize: 14, fontWeight: 600, padding: "0 6px", ...glass }, a.label))}
+                </div>
+              )}
+            </div>
+          )}
+          {video
+            ? <WatchRow src={video} thumb={gallery[0]?.url || p.coverUrl} title={txt("watchTitle")} note={txt("watchNote")} disabled={p.editor || p.still} ink="#FFFFFF" muted={muted} bg="rgba(255,255,255,0.06)" />
+            : note("Add a short video in Template settings and a Watch row shows here", "#FFFFFF")}
+        </div>
+      </>);
+    }
+
+    // ─── Before and After: a slider to drag across the latest job, the pro and their buttons, the other jobs under it ───
+    case "before_after": {
+      const projectsOn = !!sec("projects")?.enabled;
+      const pairs: ComparePair[] = (projectsOn ? (sec("projects")?.content?.items as Array<{ title?: string; description?: string; beforeImage?: string; afterImage?: string }> | undefined) ?? [] : [])
+        .filter((x) => x?.beforeImage && x?.afterImage)
+        .map((x) => ({ before: x.beforeImage!, after: x.afterImage!, title: (x.title ?? "").trim(), description: (x.description ?? "").trim() }));
+      const wide = quoteAct ?? primary;
+      const side = acts.filter((a) => a !== wide).slice(0, 2);
+      const extra = acts.filter((a) => a !== wide && !side.includes(a));
+      const who = (
+        <>
+          <div style={{ margin: "18px 20px 0", paddingTop: 16, borderTop: `1px solid ${line}`, display: "flex", alignItems: "center", gap: 12 }}>
+            {avatar(56)}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {h1({ fontSize: 20, fontWeight: 800 }, name)}
+              {dot(company || profession, city) && para({ marginTop: 2, fontSize: 14, color: muted }, dot(company || profession, city))}
+            </div>
+          </div>
+          {wide && (
+            <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: `1fr ${side.map(() => "52px").join(" ")}`.trim(), gap: 8, padding: "16px 20px 0" }}>
+              {btn(wide, { height: 52, borderRadius: 16, background: brand, color: readableOn(brand), fontSize: 16, padding: "0 8px" }, wide.label)}
+              {side.map((a) => btn(a, { height: 52, borderRadius: 16, border: `1.5px solid ${mixHex(brand, surface, 0.82)}` }, icon(a.id, 20, brandInk) ?? <span style={{ color: brandInk }}>{a.label.charAt(0)}</span>, a.label))}
+              {extra.length > 0 && (
+                <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {extra.map((a) => btn(a, { flex: "1 1 auto", padding: "0 14px", borderRadius: 16, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, fontSize: 14, fontWeight: 600, color: strong }, <>{icon(a.id, 16, brandInk)}{a.label}</>))}
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      );
+      return top({}, pairs.length
+        ? part("projects", <CompareSlider pairs={pairs} kicker={txt("kicker")} moreHeading={txt("moreHeading")} headingFont={F1}
+            c={{ brand, onBrand: readableOn(brand), brandInk, deep, strong, muted, line }}>{who}</CompareSlider>, { borderRadius: 0 })
+        : <>
+            <div style={{ position: "relative", height: "min(420px, 108cqw)" }}>
+              {cover({ width: "100%", height: "100%" })}
+              {p.editor && part("projects", hint("Add a before and after", "#0B1220", { background: "#FFFFFF" }), { position: "absolute", left: 16, right: 16, bottom: 16 })}
+            </div>
+            {who}
+          </>);
+    }
+
+    // ─── Brand Studio: the brand colour edge to edge, a pattern of the pro's logo, a huge headline, a cream sheet ───
+    case "brand_studio": {
+      const ink = readableOn(brand);
+      const soft = mixHex(ink, brand, 0.16);
+      const headline = txt("headline") || name;
+      const who = dot(headline.toLowerCase() === name.toLowerCase() ? "" : name, profession, city);
+      const others = acts.filter((a) => a !== callAct && a.id !== "quote");
+      const quoteTile = quoteAct && quoteAct !== callAct ? quoteAct : undefined;
+      const pattern = p.logoUrl ? `url("${p.logoUrl}")` : brandShapeImage(brandShapeOf(p.settings), ink);
+      return top({ background: brand, color: ink, overflow: "hidden" }, <>
+        <div aria-hidden data-v2-pattern={p.logoUrl ? "logo" : brandShapeOf(p.settings)} style={{ position: "absolute", inset: 0, backgroundImage: pattern, backgroundSize: p.logoUrl ? "34px 34px" : "56px 56px", backgroundRepeat: p.logoUrl ? "space" : "repeat", opacity: 0.13, pointerEvents: "none" }} />
+        <div style={{ position: "relative", padding: "46px 24px 0" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {p.logoUrl
+              ? <img data-card-logo src={p.logoUrl} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "contain", background: "#FFFFFF", flex: "none" }} />
+              : <span aria-hidden style={{ width: 46, height: 46, borderRadius: "50%", background: ink, flex: "none", backgroundImage: brandShapeImage(brandShapeOf(p.settings), brand), backgroundSize: "40px 40px", backgroundPosition: "center", backgroundRepeat: "no-repeat" }} />}
+            {company && <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", overflowWrap: "anywhere" }}>{company}</span>}
+          </div>
+          {h1({ marginTop: 22, fontSize: "clamp(40px, 16.4cqw, 64px)", lineHeight: 0.9, fontWeight: 800, letterSpacing: "-0.04em", color: ink }, headline)}
+          {who && para({ marginTop: 14, fontSize: 16, color: soft }, who)}
+          {callAct && (
+            <div data-card-actions="v2" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 22 }}>
+              {btn(callAct, { flex: "1 1 150px", height: 54, borderRadius: 999, background: ink, color: legibleOn(brand, ink), fontSize: 16, fontWeight: 800, padding: "0 14px" }, callLabel(callAct))}
+              {others.map((a) => btn(a, { flex: "none", width: 54, height: 54, borderRadius: "50%", border: `2px solid ${ink}` }, icon(a.id, 21, ink) ?? <span style={{ color: ink }}>{a.label.charAt(0)}</span>, a.label))}
+            </div>
+          )}
+        </div>
+        <div style={{ position: "relative", marginTop: 30, background: bg, borderRadius: "30px 30px 0 0", padding: "22px 22px 0", color: strong }}>
+          {on("about") && (aboutText || p.editor) && part("about", (
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {avatar(54, { borderRadius: 16 })}
+              {aboutText ? para({ flex: 1, fontSize: 15, lineHeight: 1.4, color: text }, aboutText) : <div style={{ flex: 1 }}>{hint("Add a line or two about your work", brandInk)}</div>}
+            </div>
+          ))}
+          {on("services") && (services.length > 0 || p.editor) && part("services", services.length ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+              {services.map((s, i) => (
+                <div key={i} style={{ background: surface, borderRadius: 18, padding: 14, minWidth: 0 }}>
+                  {para({ fontSize: 17, fontWeight: 800 }, s.name)}
+                  {(s.price || s.description) && para({ marginTop: 3, fontSize: 13, color: muted }, s.price || s.description)}
+                </div>
+              ))}
+            </div>
+          ) : hint("Add your services", brandInk), { marginTop: 18 })}
+          {quoteTile && (
+            <div data-card-actions="v2" style={{ marginTop: 10 }}>
+              {btn(quoteTile, { width: "100%", minHeight: 56, borderRadius: 18, padding: 14, background: brand, color: ink, fontSize: 17, fontWeight: 800 }, quoteTile.label)}
+            </div>
+          )}
+        </div>
+      </>);
+    }
+
+    // ─── Live: who is on now, a drawn map of the service area, today's open times ───
+    case "live": {
+      const slots = (p.slots ?? []).slice(0, 6);
+      const today = slots.filter((x) => x.startsWith("Today, "));
+      const shown = (today.length ? today : slots).slice(0, 3);
+      const bookAct = act("book");
+      const firstTime = today.length ? slotParts(today[0])[1] : "";
+      const rest = acts.filter((a) => a !== callAct && a !== bookAct);
+      const sky = mixHex(brand, "#FFFFFF", 0.55);
+      const hasStatus = p.isOnDuty || slots.length > 0;
+      const card: React.CSSProperties = { background: surface, borderRadius: 22, overflow: "hidden", boxShadow: "0 1px 4px rgba(15,30,61,0.06)" };
+      return top({}, <>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "18px 20px 0" }}>
+          <div style={{ position: "relative", flex: "none" }}>
+            {avatar(60, { border: `3px solid ${surface}`, boxShadow: "0 4px 12px rgba(15,30,61,0.15)" })}
+            {p.isOnDuty && <span aria-hidden style={{ position: "absolute", right: 2, bottom: 2, width: 14, height: 14, borderRadius: "50%", background: brand, border: `2.5px solid ${surface}`, boxSizing: "border-box" }} />}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {h1({ fontSize: 21, fontWeight: 800 }, name)}
+            {dot(company, profession) && para({ marginTop: 1, fontSize: 13, color: muted }, dot(company, profession))}
+          </div>
+        </div>
+        {hasStatus ? (
+          <div data-v2-status style={{ margin: "16px 16px 0", background: deep, color: "#FFFFFF", borderRadius: 22, padding: "16px 18px" }}>
+            {p.isOnDuty && (
+              <div data-card-duty style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span aria-hidden style={{ position: "relative", width: 10, height: 10, flex: "none" }}>
+                  <span className="v2-ping" style={{ position: "absolute", inset: 0, borderRadius: "50%", background: sky }} />
+                  <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: sky }} />
+                </span>
+                <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: mixHex(brand, "#FFFFFF", 0.75) }}>Live now</span>
+              </div>
+            )}
+            {p.isOnDuty && para({ marginTop: 8, fontSize: 19, fontWeight: 700, color: "#FFFFFF" }, "On duty")}
+            {slots.length > 0 && para(p.isOnDuty ? { marginTop: 2, fontSize: 14, color: "#CBD5E1" } : { fontSize: 19, fontWeight: 700, color: "#FFFFFF" }, `Next open: ${slots[0]}`)}
+          </div>
+        ) : p.editor ? <div style={{ margin: "16px 16px 0" }}>{hint("Go on duty or set your hours and your status shows here", brandInk)}</div> : null}
+        {(city || p.editor) && (
+          <div data-v2-map style={{ margin: "12px 16px 0", ...card }}>
+            <div aria-hidden style={{ position: "relative", height: 170, background: mixHex(brand, surface, 0.9), overflow: "hidden" }}>
+              <svg viewBox="0 0 358 170" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+                <path d="M0 120 C 60 110 90 140 150 128 C 220 114 260 150 358 132 L358 170 L0 170 Z" fill={mixHex(brand, surface, 0.78)} />
+                <path d="M-10 60 C 80 40 150 90 230 62 S 340 30 370 54" fill="none" stroke={surface} strokeWidth="7" />
+                <path d="M60 -10 C 80 60 40 110 90 180" fill="none" stroke={surface} strokeWidth="5" />
+                <path d="M270 -10 C 250 50 300 100 280 180" fill="none" stroke={surface} strokeWidth="5" />
+                <path d="M-10 100 L 370 20" fill="none" stroke={surface} strokeWidth="3" />
+              </svg>
+              <div style={{ position: "absolute", left: "50%", top: "50%", width: 140, height: 140, margin: "-70px 0 0 -70px" }}>
+                <span className="v2-radar" style={{ position: "absolute", inset: 10, borderRadius: "50%", border: `2px solid ${brand}` }} />
+                <span style={{ position: "absolute", inset: 0, borderRadius: "50%", background: rgba(brand, 0.14), border: `1.5px dashed ${brand}` }} />
+                <span style={{ position: "absolute", left: 58, top: 58, width: 24, height: 24, borderRadius: "50%", background: brand, border: `4px solid ${surface}`, boxSizing: "border-box", boxShadow: `0 4px 10px ${rgba(brand, 0.4)}` }} />
+              </div>
+            </div>
+            <CoveredAsk
+              left={<>
+                <span style={{ display: "block", fontSize: 15, fontWeight: 700, color: strong }}>{txt("areaHeading")}</span>
+                {city ? <span style={{ display: "block", fontSize: 13, color: muted }}>{city}</span> : <span data-editor-hint style={{ display: "block", fontSize: 13, color: muted }}>Add your city in your profile</span>}
+              </>}
+              canAsk={p.editor || !!p.onCovered} onAsk={p.onCovered} ink={brandInk} line={line} strong={strong} brand={brand} onBrand={readableOn(brand)} />
+          </div>
+        )}
+        <div style={{ padding: "16px 16px 0" }}>
+          {bookingOn && owns.includes("booking") && (shown.length > 0 || p.editor) && part("booking", <>
+            {para({ marginBottom: 8, fontSize: 14, fontWeight: 700 }, today.length ? "Open today" : "Next open times")}
+            {shown.length ? (
+              <div style={{ display: "flex", gap: 8 }}>
+                {shown.map((slot) => {
+                  const [day, time] = slotParts(slot);
+                  return bookBtn(slot, { flex: 1, minWidth: 0, textAlign: "center", padding: "8px 2px", borderRadius: 14, background: surface, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, color: strong }, <>
+                    {!today.length && <span style={{ display: "block", fontSize: 11, color: muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{day}</span>}
+                    <span style={{ display: "block", fontSize: today.length ? 15 : 13, fontWeight: 700, whiteSpace: "nowrap" }}>{time}</span>
+                  </>);
+                })}
+              </div>
+            ) : hint("Set your hours and your open times show here", brandInk)}
+          </>)}
+          {note("Connect Google reviews (coming soon)", muted, { marginTop: 12, borderColor: line })}
+          {acts.length > 0 && (
+            <div data-card-actions="v2" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
+              {callAct && callAct !== bookAct && btn(callAct, { flex: "1 1 120px", height: 52, borderRadius: 16, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, background: surface, color: brandInk }, callAct.label)}
+              {bookAct && btn(bookAct, { flex: "1 1 120px", height: 52, borderRadius: 16, background: brand, color: readableOn(brand), padding: "0 8px" }, firstTime ? `Book ${firstTime}` : bookAct.label)}
+              {rest.map((a) => btn(a, { flex: "none", width: 52, height: 52, borderRadius: 16, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, background: surface }, icon(a.id, 20, brandInk) ?? <span style={{ color: brandInk }}>{a.label.charAt(0)}</span>, a.label))}
+            </div>
+          )}
+        </div>
+      </>);
+    }
+
+    // ─── Story: full-height slides built from the card, a bar of buttons that never leaves ───
+    case "story": {
+      const order = storySlidesOf(p.settings).filter((x) => !x.hidden);
+      const slideHint = (label: string) => hint(label, "#FFFFFF");
+      const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+      const firstSlot = (p.slots ?? [])[0];
+      const build = (sid: string): StorySlide | null => {
+        switch (sid) {
+          case "intro": return { id: sid, bg: p.coverUrl, bgPosition: `center ${p.coverOffsetY ?? 0}%`, kicker: txt("introKicker"), title: txt("introTitle") || name, text: order.length > 1 ? txt("introNote") : "" };
+          case "services": return services.length || p.editor ? { id: sid, bg: gallery[1]?.url || p.coverUrl, title: txt("servicesTitle"), chips: services.slice(0, 6).map((x) => x.name ?? ""), hint: services.length ? null : slideHint("Add your services") } : null;
+          case "photo": return gallery[0] || p.editor ? { id: sid, bg: gallery[0]?.url || p.coverUrl, kicker: txt("photoKicker"), kickerColor: mixHex(acc, "#FFFFFF", 0.6), title: txt("photoTitle") || (gallery[0]?.caption ?? "").trim(), hint: gallery[0] ? null : slideHint("Add a photo of a recent job") } : null;
+          case "photo2": return gallery[1] || p.editor ? { id: sid, bg: gallery[1]?.url || p.coverUrl, kicker: txt("photoKicker"), kickerColor: mixHex(acc, "#FFFFFF", 0.6), title: (gallery[1]?.caption ?? "").trim(), hint: gallery[1] ? null : slideHint("Add a second photo to your gallery") } : null;
+          case "about": return aboutText || p.editor ? { id: sid, bg: p.coverUrl, title: txt("aboutTitle"), text: cut(aboutText, 220), hint: aboutText ? null : slideHint("Add a few lines about your work") } : null;
+          case "book": return { id: sid, bg: p.coverUrl, bgPosition: `center ${p.coverOffsetY ?? 0}%`, title: txt("bookTitle"), text: firstSlot && bookingOn ? `Next open: ${firstSlot}` : "" };
+          default: return null;
+        }
+      };
+      const built = order.map((x) => build(x.id)).filter(Boolean) as StorySlide[];
+      const slides = built.length ? built : [build("intro")!];
+      const first = quoteAct ?? primary;
+      const second = act("book") && act("book") !== first ? act("book") : acts.find((a) => a !== first && a.id !== "call");
+      const round = acts.filter((a) => a !== first && a !== second).slice(0, 2);
+      const bar = first ? (
+        <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: [second ? "1fr 1fr" : "1fr", ...round.map(() => "52px")].join(" "), gap: 8 }}>
+          {btn(first, { height: 52, borderRadius: 999, background: "#FFFFFF", color: "#05080F", fontWeight: 800, padding: "0 8px" }, first === callAct ? callLabel(first) : first.label)}
+          {second && btn(second, { height: 52, borderRadius: 999, border: "1.5px solid rgba(255,255,255,0.75)", background: "rgba(5,8,15,0.35)", color: "#FFFFFF", padding: "0 8px" }, second.label)}
+          {round.map((a) => btn(a, { height: 52, borderRadius: "50%", background: brand }, icon(a.id, 20, readableOn(brand), 2.2) ?? <span style={{ color: readableOn(brand) }}>{a.label.charAt(0)}</span>, a.label))}
+        </div>
+      ) : null;
+      return top({ color: "#FFFFFF" }, (
+        <StoryDeck slides={slides} label={name} bar={bar} auto={!p.editor && !p.still} headingFont={F1}
+          fallbackBg={`linear-gradient(160deg, ${mixHex(brand, "#05080F", 0.55)}, #05080F)`}
+          avatar={avatar(34, { border: "2px solid #FFFFFF" })} />
+      ));
+    }
+
+    // ─── Wallet Pass: a pass with a tear line and a real QR code of the card's link ───
+    case "wallet_pass": {
+      const onPass = "#FFFFFF";
+      const sky = mixHex(brand, "#FFFFFF", 0.6);
+      const first = words[0] ?? "";
+      const fields = ([["Trade", profession], ["Area", city ?? ""], ["Hours", p.hours ? p.hours.split(",")[0] : ""]] as Array<[string, string]>).filter(([, v]) => v);
+      const wallets = (["apple", "google"] as const).filter((w) => p.wallet?.[w]);
+      const tile: React.CSSProperties = { height: 50, borderRadius: 14, fontSize: 15, padding: "0 6px" };
+      const tileOf = (a: CardAction, i: number): React.CSSProperties => i === 0 ? { ...tile, background: brand, color: readableOn(brand) }
+        : a.id === "quote" ? { ...tile, background: accTint, color: accInk } : { ...tile, background: surface, color: strong };
+      return top({ padding: "22px 22px 0" }, <>
+        {first && para({ fontSize: 13, fontWeight: 600, color: text }, `${first}'s card`)}
+        <div data-v2-pass style={{ marginTop: 14, background: deep, color: onPass, borderRadius: 22, boxShadow: "0 24px 40px rgba(15,30,61,0.28)", overflow: "hidden", position: "relative" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "16px 18px" }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: 14, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", overflowWrap: "anywhere" }}>
+              {p.logoUrl && <img data-card-logo src={p.logoUrl} alt="" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "contain", background: "#FFFFFF", flex: "none" }} />}
+              {company || name}
+            </span>
+            {txt("passLabel") && <span style={{ flex: "none", fontSize: 10, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: sky }}>{txt("passLabel")}</span>}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 18px 16px" }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {profession && para({ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: sky }, `Your ${profession}`)}
+              {h1({ marginTop: 2, fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", color: onPass }, name)}
+            </div>
+            {avatar(64, { borderRadius: 14 })}
+          </div>
+          {fields.length > 0 && (
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${fields.length}, minmax(0, 1fr))`, gap: 8, padding: "0 18px 18px" }}>
+              {fields.map(([l, v]) => (
+                <div key={l} style={{ minWidth: 0 }}>
+                  {para({ fontSize: 9, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: sky }, l)}
+                  {para({ marginTop: 3, fontSize: 14, fontWeight: 600, color: onPass }, v)}
+                </div>
+              ))}
+            </div>
+          )}
+          <div aria-hidden style={{ position: "relative", height: 20 }}>
+            <span style={{ position: "absolute", left: -10, top: 0, width: 20, height: 20, borderRadius: "50%", background: bg }} />
+            <span style={{ position: "absolute", right: -10, top: 0, width: 20, height: 20, borderRadius: "50%", background: bg }} />
+            <span style={{ position: "absolute", left: 16, right: 16, top: 9, borderTop: "2px dashed rgba(255,255,255,0.25)" }} />
+          </div>
+          {p.cardUrl && (
+            <div style={{ background: "#FFFFFF", margin: "6px 18px 18px", borderRadius: 16, padding: 14, display: "flex", alignItems: "center", gap: 14, color: "#0F1E3D" }}>
+              <div data-v2-qr={p.cardUrl} style={{ flex: "none", width: "min(112px, 30cqw)", lineHeight: 0 }}>
+                <QRCodeSVG value={p.cardUrl} size={112} level="M" bgColor="#FFFFFF" fgColor="#0F1E3D" style={{ width: "100%", height: "auto" }} role="img" aria-label="QR code for this card" />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                {para({ fontSize: 15, fontWeight: 800, color: "#0F1E3D" }, txt("scanTitle"))}
+                {txt("scanNote") && para({ marginTop: 4, fontSize: 12, lineHeight: 1.4, color: "#475569" }, txt("scanNote"))}
+              </div>
+            </div>
+          )}
+        </div>
+        {wallets.length > 0
+          ? (
+            <div data-v2-wallets style={{ display: "grid", gridTemplateColumns: `repeat(${wallets.length}, minmax(0, 1fr))`, gap: 10, marginTop: 18 }}>
+              {wallets.map((w) => (
+                <button key={w} type="button" data-v2-wallet={w} onClick={p.onWallet ? () => p.onWallet!(w) : undefined}
+                  style={{ minHeight: 50, borderRadius: 14, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, padding: "0 8px", boxSizing: "border-box", ...(w === "apple" ? { background: "#000000", color: "#FFFFFF", border: "none" } : { background: "#FFFFFF", color: "#0F1E3D", border: "1.5px solid #CBD5E1" }) }}>
+                  {w === "apple" ? "Add to Apple Wallet" : "Add to Google Wallet"}
+                </button>
+              ))}
+            </div>
+          )
+          : note("Apple and Google Wallet buttons show here once wallet passes are switched on", brandInk, { marginTop: 18 })}
+        {acts.length > 0 && (
+          <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(acts.length, 3)}, minmax(0, 1fr))`, gap: 10, marginTop: wallets.length ? 10 : 18 }}>
+            {acts.map((a, i) => btn(a, tileOf(a, i), a.label))}
+          </div>
+        )}
+        {on("services") && (services.length > 0 || p.editor) && part("services", <>
+          {para({ marginBottom: 8, fontSize: 14, fontWeight: 700 }, txt("servicesHeading"))}
+          {services.length ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {services.map((s, i) => <span key={i} style={{ background: surface, fontSize: 14, fontWeight: 600, padding: "9px 13px", borderRadius: 999, overflowWrap: "anywhere" }}>{s.name}</span>)}
+            </div>
+          ) : hint("Add your services", brandInk)}
+        </>, { marginTop: 20 })}
+        {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", photos({ h: 80, radius: 14, gap: 8 }), { marginTop: 14 })}
       </>);
     }
 

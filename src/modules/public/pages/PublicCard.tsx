@@ -71,7 +71,7 @@ import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
-import { templateForLayout, templateTextOf, themeForPlan } from "@/lib/cardTemplates";
+import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, walletButtonsFor } from "@/lib/cardTemplates";
 import { tierAtLeast } from "@/lib/planTiers";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
@@ -241,7 +241,9 @@ export default function PublicCard() {
 
   // Booking First template: the next open times, shown right under the name.
   const v2 = templateForLayout(theme.header.layout);
-  const nextSlots = useNextBookingSlots(handle, (theme.header.layout === "compact" || !!v2?.needs?.slots) && !!data?.hasAvailability, (data as any)?.availability, 3, !!v2);
+  const nextSlots = useNextBookingSlots(handle, (theme.header.layout === "compact" || !!v2?.needs?.slots) && !!data?.hasAvailability, (data as any)?.availability, v2?.needs?.slotsSameDay ? 6 : 3, !!v2 && !v2.needs?.slotsSameDay);
+  // Live template: the postal code or ZIP a visitor typed under "Am I covered?", handed to the quote request.
+  const [coveredCode, setCoveredCode] = useState<string | null>(null);
   const hoursLine = useTemplateHours(handle, !!v2?.needs?.hours && !!data?.hasAvailability, (data as any)?.availability);
 
   // ── Load Google Fonts ──
@@ -650,6 +652,18 @@ export default function PublicCard() {
                   onBook={() => navigate(`/book/${handle}`)}
                   hours={hoursLine}
                   text={templateTextOf(themeJson, v2.id)}
+                  settings={templateSettingsOf(themeJson, v2.id)}
+                  logoUrl={(themeJson.logo_url as string) || null}
+                  cardUrl={`${window.location.origin}/${handle}`}
+                  onCovered={enabledSections.has("quote_request") ? (code) => {
+                    setCoveredCode(code);
+                    document.getElementById("quote-request-section")?.scrollIntoView?.({ behavior: "smooth" });
+                  } : undefined}
+                  wallet={walletButtonsFor(navigator.userAgent)}
+                  onWallet={(platform) => {
+                    supabase.functions.invoke("generate-wallet-pass", { body: { handle, platform } })
+                      .then(({ data: pass }) => { if (pass?.url) window.open(pass.url, "_blank"); else toast.info("Wallet passes are not ready yet."); });
+                  }}
                   lightbox
                 />
               </div>
@@ -1564,6 +1578,7 @@ export default function PublicCard() {
                 handle={handle!}
                 metallicEffect={metallicEffect}
                 sectionContent={sectionContent("quote_request")}
+                prefill={coveredCode ? { location: coveredCode, description: `Do you cover my area? My postal code or ZIP is ${coveredCode}.` } : undefined}
               />
             </div>
           )}

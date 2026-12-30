@@ -37,9 +37,10 @@ import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import {
   getTemplate, getWholeTemplate, activeWholeTemplateId, hasCustomColours, buildTemplateLook,
-  applyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText,
+  applyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText, templateSettingsOf, withTemplateSettings,
 } from "@/lib/cardTemplates";
 import { isTemplateHeaderLayout, isV2HeaderLayout } from "@/lib/cardTokens";
+import TemplateSettingsPanel, { hasTemplateSettings } from "@/modules/card/components/TemplateSettingsPanel";
 import { useCardBuilderState } from "@/hooks/useCardBuilderState";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -536,6 +537,7 @@ export default function CardBuilder() {
     avatarUrl: s.avatarUrl,
     coverUrl: s.coverUrl,
     logoUrl: s.logoUrl,
+    handle: (s.profile as any)?.handle ?? null,
     actions: s.ctaConfig.filter((c) => c.enabled),
     iconsOnly: s.ctaIconsOnly,
     sections: s.sections,
@@ -573,8 +575,23 @@ export default function CardBuilder() {
         city: (s.profile as any)?.city ?? null,
         name: (s.editName ?? s.profile?.name) || "",
         services: (((s.sections.find((sec) => sec.id === "services")?.content as any)?.items ?? []) as Array<{ name?: string }>).map((i) => i?.name ?? "").filter(Boolean),
+        company: s.showCompany ? (s.editCompany ?? (s.profile as any)?.company) ?? null : null,
+        profession: s.displayJobTitle,
       })}
       onChange={changeTemplateText}
+    />
+  ) : null;
+
+  // ── Settings that belong to the worn template (saved in theme_json.template_settings) ──
+  const templateSettings = shownTemplate ? templateSettingsOf(s.themeJson, shownTemplate.id) : {};
+  const templateSettingsEl = wornTemplate && hasTemplateSettings(wornTemplate.id) ? (
+    <TemplateSettingsPanel
+      template={wornTemplate}
+      settings={templateSettings}
+      fonts={(s.themeJson?.fonts ?? {}) as { primary?: string; secondary?: string }}
+      hasLogo={!!s.logoUrl}
+      onSettings={(patch) => s.saveThemeField({ template_settings: withTemplateSettings(s.themeJson, wornTemplate.id, patch) })}
+      onFonts={(pair) => { lookChangeRef.current?.(); s.saveThemeField({ fonts: { ...(s.themeJson?.fonts ?? {}), ...pair, nameFont: null } }); }}
     />
   ) : null;
 
@@ -729,6 +746,7 @@ export default function CardBuilder() {
     onLogoCustomPositionChange: s.handleLogoCustomPositionChange,
     lookChangeRef,
     templateText,
+    templateSettings,
   };
 
   // ════════════════════════════════════════════════
@@ -1105,6 +1123,7 @@ export default function CardBuilder() {
         {!editingKnown && (
           <>
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
             <PanelSection title="Social Links" icon={Globe} defaultOpen>
@@ -1120,6 +1139,7 @@ export default function CardBuilder() {
           <>
             {canReposition && repositionEl}
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
             {editingSec && <PanelSection title="Headline" icon={Pencil} defaultOpen>{sectionFields}</PanelSection>}
@@ -1513,6 +1533,7 @@ export default function CardBuilder() {
               <div className="space-y-3">
                 {canReposition && repositionEl}
                 <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
                 <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
                 {editingSec && (
