@@ -1,0 +1,889 @@
+import React from "react";
+import {
+  Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock, Check,
+  ChevronRight, ArrowUpRight, ArrowRight, Instagram, Facebook, Linkedin, Twitter, Youtube, BadgeCheck, type LucideIcon,
+} from "lucide-react";
+import { type ResolvedCardTheme, contrastRatio, isDarkHex, legibleOn, mixHex, readableOn } from "@/lib/cardTokens";
+import { templateForLayout, templateStartingText } from "@/lib/cardTemplates";
+import GalleryLightbox from "./GalleryLightbox";
+import type { CardAction } from "./CardTemplateHero";
+
+/**
+ * The second template set. One component draws the whole top of the card for a template,
+ * from the pro's own card data: name, photos, buttons, and the sections the template lays
+ * out itself (its `owns` list). The public card, the editor preview and the picker's slides
+ * all draw this same component from the same values, so a template looks the same in all
+ * three. Everything is plain inline-styled markup; the only motion is a few CSS classes
+ * (transform and opacity only) that switch off with reduced motion.
+ *
+ * Adding a template: one entry in CARD_TEMPLATES_V2 and one case in the switch below.
+ */
+
+export interface CardTemplateV2Props {
+  theme: ResolvedCardTheme;
+  name: string;
+  profession?: string;
+  company?: string | null;
+  city?: string | null;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
+  coverOffsetY?: number;
+  coverFlipX?: boolean;
+  isOnDuty?: boolean;
+  /** The pro passed a verification check. Never shown otherwise. */
+  verified?: boolean;
+  actions: CardAction[];
+  onAction?: (id: string) => void;
+  sections: Array<{ id: string; enabled?: boolean; content?: any }>;
+  /** Booking is switched on and the pro has set hours. */
+  canBook?: boolean;
+  /** The next open times ("Today, 2:30 PM"), or null when there are none to show. */
+  slots?: string[] | null;
+  onBook?: () => void;
+  /** Opening hours in one line, or null. */
+  hours?: string | null;
+  /** The pro's own wording for this template (theme_json.template_text[id]). */
+  text?: Record<string, string>;
+  /** Editor only: friendly hints where something is still to add, and click-to-edit parts. */
+  editor?: boolean;
+  onEditPart?: (id: string) => void;
+  activePart?: string | null;
+  /** Picker slides: a still picture, no animation. */
+  still?: boolean;
+  /** Public card: tapping a photo opens it full screen. */
+  lightbox?: boolean;
+}
+
+const ICONS: Record<string, LucideIcon> = {
+  call: Phone, text: MessageSquare, email: Mail, book: Calendar, quote: FileText, vcard: Download, website: Globe,
+};
+const SOCIAL: Record<string, LucideIcon> = {
+  instagram: Instagram, facebook: Facebook, linkedin: Linkedin, twitter: Twitter, youtube: Youtube,
+};
+const PART_LABEL: Record<string, string> = { about: "About", services: "Services", gallery: "Gallery", booking: "Booking", social: "Social Links" };
+
+const stack = (name: string | undefined, kind: "sans" | "serif" | "mono" | "display" = "sans") =>
+  `'${name || "Inter"}', ${kind === "serif" ? "Georgia, serif" : kind === "mono" ? "ui-monospace, monospace" : kind === "display" ? "Impact, sans-serif" : "system-ui, sans-serif"}`;
+const rgba = (hex: string, a: number) => {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex) ?? ["", "000000"];
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+/** White when it reads as large text on the colour, otherwise whichever of white and near-black reads best. */
+const onLarge = (bg: string) => (contrastRatio("#FFFFFF", bg) >= 3 ? "#FFFFFF" : readableOn(bg));
+const reset: React.CSSProperties = { marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 };
+
+/** Page-wide background a template needs behind the standard sections too (Blueprint's grid). */
+export function v2PageBackground(theme: ResolvedCardTheme): React.CSSProperties | null {
+  if (theme.header.layout !== "v2_blueprint") return null;
+  const l = (a: number) => `rgba(255,255,255,${a})`;
+  return {
+    backgroundColor: theme.palette.background,
+    backgroundImage: `linear-gradient(${l(0.09)} 1px, transparent 1px), linear-gradient(90deg, ${l(0.09)} 1px, transparent 1px), linear-gradient(${l(0.04)} 1px, transparent 1px), linear-gradient(90deg, ${l(0.04)} 1px, transparent 1px)`,
+    backgroundSize: "60px 60px, 60px 60px, 12px 12px, 12px 12px",
+  };
+}
+
+export default function CardTemplateV2(p: CardTemplateV2Props) {
+  const { theme, name, city } = p;
+  const { palette, fonts } = theme;
+  const tpl = templateForLayout(theme.header.layout);
+  const id = tpl?.id ?? "horizon";
+  const owns = tpl?.owns ?? [];
+
+  // ── Colours, all worked out from the card's four ──
+  const bg = palette.background, brand = palette.primary, acc = palette.accent;
+  const dark = isDarkHex(bg);
+  const surface = theme.section.surface ?? (dark ? mixHex(bg, "#FFFFFF", 0.07) : "#FFFFFF");
+  const strong = dark ? "#FFFFFF" : mixHex("#0B1220", brand, 0.14);
+  const text = legibleOn(palette.secondary, dark ? bg : surface);
+  const muted = legibleOn(mixHex(palette.secondary, bg, 0.22), dark ? surface : bg);
+  const line = mixHex(palette.secondary, bg, 0.82);
+  const brandInk = legibleOn(brand, surface);
+  const tint = mixHex(brand, surface, 0.9);
+  const tintInk = legibleOn(mixHex(brand, "#0B1220", 0.3), tint);
+  const accTint = mixHex(acc, surface, 0.9);
+  const accInk = legibleOn(mixHex(acc, "#0B1220", 0.25), accTint);
+  const deep = mixHex(brand, "#050B1A", 0.72);
+  const F1 = stack(fonts.nameFont || fonts.primary, id === "ledger" || id === "luxe" ? "serif" : id === "magazine" ? "display" : "sans");
+  const F2 = stack(fonts.secondary, id === "blueprint" ? "mono" : "sans");
+
+  // ── The pro's own content ──
+  const sec = (sid: string) => p.sections.find((s) => s.id === sid);
+  const on = (sid: string) => !!sec(sid)?.enabled && owns.includes(sid);
+  const aboutText = ((sec("about")?.enabled && sec("about")?.content?.text) || "").trim() as string;
+  const services = (sec("services")?.enabled ? (sec("services")?.content?.items as Array<{ name?: string; description?: string; price?: string }> | undefined) ?? [] : [])
+    .filter((s) => (s?.name ?? "").trim());
+  const gallery = (sec("gallery")?.enabled ? (sec("gallery")?.content?.images as Array<{ url?: string; caption?: string }> | undefined) ?? [] : [])
+    .filter((g) => g?.url) as Array<{ url: string; caption?: string }>;
+  const socials = (sec("social")?.enabled ? (sec("social")?.content?.links as Array<{ platform?: string; url?: string }> | undefined) ?? [] : []).filter((l) => l?.url);
+  const bookingOn = !!sec("booking")?.enabled && (p.editor || !!p.canBook);
+  const company = p.company && p.company.trim() && p.company.trim().toLowerCase() !== name.trim().toLowerCase() ? p.company.trim() : "";
+  const profession = (p.profession ?? "").trim();
+  const words = name.trim().split(/\s+/);
+  const dot = (...parts: Array<string | null | undefined>) => parts.filter(Boolean).join(" · ");
+
+  /** The pro's wording for a template field, else where the field says its starting text comes from. */
+  const txt = (key: string): string => {
+    const own = (p.text?.[key] ?? "").trim();
+    if (own) return own;
+    return templateStartingText(tpl?.textFields?.find((x) => x.key === key), { about: aboutText, city, name, services: services.map((x) => x.name ?? "") });
+  };
+
+  // ── Buttons ──
+  const acts = p.actions;
+  const primary = acts.find((a) => a.isPrimary) ?? acts[0];
+  const act = (aid: string) => acts.find((a) => a.id === aid);
+  const callAct = act("call") ?? primary;
+  const quoteAct = act("quote");
+  const callLabel = (a: CardAction) => (a.id === "call" && a.label.trim().toLowerCase() === "call" ? "Call now" : a.label);
+  const icon = (aid: string, size: number, color: string, strokeWidth = 2) => {
+    const I = ICONS[aid];
+    return I ? <I size={size} color={color} strokeWidth={strokeWidth} aria-hidden /> : null;
+  };
+  const btn = (a: CardAction, style: React.CSSProperties, children: React.ReactNode, label?: string) => (
+    <button key={a.id} type="button" data-card-action={a.id} aria-label={label} title={label} onClick={p.onAction ? () => p.onAction!(a.id) : undefined}
+      style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 44, cursor: "pointer", border: "none", background: "transparent", padding: 0, margin: 0, color: "inherit", fontFamily: "inherit", fontSize: 15, fontWeight: 700, lineHeight: 1.15, textAlign: "center", boxSizing: "border-box", ...style }}>
+      {children}
+    </button>
+  );
+  const bookBtn = (key: string, style: React.CSSProperties, children: React.ReactNode) => (
+    <button key={key} type="button" data-book-slot onClick={p.onBook}
+      style={{ minHeight: 44, cursor: "pointer", border: "none", background: "transparent", padding: 0, margin: 0, color: "inherit", fontFamily: "inherit", boxSizing: "border-box", ...style }}>
+      {children}
+    </button>
+  );
+
+  // ── Pieces ──
+  const img = (src: string, style: React.CSSProperties, alt = "") => <img src={src} alt={alt} loading="lazy" style={{ objectFit: "cover", display: "block", ...style }} />;
+  const cover = (style: React.CSSProperties, fallbackSrc?: string | null) => {
+    const src = p.coverUrl || fallbackSrc;
+    return src
+      ? img(src, { ...style, objectPosition: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center", transform: p.coverUrl && p.coverFlipX ? "scaleX(-1)" : undefined })
+      : <div aria-hidden style={{ ...style, background: `linear-gradient(135deg, ${dark ? mixHex(bg, "#FFFFFF", 0.12) : brand}, ${dark ? mixHex(bg, "#FFFFFF", 0.04) : deep})` }} />;
+  };
+  const avatar = (size: number | string, style: React.CSSProperties = {}) => {
+    const box: React.CSSProperties = { width: size, height: size, borderRadius: "50%", flexShrink: 0, boxSizing: "border-box", ...style };
+    return p.avatarUrl
+      ? <img data-card-avatar src={p.avatarUrl} alt={name} loading="lazy" style={{ objectFit: "cover", display: "block", ...box }} />
+      : <div data-card-avatar aria-hidden style={{ display: "flex", alignItems: "center", justifyContent: "center", background: dark ? mixHex(bg, "#FFFFFF", 0.14) : tint, color: dark ? "#FFFFFF" : tintInk, fontFamily: F1, fontWeight: 700, fontSize: typeof size === "number" ? Math.round(size * 0.4) : 32, ...box }}>{name.charAt(0).toUpperCase() || "?"}</div>;
+  };
+  const hint = (label: string, ink: string = dark ? "#FFFFFF" : brandInk, style: React.CSSProperties = {}) => p.editor ? (
+    <div data-editor-hint style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 52, border: `1.5px dashed ${ink}`, borderRadius: 10, color: ink, fontFamily: F2, fontSize: 13, fontWeight: 600, lineHeight: 1.3, padding: "8px 12px", textAlign: "center", textTransform: "none", letterSpacing: 0, ...style }}>
+      <ImagePlus size={16} aria-hidden style={{ flexShrink: 0 }} /> {label}
+    </div>
+  ) : null;
+  /** A part of the template that belongs to a section: in the editor, clicking it opens that section's settings. */
+  const part = (sid: string, children: React.ReactNode, style: React.CSSProperties = {}) => {
+    if (!p.editor || !p.onEditPart) return <div data-card-section={sid} style={style}>{children}</div>;
+    const open = (e: React.SyntheticEvent) => { e.preventDefault(); e.stopPropagation(); p.onEditPart!(sid); };
+    return (
+      <div data-card-section={sid} style={style} role="button" tabIndex={0} aria-label={`Edit ${PART_LABEL[sid] ?? sid}`}
+        className={`v2-part${p.activePart === sid ? " v2-part-on" : ""}`} onClick={open}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) open(e); }}>
+        {children}
+      </div>
+    );
+  };
+  const photos = (o: { h: number; radius: number; gap: number; border?: string; filter?: string }) => {
+    const count = gallery.length >= 6 ? 6 : Math.min(gallery.length, 3);
+    if (!count) return hint("Add photos of your work and they show here");
+    const tile: React.CSSProperties = { borderRadius: o.radius, border: o.border, filter: o.filter, boxSizing: "border-box" };
+    return (
+      <div data-v2-photos={count}>
+        {p.lightbox
+          ? <GalleryLightbox images={gallery} radii={`${o.radius}px`} palette={palette} columns={3} tileHeight={o.h} gap={o.gap} max={count} tileStyle={tile} />
+          : <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: o.gap }}>
+              {gallery.slice(0, count).map((g, i) => img(g.url, { width: "100%", height: o.h, ...tile }, g.caption || "")).map((el, i) => <React.Fragment key={i}>{el}</React.Fragment>)}
+            </div>}
+      </div>
+    );
+  };
+  const dutyPill = (bgc: string, ink: string, dotc: string, label = "On duty") => p.isOnDuty ? (
+    <span data-card-duty style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 6, background: bgc, color: ink, fontSize: 12, fontWeight: 700, lineHeight: 1, padding: "6px 10px", borderRadius: 999 }}>
+      <span aria-hidden style={{ width: 7, height: 7, borderRadius: "50%", background: dotc }} />{label}
+    </span>
+  ) : null;
+  const slotParts = (slot: string): [string, string] => { const i = slot.lastIndexOf(", "); return i === -1 ? ["", slot] : [slot.slice(0, i), slot.slice(i + 2)]; };
+  const top = (style: React.CSSProperties, children: React.ReactNode) => (
+    <div data-v2-top={id} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
+      {children}
+    </div>
+  );
+  // The colour is always set here: the app's own heading colour must not leak onto a card.
+  const h1 = (style: React.CSSProperties, children: React.ReactNode) => <h1 style={{ ...reset, fontFamily: F1, overflowWrap: "anywhere", color: dark ? "#FFFFFF" : strong, ...style }}>{children}</h1>;
+  const para = (style: React.CSSProperties, children: React.ReactNode) => <p style={{ ...reset, overflowWrap: "anywhere", ...style }}>{children}</p>;
+  const capsHeading = (label: string, color: string, style: React.CSSProperties = {}) => para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, ...style }, label);
+
+  switch (id) {
+    // ─── Horizon: wave under the photo, round photo, round icon buttons, soft cards ───
+    case "horizon": {
+      const big = acts.length > 1 ? quoteAct : undefined;
+      const row = acts.filter((a) => a !== big);
+      const card: React.CSSProperties = { background: surface, borderRadius: 20, padding: 18, boxShadow: "0 2px 10px rgba(15,30,61,0.06)" };
+      return top({}, <>
+        <div style={{ position: "relative", height: 250, overflow: "hidden" }}>
+          {cover({ width: "100%", height: "100%" })}
+          <svg aria-hidden viewBox="0 0 390 70" preserveAspectRatio="none" style={{ position: "absolute", left: 0, bottom: -1, width: "100%", height: 70 }}>
+            <path d="M0 40 C 90 70 140 10 210 22 C 290 36 330 70 390 30 L390 70 L0 70 Z" fill={bg} />
+          </svg>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", marginTop: -64, position: "relative", padding: "0 24px" }}>
+          {avatar(104, { border: `4px solid ${surface}`, boxShadow: "0 10px 24px rgba(15,30,61,0.18)" })}
+          {h1({ marginTop: 14, fontSize: 26, fontWeight: 800, letterSpacing: "-0.02em" }, name)}
+          {dot(profession, company) && para({ marginTop: 4, fontSize: 15, color: text }, dot(profession, company))}
+          {city && para({ marginTop: 6, fontSize: 13, color: muted, display: "flex", alignItems: "center", gap: 5 }, <><MapPin size={14} aria-hidden />{city}</>)}
+          {row.length > 0 && (
+            <div data-card-actions="v2" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "clamp(8px, 3cqw, 14px)", marginTop: 18 }}>
+              {row.map((a, i) => btn(a, i === 0
+                ? { width: "clamp(44px, 14cqw, 52px)", height: "auto", aspectRatio: "1 / 1", borderRadius: "50%", background: brand, boxShadow: `0 8px 18px ${rgba(brand, 0.35)}` }
+                : { width: "clamp(44px, 14cqw, 52px)", height: "auto", aspectRatio: "1 / 1", borderRadius: "50%", background: surface, border: `1.5px solid ${mixHex(brand, surface, 0.75)}` },
+                icon(a.id, 22, i === 0 ? readableOn(brand) : brandInk) ?? <span style={{ color: i === 0 ? readableOn(brand) : brandInk }}>{a.label.charAt(0)}</span>, a.label))}
+            </div>
+          )}
+        </div>
+        <div style={{ padding: "22px 18px 0", display: "flex", flexDirection: "column", gap: 12 }}>
+          {on("about") && (aboutText || p.editor) && part("about", <>
+            {capsHeading("About", brandInk)}
+            {aboutText ? para({ marginTop: 8, fontSize: 14, lineHeight: 1.5, color: text }, aboutText) : hint("Add a few lines about your work", brandInk, { marginTop: 8 })}
+          </>, card)}
+          {on("services") && (services.length > 0 || p.editor) && part("services", <>
+            {capsHeading("Services", brandInk)}
+            {services.length ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
+                {services.map((s, i) => <span key={i} style={{ background: tint, color: tintInk, fontSize: 13, fontWeight: 600, padding: "7px 12px", borderRadius: 999 }}>{s.name}</span>)}
+              </div>
+            ) : hint("Add your services", brandInk, { marginTop: 8 })}
+          </>, card)}
+          {big && btn(big, { height: 52, borderRadius: 16, background: acc, color: readableOn(acc), fontSize: 16 }, big.label)}
+        </div>
+      </>);
+    }
+
+    // ─── Panel: slanted navy block, big round photo, every way to reach the pro as a row ───
+    case "panel": {
+      const big = acts.length > 1 ? quoteAct : undefined;
+      const rows = acts.filter((a) => a !== big);
+      const sky = mixHex(brand, "#FFFFFF", 0.6);
+      return top({}, <>
+        <div style={{ position: "relative", minHeight: 290, background: deep, clipPath: "polygon(0 0, 100% 0, 100% 78%, 0 100%)", padding: "22px 24px 84px", boxSizing: "border-box" }}>
+          {company && para({ fontSize: 13, fontWeight: 800, letterSpacing: "0.14em", textTransform: "uppercase", color: sky }, company)}
+          <div style={{ width: "54%" }}>
+            {h1({ marginTop: company ? 44 : 62, fontSize: "clamp(26px, 8.7cqw, 34px)", lineHeight: 1.05, fontWeight: 800, color: "#FFFFFF", letterSpacing: "-0.02em" }, name)}
+            {profession && para({ marginTop: 10, fontSize: 15, color: mixHex(brand, "#FFFFFF", 0.78) }, profession)}
+            {city && para({ marginTop: 4, fontSize: 13, color: mixHex(deep, "#FFFFFF", 0.62) }, city)}
+          </div>
+        </div>
+        <div style={{ position: "absolute", right: 22, top: 118 }}>
+          {avatar("min(138px, 35cqw)", { aspectRatio: "1 / 1", height: "auto", border: "5px solid #FFFFFF", boxShadow: "0 14px 30px rgba(15,30,61,0.3)" })}
+        </div>
+        <div data-card-actions="v2" style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column" }}>
+          {rows.map((a, i) => btn(a, { justifyContent: "flex-start", gap: 14, padding: "13px 0", borderBottom: `1px solid ${line}`, textAlign: "left", width: "100%" }, <>
+            <span style={{ flex: "none", width: 40, height: 40, borderRadius: 12, background: i === 0 ? brand : tint, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {icon(a.id, 19, i === 0 ? readableOn(brand) : brandInk)}
+            </span>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: strong }}>{a.label}</span>
+            <ChevronRight size={18} color={muted} aria-hidden />
+          </>))}
+        </div>
+        <div style={{ padding: "20px 20px 0" }}>
+          {on("services") && (services.length > 0 || p.editor) && part("services", <>
+            {para({ marginBottom: 10, fontSize: 13, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", color: muted }, txt("servicesHeading"))}
+            {services.length ? (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+                {services.map((s, i) => (
+                  <span key={i} style={{ border: `1.5px solid ${line}`, borderRadius: 14, padding: 12, fontSize: 14, fontWeight: 700, overflowWrap: "anywhere" }}>
+                    {s.name}{s.price && <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: muted, marginTop: 2 }}>{s.price}</span>}
+                  </span>
+                ))}
+              </div>
+            ) : hint("Add your services")}
+          </>)}
+          {big && btn(big, { marginTop: 14, height: 52, width: "100%", borderRadius: 14, background: brand, color: readableOn(brand), fontSize: 16 }, big.label)}
+        </div>
+      </>);
+    }
+
+    // ─── Float: tall photo, a white card floating over its lower edge, recent work under it ───
+    case "float": {
+      const second = acts.find((a) => a !== primary && a.id === "quote") ?? acts.find((a) => a !== primary);
+      const small = acts.filter((a) => a !== primary && a !== second);
+      return top({}, <>
+        <div style={{ height: "min(370px, 95cqw)" }}>{cover({ width: "100%", height: "100%" })}</div>
+        <div style={{ position: "relative", margin: "-86px 16px 0", background: surface, borderRadius: 26, padding: 20, boxShadow: "0 20px 40px rgba(15,30,61,0.16)" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              {h1({ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em" }, name)}
+              {dot(profession, company) && para({ marginTop: 3, fontSize: 14, color: text }, dot(profession, company))}
+            </div>
+            {dutyPill(tint, tintInk, tintInk)}
+          </div>
+          {primary && (
+            <div data-card-actions="v2">
+              <div style={{ display: "grid", gridTemplateColumns: second ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 10, marginTop: 16 }}>
+                {btn(primary, { height: 48, borderRadius: 14, background: brand, color: readableOn(brand) }, <>{icon(primary.id, 17, readableOn(brand), 2.2)}{primary.label}</>)}
+                {second && btn(second, { height: 48, borderRadius: 14, background: accTint, color: accInk }, second.label)}
+              </div>
+              {small.length > 0 && (
+                <div style={{ display: "flex", justifyContent: "space-around", marginTop: 14, paddingTop: 14, borderTop: `1px solid ${line}` }}>
+                  {small.map((a) => btn(a, { flexDirection: "column", gap: 4, fontSize: 12, fontWeight: 600, color: text, minWidth: 56, minHeight: 48 }, <>{icon(a.id, 20, brandInk)}{a.label}</>))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        {on("gallery") && (gallery.length > 0 || p.editor) && (
+          <div style={{ padding: "20px 16px 0" }}>
+            {part("gallery", <>
+              <h2 style={{ ...reset, fontFamily: F1, fontSize: 17, fontWeight: 800, marginBottom: 10, color: strong }}>{txt("galleryHeading")}</h2>
+              {photos({ h: 104, radius: 16, gap: 8 })}
+            </>)}
+          </div>
+        )}
+      </>);
+    }
+
+    // ─── Backdrop: the photo fills the card, everything sits over a dark fade at the bottom ───
+    case "backdrop": {
+      const glass: React.CSSProperties = { background: "rgba(255,255,255,0.14)", border: "1px solid rgba(255,255,255,0.35)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", color: "#FFFFFF" };
+      return top({ color: "#FFFFFF", overflow: "hidden" }, <>
+        {cover({ position: "absolute", inset: 0, width: "100%", height: "100%" })}
+        <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
+          <div aria-hidden style={{ height: "min(250px, 60cqw)" }} />
+          {/* Text starts below the first 72px of this fade, where it is already at least 88% dark: white reads at AA on any photo. */}
+          <div data-photo-fade style={{ background: `linear-gradient(180deg, ${rgba(bg, 0)} 0px, ${rgba(bg, 0.88)} 72px, ${rgba(bg, 0.97)} 100%)`, padding: "84px 24px 30px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+            {avatar(78, { border: "3px solid rgba(255,255,255,0.9)" })}
+            {h1({ marginTop: 12, fontSize: 30, fontWeight: 800, letterSpacing: "-0.02em", color: "#FFFFFF" }, name)}
+            {dot(profession, city) && para({ marginTop: 4, fontSize: 15, color: text }, dot(profession, city))}
+            {on("about") && (aboutText || p.editor) && part("about", aboutText
+              ? para({ fontSize: 14, lineHeight: 1.45, color: mixHex(text, "#FFFFFF", 0.4), maxWidth: 300 }, aboutText)
+              : hint("Add a line or two about your work"), { marginTop: 10 })}
+            {acts.length > 0 && (
+              <div data-card-actions="v2" style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", marginTop: 20 }}>
+                {acts.map((a, i) => btn(a, i === 0
+                  ? { height: 52, borderRadius: 999, background: "#FFFFFF", color: "#0F1E3D", fontSize: 16, fontWeight: 800 }
+                  : { height: 52, borderRadius: 999, fontSize: 16, ...glass }, i === 0 ? callLabel(a) : a.label))}
+              </div>
+            )}
+            {on("social") && (socials.length > 0 || p.editor) && part("social", socials.length ? (
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
+                {socials.map((l, i) => {
+                  const I = SOCIAL[(l.platform ?? "").toLowerCase()] ?? Globe;
+                  return <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={l.platform || "Link"} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF" }}><I size={22} color="#FFFFFF" /></a>;
+                })}
+              </div>
+            ) : hint("Add your social links"), { marginTop: 14 })}
+          </div>
+        </div>
+      </>);
+    }
+
+    // ─── Ledger: big serif name, numbered rows, a price list with dotted leaders ───
+    case "ledger": {
+      return top({ padding: "28px 26px 0", color: strong }, <>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {avatar(48, { borderRadius: 10 })}
+          {company && <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: muted }}>{company}</span>}
+        </div>
+        {h1({ marginTop: 34, fontSize: "clamp(40px, 14.4cqw, 56px)", lineHeight: 0.98, fontWeight: 600, letterSpacing: "-0.03em" }, <>{name}<span aria-hidden style={{ color: brandInk }}>.</span></>)}
+        {on("about") && (aboutText || p.editor) && part("about", aboutText
+          ? para({ fontSize: 16, lineHeight: 1.5, color: text }, aboutText)
+          : hint("Add a line or two about your work"), { marginTop: 16 })}
+        {!on("about") && profession && para({ marginTop: 16, fontSize: 16, color: text }, dot(profession, city))}
+        {acts.length > 0 && (
+          <div data-card-actions="v2" style={{ marginTop: 24, borderTop: `1.5px solid ${strong}` }}>
+            {acts.map((a, i) => {
+              const hot = a.id === "quote" || a.id === "book";
+              return btn(a, { width: "100%", justifyContent: "flex-start", gap: 14, padding: "15px 0", borderBottom: `1px solid ${line}`, textAlign: "left" }, <>
+                <span style={{ fontSize: 12, fontWeight: 600, color: muted, width: 20 }}>{String(i + 1).padStart(2, "0")}</span>
+                <span style={{ flex: 1, fontSize: 16, fontWeight: 600, color: hot ? brandInk : strong }}>{a.label}</span>
+                <ArrowUpRight size={16} color={hot ? brandInk : strong} aria-hidden />
+              </>);
+            })}
+          </div>
+        )}
+        {on("services") && (services.length > 0 || p.editor) && part("services", <>
+          {para({ marginBottom: 8, fontFamily: F1, fontSize: 22, fontWeight: 500 }, txt("servicesHeading"))}
+          {services.length ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 15 }}>
+              {services.map((s, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+                  <span style={{ overflowWrap: "anywhere" }}>{s.name}</span>
+                  <span aria-hidden style={{ flex: 1, minWidth: 12, borderBottom: `1.5px dotted ${mixHex(palette.secondary, bg, 0.7)}` }} />
+                  {s.price && <span style={{ color: muted, flex: "none" }}>{s.price}</span>}
+                </div>
+              ))}
+            </div>
+          ) : hint("Add your services and prices")}
+        </>, { marginTop: 28 })}
+        {(p.hours || city || p.editor) && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, marginTop: 28, paddingTop: 18, borderTop: `1px solid ${line}` }}>
+            {(p.hours || p.editor) && <div>{capsHeading("Hours", muted, { fontWeight: 600, letterSpacing: "0.14em" })}{p.hours ? para({ marginTop: 6, fontSize: 14, lineHeight: 1.45 }, p.hours) : hint("Set your hours", brandInk, { marginTop: 6 })}</div>}
+            {city && <div>{capsHeading("Area", muted, { fontWeight: 600, letterSpacing: "0.14em" })}{para({ marginTop: 6, fontSize: 14, lineHeight: 1.45 }, city)}</div>}
+          </div>
+        )}
+      </>);
+    }
+
+    // ─── Storefront: business name first, next open times, services with a button each ───
+    case "storefront": {
+      const wide = act("book") ?? primary;
+      const others = acts.filter((a) => a !== wide);
+      const slots = (p.slots ?? []).slice(0, 3);
+      const perService = p.canBook ? "book" : quoteAct ? "quote" : null;
+      return top({}, <>
+        <div style={{ height: 150 }}>{cover({ width: "100%", height: "100%", borderRadius: "0 0 28px 28px" })}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 20px", marginTop: -30, position: "relative" }}>
+          {avatar(76, { borderRadius: 22, border: `4px solid ${bg}` })}
+          <div style={{ paddingTop: 26, minWidth: 0 }}>
+            {h1({ fontSize: 22, fontWeight: 800, letterSpacing: "-0.01em" }, company || name)}
+            {dot(company ? name : "", profession) && para({ marginTop: 2, fontSize: 14, color: muted }, dot(company ? name : "", profession))}
+          </div>
+        </div>
+        {bookingOn && owns.includes("booking") && (slots.length > 0 || p.editor) && (
+          <div style={{ padding: "18px 20px 0" }}>
+            {part("booking", <>
+              {para({ fontSize: 14, fontWeight: 700 }, txt("slotsHeading"))}
+              {slots.length ? (
+                <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                  {slots.map((slot, i) => {
+                    const [day, time] = slotParts(slot);
+                    return bookBtn(slot, i === 0
+                      ? { flex: 1, minWidth: 0, textAlign: "center", padding: "10px 2px", borderRadius: 14, background: brand, color: readableOn(brand) }
+                      : { flex: 1, minWidth: 0, textAlign: "center", padding: "10px 2px", borderRadius: 14, background: surface, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, color: strong }, <>
+                      <span style={{ display: "block", fontSize: 11, color: i === 0 ? "inherit" : muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{day}</span>
+                      <span style={{ display: "block", fontSize: 13, fontWeight: 700, whiteSpace: "nowrap" }}>{time}</span>
+                    </>);
+                  })}
+                  {bookBtn("more", { flex: 1, minWidth: 0, borderRadius: 14, background: surface, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, color: brandInk, fontSize: 14, fontWeight: 700 }, "More")}
+                </div>
+              ) : hint("Set your hours and your open times show here", brandInk, { marginTop: 10 })}
+            </>)}
+          </div>
+        )}
+        {on("services") && (services.length > 0 || p.editor) && (
+          <div style={{ padding: "22px 20px 0" }}>
+            {part("services", <>
+              {para({ marginBottom: 10, fontSize: 14, fontWeight: 700 }, txt("servicesHeading"))}
+              {services.length ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {services.map((s, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, background: surface, borderRadius: 18, padding: 14, boxShadow: "0 1px 4px rgba(15,30,61,0.06)" }}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        {para({ fontSize: 16, fontWeight: 700 }, s.name)}
+                        {dot(s.description, s.price) && para({ marginTop: 2, fontSize: 13, color: muted }, dot(s.description, s.price))}
+                      </div>
+                      {perService === "book" && bookBtn(`b${i}`, { padding: "0 16px", borderRadius: 999, background: tint, color: tintInk, fontSize: 14, fontWeight: 700 }, "Book")}
+                      {perService === "quote" && btn({ ...quoteAct!, id: "quote" }, { padding: "0 16px", borderRadius: 999, background: accTint, color: accInk, fontSize: 14 }, "Quote")}
+                    </div>
+                  ))}
+                </div>
+              ) : hint("Add your services and prices")}
+            </>)}
+          </div>
+        )}
+        {(p.hours || city) && (
+          <div style={{ display: "grid", gridTemplateColumns: p.hours && city ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 10, padding: "14px 20px 0" }}>
+            {p.hours && <div style={{ background: surface, borderRadius: 16, padding: "12px 14px" }}>{para({ fontSize: 12, color: muted }, "Hours")}{para({ marginTop: 2, fontSize: 14, fontWeight: 700 }, p.hours)}</div>}
+            {city && <div style={{ background: surface, borderRadius: 16, padding: "12px 14px" }}>{para({ fontSize: 12, color: muted }, "Serves")}{para({ marginTop: 2, fontSize: 14, fontWeight: 700 }, city)}</div>}
+          </div>
+        )}
+        {wide && (
+          <div data-card-actions="v2" style={{ display: "flex", flexWrap: "wrap", gap: 10, padding: "18px 20px 0" }}>
+            {others.map((a) => btn(a, { flex: "none", width: 52, height: 52, borderRadius: 16, border: `1.5px solid ${mixHex(brand, surface, 0.82)}`, background: surface }, icon(a.id, 21, brandInk) ?? <span style={{ color: brandInk }}>{a.label.charAt(0)}</span>, a.label))}
+            {btn(wide, { flex: "1 1 140px", height: 52, borderRadius: 16, background: brand, color: readableOn(brand), fontSize: 17 }, wide.label)}
+          </div>
+        )}
+      </>);
+    }
+
+    // ─── Work Truck: hazard stripe, big condensed name, one huge Call button ───
+    case "work_truck": {
+      const rest = acts.filter((a) => a !== callAct);
+      const cond = (size: number | string, extra: React.CSSProperties = {}): React.CSSProperties => ({ fontFamily: F1, fontSize: size, fontWeight: 700, textTransform: "uppercase", ...extra });
+      const tagline = txt("tagline");
+      return top({ color: "#FFFFFF" }, <>
+        <div aria-hidden style={{ height: 14, background: `repeating-linear-gradient(-45deg, ${acc} 0 14px, ${bg} 14px 28px)` }} />
+        <div style={{ padding: "20px 22px 0" }}>
+          {p.isOnDuty && (
+            <span data-card-duty style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 600, color: brand, marginBottom: 18 }}>
+              <span aria-hidden style={{ width: 9, height: 9, borderRadius: "50%", background: brand, boxShadow: `0 0 0 4px ${rgba(brand, 0.25)}` }} />On duty now
+            </span>
+          )}
+          <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}>
+            {avatar("min(112px, 30cqw)", { height: "auto", aspectRatio: "112 / 132", borderRadius: 6, border: `3px solid ${acc}` })}
+            <div style={{ paddingBottom: 2, minWidth: 0 }}>
+              {h1(cond("clamp(30px, 11.8cqw, 46px)", { lineHeight: 0.9, fontWeight: 800, letterSpacing: "0.01em" }), company || name)}
+              {(company || profession) && para({ marginTop: 8, fontSize: 15, color: text }, company ? [name, profession].filter(Boolean).join(", ") : profession)}
+            </div>
+          </div>
+          {tagline
+            ? para({ marginTop: 18, ...cond(17, { letterSpacing: "0.12em", color: muted }) }, tagline)
+            : hint("Add a line under your name in the template wording", "#FFFFFF", { marginTop: 18 })}
+          {callAct && (
+            <div data-card-actions="v2">
+              {btn(callAct, { marginTop: 18, width: "100%", minHeight: 76, borderRadius: 10, background: acc, color: onLarge(acc), ...cond(30, { fontWeight: 800, letterSpacing: "0.03em", lineHeight: 1 }) }, callLabel(callAct))}
+              {rest.length > 0 && (
+                <div style={{ display: "grid", gridTemplateColumns: rest.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 10, marginTop: 10 }}>
+                  {rest.map((a, i) => btn(a, { height: 52, borderRadius: 10, border: `2px solid ${i === 0 ? "#FFFFFF" : mixHex(bg, "#FFFFFF", 0.3)}`, color: i === 0 ? "#FFFFFF" : text, ...cond(20) }, a.label))}
+                </div>
+              )}
+            </div>
+          )}
+          {on("services") && (services.length > 0 || p.editor) && part("services", <>
+            {para({ marginBottom: 10, ...cond(20, { letterSpacing: "0.06em" }) }, txt("servicesHeading"))}
+            {services.length ? (
+              <div style={{ display: "flex", flexDirection: "column", borderBottom: `1px solid ${mixHex(bg, "#FFFFFF", 0.12)}` }}>
+                {services.map((s, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", borderTop: `1px solid ${mixHex(bg, "#FFFFFF", 0.12)}` }}>
+                    <Check size={18} color={brand} strokeWidth={2.4} aria-hidden style={{ flexShrink: 0 }} />
+                    <span style={{ flex: 1, fontSize: 16, fontWeight: 500, overflowWrap: "anywhere" }}>{s.name}</span>
+                    {s.price && <span style={{ fontSize: 14, color: text, flex: "none" }}>{s.price}</span>}
+                  </div>
+                ))}
+              </div>
+            ) : hint("Add your services", "#FFFFFF")}
+          </>, { marginTop: 26 })}
+          {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", <>
+            {para({ marginBottom: 10, ...cond(20, { letterSpacing: "0.06em" }) }, txt("galleryHeading"))}
+            {photos({ h: 92, radius: 6, gap: 6 })}
+          </>, { marginTop: 22 })}
+        </div>
+      </>);
+    }
+
+    // ─── Portfolio: three photos of the work up top, name and buttons under them ───
+    case "portfolio": {
+      const shots = [p.coverUrl, ...gallery.map((g) => g.url)].filter(Boolean).slice(0, 3) as string[];
+      const wide = quoteAct ?? primary;
+      const side = acts.filter((a) => a !== wide).slice(0, 2);
+      const extra = acts.filter((a) => a !== wide && !side.includes(a));
+      const rowH = "min(150px, 38cqw)";
+      return top({}, <>
+        <div style={{ position: "relative", padding: 4 }}>
+          {shots.length === 3 ? (
+            <div data-mosaic style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridTemplateRows: `${rowH} ${rowH}`, gap: 4 }}>
+              {img(shots[0], { gridRow: "span 2", width: "100%", height: "100%", borderRadius: "18px 4px 4px 18px" })}
+              {img(shots[1], { width: "100%", height: "100%", borderRadius: "4px 18px 4px 4px" })}
+              {img(shots[2], { width: "100%", height: "100%", borderRadius: "4px 4px 18px 4px" })}
+            </div>
+          ) : (
+            <div style={{ position: "relative", height: "min(304px, 78cqw)" }}>
+              {cover({ width: "100%", height: "100%", borderRadius: 18 }, shots[0])}
+              {p.editor && <div style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>{hint("Add a cover photo and two gallery photos to fill this space", "#0B1220", { background: "#FFFFFF" })}</div>}
+            </div>
+          )}
+          {gallery.length > 0 && <span style={{ position: "absolute", bottom: 14, right: 14, background: "rgba(15,30,61,0.82)", color: "#FFFFFF", fontSize: 12, fontWeight: 600, padding: "6px 10px", borderRadius: 999 }}>{gallery.length} {gallery.length === 1 ? "photo" : "photos"}</span>}
+        </div>
+        <div style={{ padding: "18px 20px 0" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {avatar(52)}
+            <div style={{ minWidth: 0 }}>
+              {h1({ fontSize: 26, fontWeight: 700, letterSpacing: "-0.02em" }, name)}
+              {dot(profession, company) && para({ marginTop: 1, fontSize: 14, color: muted }, dot(profession, company))}
+            </div>
+          </div>
+          {wide && (
+            <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: `1fr ${side.map(() => "52px").join(" ")}`.trim(), gap: 8, marginTop: 16 }}>
+              {btn(wide, { height: 50, borderRadius: 14, background: deep, color: "#FFFFFF", fontWeight: 600 }, wide.label)}
+              {side.map((a) => btn(a, { height: 50, borderRadius: 14, border: `1.5px solid ${line}` }, icon(a.id, 20, strong) ?? <span>{a.label.charAt(0)}</span>, a.label))}
+              {extra.length > 0 && (
+                <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {extra.map((a) => btn(a, { flex: "1 1 auto", padding: "0 14px", borderRadius: 14, border: `1.5px solid ${line}`, fontSize: 14, fontWeight: 600, color: strong }, <>{icon(a.id, 16, strong)}{a.label}</>))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </>);
+    }
+
+    // ─── Luxe: arched portrait, letter-spaced serif, thin gold lines ───
+    case "luxe": {
+      const gold = acc, cream = brand;
+      const initials = words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
+      const portrait = p.coverUrl || p.avatarUrl;
+      const tagline = txt("tagline");
+      return top({ color: mixHex(cream, "#FFFFFF", 0.4) }, <>
+        <div style={{ padding: "18px 20px 0" }}>
+          <span aria-hidden style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${gold}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F1, fontSize: 18, fontWeight: 600, color: cream, letterSpacing: "0.04em" }}>{initials}</span>
+        </div>
+        {(portrait || p.editor) && (
+          <div style={{ display: "flex", justifyContent: "center", marginTop: 18 }}>
+            <div style={{ width: "min(220px, 58cqw)", aspectRatio: "220 / 270", borderRadius: "999px 999px 6px 6px", padding: 6, border: `1px solid ${gold}`, boxSizing: "border-box" }}>
+              {portrait
+                ? img(portrait, { width: "100%", height: "100%", borderRadius: "999px 999px 3px 3px", objectPosition: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center" }, name)
+                : hint("Add a photo", cream, { height: "100%", boxSizing: "border-box", flexDirection: "column", borderRadius: "999px 999px 3px 3px" })}
+            </div>
+          </div>
+        )}
+        <div style={{ textAlign: "center", padding: "0 28px" }}>
+          {h1({ marginTop: 22, fontSize: "clamp(30px, 10.2cqw, 40px)", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", lineHeight: 1, color: mixHex(cream, "#FFFFFF", 0.4) }, name)}
+          {dot(profession, city) && para({ marginTop: 8, fontSize: 12, letterSpacing: "0.32em", textTransform: "uppercase", color: gold }, dot(profession, city))}
+          <div aria-hidden style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px auto 0", width: 180, maxWidth: "100%" }}>
+            <span style={{ flex: 1, height: 1, background: mixHex(gold, bg, 0.6) }} /><span style={{ width: 7, height: 7, transform: "rotate(45deg)", border: `1px solid ${gold}` }} /><span style={{ flex: 1, height: 1, background: mixHex(gold, bg, 0.6) }} />
+          </div>
+          {on("about") && (tagline || p.editor) && part("about", tagline
+            ? para({ fontFamily: F1, fontSize: 20, fontStyle: "italic", lineHeight: 1.35, color: text }, tagline)
+            : hint("Add a line about your work", cream), { marginTop: 16 })}
+        </div>
+        {acts.length > 0 && (
+          <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: acts.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 10, padding: "22px 24px 0" }}>
+            {acts.map((a, i) => btn(a, { height: 50, fontSize: 14, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", ...(i === 0 ? { background: cream, color: readableOn(cream) } : { border: `1px solid ${gold}`, color: cream }) }, a.label))}
+          </div>
+        )}
+        {on("services") && (services.length > 0 || p.editor) && part("services", services.length ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {services.map((s, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                <span style={{ fontFamily: F1, fontSize: 20, fontWeight: 600, overflowWrap: "anywhere" }}>{s.name}</span>
+                <span aria-hidden style={{ flex: 1, minWidth: 12, borderBottom: `1px solid ${mixHex(gold, bg, 0.75)}` }} />
+                {s.price && <span style={{ fontSize: 13, color: legibleOn(gold, bg), flex: "none" }}>{s.price}</span>}
+              </div>
+            ))}
+          </div>
+        ) : hint("Add your services", cream), { margin: "22px 24px 0" })}
+        {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", photos({ h: 78, radius: 0, gap: 6, filter: "saturate(0.8)" }), { margin: "22px 24px 0" })}
+      </>);
+    }
+
+    // ─── Aurora: drifting glow, glass card, a slowly turning ring around the photo ───
+    case "aurora": {
+      const glass: React.CSSProperties = { background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)" };
+      const listIds = ["quote", "book"];
+      const list = acts.filter((a) => listIds.includes(a.id));
+      const tiles = acts.filter((a) => !listIds.includes(a.id));
+      const blob = (cls: string, style: React.CSSProperties) => <div aria-hidden className={cls} style={{ position: "absolute", borderRadius: "50%", pointerEvents: "none", ...style }} />;
+      return top({ color: "#FFFFFF", overflow: "hidden", paddingTop: 18 }, <>
+        {blob("v2-drift-a", { left: -90, top: -60, width: 340, height: 340, background: "#1D4ED8", filter: "blur(70px)", opacity: 0.75 })}
+        {blob("v2-drift-b", { right: -110, top: 200, width: 320, height: 320, background: "#7C3AED", filter: "blur(80px)", opacity: 0.5 })}
+        {blob("v2-drift-a", { left: 40, top: 520, width: 300, height: 300, background: acc, filter: "blur(90px)", opacity: 0.35 })}
+        <div style={{ position: "relative", margin: "46px 18px 0", padding: "0 22px 22px", borderRadius: 30, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
+          <div style={{ position: "relative", width: 120, height: 120, marginTop: -46 }}>
+            <span aria-hidden className="v2-spin" style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `conic-gradient(#60A5FA, #A78BFA, ${acc}, #60A5FA)` }} />
+            <div style={{ position: "absolute", inset: 5 }}>{avatar(110, { border: "4px solid #0E1530" })}</div>
+          </div>
+          {p.verified && (
+            <span style={{ marginTop: 14, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700, color: "#0F1E3D", background: "linear-gradient(90deg, #DBEAFE, #FDE68A, #E9D5FF)" }}>
+              <BadgeCheck size={13} color="#0F1E3D" aria-hidden />Verified pro
+            </span>
+          )}
+          {h1({ marginTop: 12, fontSize: 32, fontWeight: 800, letterSpacing: "-0.03em", color: "#FFFFFF" }, name)}
+          {dot(profession, company) && para({ marginTop: 4, fontSize: 15, color: text }, dot(profession, company))}
+          {on("about") && (aboutText || p.editor) && part("about", aboutText
+            ? para({ fontSize: 14, lineHeight: 1.5, color: mixHex(text, "#FFFFFF", 0.45), maxWidth: 280 }, aboutText)
+            : hint("Add a line or two about your work"), { marginTop: 12 })}
+          {tiles.length > 0 && (
+            <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(tiles.length, 4)}, minmax(0, 1fr))`, gap: 10, width: "100%", marginTop: 18 }}>
+              {tiles.map((a, i) => btn(a, { height: 54, borderRadius: 18, ...(i === 0 ? { background: "#FFFFFF" } : glass) }, icon(a.id, 22, i === 0 ? "#1D4ED8" : "#FFFFFF") ?? <span style={{ color: i === 0 ? "#0F1E3D" : "#FFFFFF" }}>{a.label.charAt(0)}</span>, a.label))}
+            </div>
+          )}
+        </div>
+        <div style={{ position: "relative", padding: "18px 18px 0", display: "flex", flexDirection: "column", gap: 10 }}>
+          {list.map((a) => btn(a, { justifyContent: "space-between", padding: "0 20px", height: 58, borderRadius: 20, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 16, color: "#FFFFFF" }, <>{a.label}<ChevronRight size={18} color="#FFFFFF" strokeWidth={2.2} aria-hidden /></>))}
+          {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", photos({ h: 96, radius: 18, gap: 8, border: "1px solid rgba(255,255,255,0.18)" }), { marginTop: 4 })}
+        </div>
+      </>);
+    }
+
+    // ─── Magazine: the pro on the cover, a huge masthead, cover lines, a round sticker ───
+    case "magazine": {
+      const masthead = txt("masthead").toUpperCase();
+      const lines = [txt("coverLine"), txt("line2"), txt("line3")];
+      const sticker = callAct;
+      const rest = acts.filter((a) => a !== sticker);
+      const big: React.CSSProperties = { fontFamily: F1, fontWeight: 400, textTransform: "uppercase" };
+      return top({ color: "#FFFFFF", overflow: "hidden" }, <>
+        <div style={{ position: "relative", minHeight: "min(700px, 180cqw)", display: "flex", flexDirection: "column" }}>
+          {cover({ position: "absolute", inset: 0, width: "100%", height: "100%" })}
+          {/* Darker at the top for the title and down the left for the cover lines, so white reads on any photo. */}
+          <div aria-hidden data-photo-fade style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${rgba(bg, 0.72)} 0%, ${rgba(bg, 0.6)} 22%, ${rgba(bg, 0)} 36%), linear-gradient(90deg, ${rgba(bg, 0.74)} 0%, ${rgba(bg, 0.66)} 46%, ${rgba(bg, 0)} 72%)` }} />
+          <div style={{ position: "relative", padding: "14px 18px 0" }}>
+            {txt("strip") && para({ fontSize: 11, fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase" }, txt("strip"))}
+            {masthead && para({ ...big, marginTop: 8, fontSize: `min(112px, ${Math.round(170 / Math.max(masthead.length, 4))}cqw)`, lineHeight: 1, textAlign: "center", textShadow: "0 4px 24px rgba(0,0,0,0.25)" }, masthead)}
+            {profession && para({ marginTop: 6, textAlign: "center", fontSize: 12, fontWeight: 800, letterSpacing: "0.5em", textTransform: "uppercase" }, profession)}
+          </div>
+          <div style={{ position: "relative", flex: 1, display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, padding: "40px 18px 0" }}>
+            <div style={{ width: "46%", alignSelf: "flex-start", display: "flex", flexDirection: "column", gap: 16, textShadow: "0 2px 10px rgba(0,0,0,0.55)" }}>
+              {lines[0] ? para({ ...big, fontSize: 30, lineHeight: 0.95, color: mixHex(acc, "#FFFFFF", 0.6) }, lines[0]) : hint("Add your main cover line in the template wording", "#FFFFFF")}
+              {lines[1] && para({ fontSize: 14, fontWeight: 800, lineHeight: 1.2 }, lines[1])}
+              {lines[2] && para({ fontSize: 14, fontWeight: 800, lineHeight: 1.2 }, lines[2])}
+            </div>
+            {sticker && (
+              <div data-card-actions="v2">
+                {btn(sticker, { width: 104, height: 104, borderRadius: "50%", background: acc, color: onLarge(acc), transform: "rotate(10deg)", boxShadow: "0 10px 24px rgba(0,0,0,0.35)", ...big, fontSize: sticker.label.length > 6 ? 18 : 26, lineHeight: 1, padding: 8 }, sticker.label)}
+              </div>
+            )}
+          </div>
+          {/* The name block has its own fade: text starts where it is at least 90% dark. */}
+          <div style={{ position: "relative", marginTop: 24, padding: "56px 18px 0", background: `linear-gradient(180deg, ${rgba(bg, 0)} 0px, ${rgba(bg, 0.9)} 48px, ${bg} 100%)` }}>
+            {para({ fontSize: 12, fontWeight: 700, letterSpacing: "0.18em", textTransform: "uppercase", color: mixHex("#1D4ED8", "#FFFFFF", 0.6) }, txt("storyLabel"))}
+            {h1({ ...big, marginTop: 4, fontSize: 34, lineHeight: 1, color: "#FFFFFF" }, name)}
+            {company && para({ marginTop: 4, fontSize: 14, color: text }, company)}
+            {rest.length > 0 && (
+              <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: rest.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 10, marginTop: 16 }}>
+                {rest.map((a, i) => btn(a, { height: 52, fontFamily: F2, fontSize: 15, fontWeight: 800, letterSpacing: "0.04em", textTransform: "uppercase", ...(i === 0 ? { background: "#FFFFFF", color: bg } : { border: "2px solid #FFFFFF", color: "#FFFFFF" }) }, a.label))}
+              </div>
+            )}
+          </div>
+        </div>
+      </>);
+    }
+
+    // ─── Bento: everything in rounded tiles ───
+    case "bento": {
+      const callTile = callAct;
+      const quoteTile = acts.find((a) => a !== callTile && a.id === "quote") ?? acts.find((a) => a !== callTile);
+      const more = acts.filter((a) => a !== callTile && a !== quoteTile);
+      const tile: React.CSSProperties = { borderRadius: 24, background: surface, padding: "14px 16px", boxSizing: "border-box", minWidth: 0, overflow: "hidden" };
+      const today = (p.slots ?? []).filter((s) => s.startsWith("Today")).slice(0, 2).map((s) => slotParts(s)[1]);
+      const next = p.slots?.[0];
+      const shown = services.slice(0, 6);
+      return top({ padding: "14px 14px 0" }, <>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridAutoRows: 84, gridAutoFlow: "dense", gap: 10 }}>
+          <div style={{ ...tile, gridColumn: "span 2", display: "flex", alignItems: "center", gap: 12 }}>
+            {avatar(56, { borderRadius: 18 })}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {h1({ fontSize: 21, fontWeight: 800, letterSpacing: "-0.02em" }, name)}
+              {dot(profession, company) && para({ marginTop: 2, fontSize: 13, color: muted }, dot(profession, company))}
+            </div>
+          </div>
+          <div style={{ gridRow: "span 3", borderRadius: 24, overflow: "hidden", position: "relative" }}>
+            {cover({ width: "100%", height: "100%" }, p.avatarUrl)}
+            <span style={{ position: "absolute", left: 10, bottom: 10 }}>{dutyPill("rgba(255,255,255,0.92)", "#0F1E3D", "#1D4ED8")}</span>
+          </div>
+          {callTile && btn(callTile, { gridRow: "span 2", borderRadius: 24, padding: 16, background: brand, color: readableOn(brand), flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left" }, <>
+            {icon(callTile.id, 28, readableOn(brand)) ?? <span />}
+            <span style={{ fontSize: 22, fontWeight: 800 }}>{callTile.label}</span>
+          </>)}
+          {quoteTile && btn(quoteTile, { borderRadius: 24, padding: "14px 16px", background: accTint, color: accInk, justifyContent: "space-between", fontSize: 17, fontWeight: 800, textAlign: "left" }, <>{quoteTile.label}<ArrowUpRight size={20} color={accInk} strokeWidth={2.4} aria-hidden /></>)}
+          {city && (
+            <div style={{ ...tile, position: "relative" }}>
+              <svg aria-hidden viewBox="0 0 180 84" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}><path d="M0 30 L180 48 M30 0 L70 84 M120 0 L140 84" stroke={mixHex(bg, surface, 0.35)} strokeWidth="5" fill="none" /></svg>
+              <span style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 700 }}><MapPin size={14} aria-hidden color={brandInk} />{city}</span>
+            </div>
+          )}
+          {bookingOn && (today.length > 0 || next) && bookBtn("open", { ...tile, background: deep, color: "#FFFFFF", textAlign: "left" }, <>
+            <span style={{ display: "block", fontSize: 12, color: mixHex(deep, "#FFFFFF", 0.62) }}>{today.length ? "Open today" : "Next open time"}</span>
+            <span style={{ display: "block", marginTop: 3, fontSize: today.length ? 18 : 14, fontWeight: 800 }}>{today.length ? today.join(" · ") : next}</span>
+          </>)}
+        </div>
+        {on("services") && (shown.length > 0 || p.editor) && part("services", <>
+          {para({ fontSize: 13, fontWeight: 700, color: muted }, txt("servicesHeading"))}
+          {shown.length ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 10 }}>
+              {shown.map((s, i) => (
+                <span key={i} style={{ background: mixHex(bg, surface, 0.35), borderRadius: 14, padding: 12, fontSize: 15, fontWeight: 700, minHeight: 58, boxSizing: "border-box", overflow: "hidden", overflowWrap: "anywhere" }}>
+                  {s.name}{s.price && <span style={{ display: "block", fontSize: 12, fontWeight: 500, color: muted, marginTop: 2 }}>{s.price}</span>}
+                </span>
+              ))}
+            </div>
+          ) : hint("Add your services", brandInk, { marginTop: 10 })}
+        </>, { ...tile, padding: 16, marginTop: 10 })}
+        {(gallery[0] || more.length > 0) && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gridAutoRows: 84, gap: 10, marginTop: 10 }}>
+          {gallery[0] && <div style={{ borderRadius: 24, overflow: "hidden" }}>{img(gallery[0].url, { width: "100%", height: "100%" }, gallery[0].caption || "")}</div>}
+          {more.map((a) => btn(a, { ...tile, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", textAlign: "left", color: strong }, <>{icon(a.id, 22, brandInk) ?? <span />}<span style={{ fontSize: 15, fontWeight: 700 }}>{a.label}</span></>))}
+        </div>
+        )}
+      </>);
+    }
+
+    // ─── Blueprint: a drawing sheet, with a title block at the bottom ───
+    case "blueprint": {
+      const sky = legibleOn(acc, bg);
+      const white = (a: number) => `rgba(255,255,255,${a})`;
+      const cells = [
+        ["Drawn by", name],
+        txt("license") ? ["License no.", txt("license")] : null,
+        city ? ["Area", city] : null,
+        p.hours ? ["Hours", p.hours] : null,
+      ].filter(Boolean) as string[][];
+      const cell = (label: string, value: React.ReactNode, i: number, n: number): React.ReactNode => (
+        <div key={label} style={{ padding: "7px 8px", borderRight: i % 2 === 0 && i < n - 1 ? `1px solid ${white(0.5)}` : undefined, borderTop: i > 1 ? `1px solid ${white(0.5)}` : undefined, gridColumn: i === n - 1 && n % 2 === 1 ? "span 2" : undefined, overflowWrap: "anywhere" }}>
+          <span style={{ color: sky }}>{label}</span><br />{value}
+        </div>
+      );
+      const showLicenseHint = p.editor && !txt("license");
+      const n = cells.length + (showLicenseHint ? 1 : 0);
+      return top({ ...(v2PageBackground(theme) ?? {}), color: "#FFFFFF", padding: "18px 18px 0" }, <>
+        <div style={{ border: `1.5px solid ${white(0.8)}`, padding: 14 }}>
+          {para({ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: sky }, txt("sheet"))}
+          {h1({ marginTop: 18, fontSize: "clamp(34px, 13.3cqw, 52px)", lineHeight: 0.92, fontWeight: 700, letterSpacing: "0.01em", textTransform: "uppercase", color: "#FFFFFF" }, company || name)}
+          {para({ marginTop: 8, fontSize: 12, textTransform: "uppercase", color: text }, [company ? name : "", profession].filter(Boolean).join(" — ") || name)}
+          <div style={{ marginTop: 18, display: "flex", gap: 14, alignItems: "flex-start" }}>
+            <div style={{ width: "42%", flex: "none" }}>
+              <div style={{ padding: 5, border: "1.5px solid #FFFFFF" }}>
+                {avatar("100%", { height: "auto", aspectRatio: "130 / 150", borderRadius: 0, filter: "grayscale(0.2) contrast(1.05)" })}
+              </div>
+              {para({ marginTop: 6, paddingTop: 6, borderTop: `1px solid ${sky}`, textAlign: "center", fontSize: 9, color: sky }, "FIG. 1")}
+            </div>
+            <div style={{ flex: 1, minWidth: 0, fontSize: 11, lineHeight: 1.7, color: text, textTransform: "uppercase" }}>
+              {on("services") && (services.length > 0 || p.editor) && part("services", <>
+                {para({ color: sky }, txt("scopeHeading"))}
+                {services.length
+                  ? services.slice(0, 8).map((s, i) => <p key={i} style={{ ...reset, marginTop: i === 0 ? 4 : 0, overflowWrap: "anywhere" }}>{String(i + 1).padStart(2, "0")} · {s.name}</p>)
+                  : hint("Add your services", "#FFFFFF", { marginTop: 4 })}
+              </>)}
+              {txt("note") && <>{para({ marginTop: 8, color: sky }, "Note")}{para({ marginTop: 4 }, txt("note"))}</>}
+            </div>
+          </div>
+          {acts.length > 0 && (
+            <div data-card-actions="v2" style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 22 }}>
+              {acts.map((a, i) => btn(a, {
+                justifyContent: "space-between", height: 52, padding: "0 16px", fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase", textAlign: "left",
+                ...(i === 0 ? { background: "#FFFFFF", color: bg, fontWeight: 700 } : { border: `1.5px ${i === 1 ? "solid" : "dashed"} ${white(i === 1 ? 1 : 0.7)}`, color: "#FFFFFF", fontWeight: 600 }),
+              }, <>{a.label}<ArrowRight size={16} aria-hidden /></>))}
+            </div>
+          )}
+          {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", <>
+            {photos({ h: 64, radius: 0, gap: 6, border: `1px solid ${white(0.7)}`, filter: "grayscale(0.3)" })}
+            {gallery.length > 0 && para({ marginTop: 6, fontSize: 9, color: sky, textTransform: "uppercase" }, `Fig. 2–${1 + Math.min(gallery.length, 3)} · ${txt("galleryHeading") || "Recent jobs"}`)}
+          </>, { marginTop: 16 })}
+          <div style={{ marginTop: 18, border: `1.5px solid ${white(0.8)}`, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", fontSize: 10, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+            {[...cells.slice(0, 1).map(([l, v]) => [l, v as React.ReactNode] as [string, React.ReactNode]),
+              ...(showLicenseHint ? [["License no.", <span key="h" data-editor-hint style={{ color: white(0.75) }}>Add your license number</span>] as [string, React.ReactNode]] : []),
+              ...cells.slice(1).map(([l, v]) => [l, v as React.ReactNode] as [string, React.ReactNode]),
+            ].map(([l, v], i) => cell(l, v, i, n))}
+          </div>
+        </div>
+      </>);
+    }
+
+    // ─── Neon: a glowing sign, a ring of light round the photo, outlined glowing buttons ───
+    case "neon":
+    default: {
+      const sign = txt("sign") || (p.isOnDuty ? "On duty" : "");
+      const blue = brand, orange = acc;
+      const signFont = stack(tpl?.extraFont ?? fonts.primary, "display");
+      return top({ color: mixHex(blue, "#FFFFFF", 0.7), overflow: "hidden", paddingTop: 22 }, <>
+        <div aria-hidden style={{ position: "absolute", left: "50%", top: 120, width: 420, height: 420, marginLeft: -210, borderRadius: "50%", background: rgba(blue, 0.12), filter: "blur(60px)", pointerEvents: "none" }} />
+        {sign
+          ? <p data-card-duty={p.isOnDuty && !txt("sign") ? "" : undefined} className="v2-flick" style={{ ...reset, position: "relative", textAlign: "center", fontFamily: signFont, fontSize: "clamp(24px, 8.7cqw, 34px)", textTransform: "uppercase", color: mixHex(orange, "#FFFFFF", 0.45), textShadow: `0 0 6px ${orange}, 0 0 18px ${orange}, 0 0 36px ${mixHex(orange, "#000000", 0.2)}` }}>{sign}</p>
+          : null}
+        <div style={{ position: "relative", display: "flex", justifyContent: "center", marginTop: 24 }}>
+          <div style={{ position: "relative" }}>
+            <span aria-hidden className="v2-hum" style={{ position: "absolute", inset: 0, borderRadius: "50%", boxShadow: `0 0 20px ${rgba(blue, 0.8)}, 0 0 48px ${rgba(blue, 0.45)}` }} />
+            {avatar("min(150px, 40cqw)", { position: "relative", height: "auto", aspectRatio: "1 / 1", border: `3px solid ${blue}` })}
+          </div>
+        </div>
+        <div style={{ position: "relative", textAlign: "center", padding: "0 24px" }}>
+          {h1({ marginTop: 22, fontSize: "clamp(30px, 10.2cqw, 40px)", fontWeight: 800, letterSpacing: "-0.01em", color: "#F0F9FF", textShadow: `0 0 10px ${rgba(blue, 0.8)}, 0 0 28px ${rgba(blue, 0.5)}` }, name)}
+          {(company || profession) && para({ marginTop: 6, fontSize: 14, fontWeight: 500, letterSpacing: "0.24em", textTransform: "uppercase", color: legibleOn(blue, bg) }, company || profession)}
+          {on("about") && (aboutText || p.editor) && part("about", aboutText
+            ? para({ fontSize: 15, lineHeight: 1.5, color: text }, aboutText)
+            : hint("Add a line or two about your work"), { marginTop: 14 })}
+        </div>
+        {acts.length > 0 && (
+          <div data-card-actions="v2" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 12, padding: "24px 28px 0" }}>
+            {acts.map((a, i) => {
+              const c = i === 0 ? orange : blue;
+              return btn(a, { height: 54, borderRadius: 999, border: `2px solid ${c}`, color: mixHex(c, "#FFFFFF", 0.82), fontSize: 16, boxShadow: `0 0 12px ${rgba(c, 0.5)}, inset 0 0 12px ${rgba(c, 0.28)}` }, i === 0 ? callLabel(a) : a.label);
+            })}
+          </div>
+        )}
+        {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", photos({ h: 88, radius: 14, gap: 8, border: `1px solid ${rgba(blue, 0.5)}` }), { position: "relative", margin: "24px 20px 0" })}
+      </>);
+    }
+  }
+}

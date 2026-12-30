@@ -112,7 +112,12 @@ export function getButtonStyles(
 export type BaseHeaderLayout = "cover" | "split" | "classic" | "hero";
 /** Layouts added by the whole-card templates, drawn by CardTemplateHero. */
 export type TemplateHeaderLayout = "split_pro" | "photo" | "banner" | "minimal" | "compact" | "mosaic" | "oncall";
-export type HeaderLayout = BaseHeaderLayout | TemplateHeaderLayout;
+export type HeaderLayout = BaseHeaderLayout | TemplateHeaderLayout | `v2_${string}`;
+
+/** Layouts of the second template set, drawn whole by CardTemplateV2 ("v2_" + the template's id). */
+export function isV2HeaderLayout(layout: string | undefined | null): boolean {
+  return typeof layout === "string" && layout.startsWith("v2_");
+}
 
 const TEMPLATE_HEADER_LAYOUTS: string[] = ["split_pro", "photo", "banner", "minimal", "compact", "mosaic", "oncall"];
 export function isTemplateHeaderLayout(layout: string | undefined | null): layout is TemplateHeaderLayout {
@@ -151,6 +156,8 @@ export function getSectionTokens(tokens: Record<string, any>) {
     dividerWidth: (s.dividerWidth ?? 100) as number,
     dividerColor: (s.dividerColor ?? "") as string,
     headingStyle: (s.headingStyle ?? undefined) as SectionHeadingStyle | undefined,
+    /** Second template set: the colour of a section's card when it differs from the page behind it. */
+    surface: (s.surface ?? undefined) as string | undefined,
   };
 }
 
@@ -243,6 +250,35 @@ export function readableOn(bg: string): string {
 /** The given colour if it reads at AA on the background, otherwise a dark or light stand-in that does. */
 export function readableText(color: string, bg: string): string {
   return contrastRatio(color, bg) >= 4.5 ? color : readableOn(bg);
+}
+
+const hexChannels = (hex: string): [number, number, number] => {
+  const m = /^#?([0-9a-f]{6}|[0-9a-f]{3})/i.exec(hex || "");
+  if (!m) return [255, 255, 255];
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+};
+
+/** Colour `a` moved `t` (0 to 1) of the way toward colour `b`. */
+export function mixHex(a: string, b: string, t: number): string {
+  const x = hexChannels(a), y = hexChannels(b);
+  return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("");
+}
+
+/** True when white text reads better on the colour than dark text does. */
+export function isDarkHex(hex: string): boolean {
+  return readableOn(hex) === "#FFFFFF";
+}
+
+/** The colour itself when it reads on the background, otherwise the same hue pushed lighter or darker until it does. */
+export function legibleOn(color: string, bg: string, min = 4.5): string {
+  if (contrastRatio(color, bg) >= min) return color;
+  const toward = readableOn(bg);
+  for (let t = 0.1; t < 1; t += 0.1) {
+    const c = mixHex(color, toward, t);
+    if (contrastRatio(c, bg) >= min) return c;
+  }
+  return toward;
 }
 
 // ─── Fonts ────────────────────────────────────────────────

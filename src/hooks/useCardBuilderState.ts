@@ -15,6 +15,7 @@ import { useProfessionOptions } from "@/hooks/useCards";
 
 import { useGenerateCardContent } from "@/hooks/useGenerateContent";
 import { resolveCardTheme, type ResolvedCardTheme } from "@/lib/cardTokens";
+import { themeForPlan } from "@/lib/cardTemplates";
 import type { CtaItem } from "@/modules/card/components/CtaEditor";
 import { DEFAULT_CTA_CONFIG } from "@/modules/card/components/CtaEditor";
 import type { CardThemeOverrides } from "@/modules/card/components/CardThemeEditor";
@@ -22,7 +23,8 @@ import type { SectionContent } from "@/modules/card/components/SectionEditor";
 
 const FALLBACK_PALETTE = { primary: "#4361ee", secondary: "#6b7280", accent: "#7c3aed", background: "#ffffff" };
 
-export function useCardBuilderState() {
+/** `hasPro`: the pro's plan includes Pro templates. Without it, a card wearing one shows its closest free template. */
+export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}) {
   const [searchParams] = useSearchParams();
   const activeCardId = searchParams.get("card");
   const { data: card, isLoading: cardLoading } = useCard(activeCardId);
@@ -430,6 +432,9 @@ export function useCardBuilderState() {
     return { ...base, ...pendingThemeFields };
   }, [card?.theme_json, pendingThemeFields]);
 
+  // A Pro template on a plan without it shows as its closest free template, here and on the public card. What is saved stays as it is.
+  const shownThemeJson = useMemo(() => themeForPlan(effectiveThemeJson as Record<string, any>, hasPro), [effectiveThemeJson, hasPro]);
+
   // Clear pending fields once DB has caught up
   useEffect(() => {
     if (Object.keys(pendingThemeFields).length > 0 && card?.theme_json) {
@@ -442,9 +447,9 @@ export function useCardBuilderState() {
   }, [card?.theme_json, pendingThemeFields]);
 
   const savedThemeOverrides: CardThemeOverrides = {
-    palette: effectiveThemeJson.palette ?? undefined,
-    fonts: effectiveThemeJson.fonts ?? undefined,
-    tokens: effectiveThemeJson.tokens ?? undefined,
+    palette: shownThemeJson.palette ?? undefined,
+    fonts: shownThemeJson.fonts ?? undefined,
+    tokens: shownThemeJson.tokens ?? undefined,
     gradientBg: effectiveThemeJson.gradientBg ?? undefined,
     bgPattern: effectiveThemeJson.bgPattern ?? undefined,
     metallicEffect: effectiveThemeJson.metallicEffect ?? undefined,
@@ -462,9 +467,9 @@ export function useCardBuilderState() {
 
     // Use live preview overrides from theme editor when available, then pending fields
     const liveOverrides = themePreviewOverrides ?? {};
-    const effectivePalette = (liveOverrides as any).palette ?? effectiveThemeJson.palette;
-    const effectiveFonts = (liveOverrides as any).fonts ?? effectiveThemeJson.fonts;
-    const effectiveTokens = (liveOverrides as any).tokens ?? effectiveThemeJson.tokens;
+    const effectivePalette = (liveOverrides as any).palette ?? shownThemeJson.palette;
+    const effectiveFonts = (liveOverrides as any).fonts ?? shownThemeJson.fonts;
+    const effectiveTokens = (liveOverrides as any).tokens ?? shownThemeJson.tokens;
 
     const palette = effectivePalette ? { ...basePalette, ...effectivePalette } : basePalette;
     let merged = { ...tokens };
@@ -479,7 +484,7 @@ export function useCardBuilderState() {
       if (t.radius) merged = { ...merged, radius: { ...(merged.radius ?? {}), ...t.radius } };
     }
     return resolveCardTheme(merged, palette, effectiveFonts);
-  }, [stylePack, effectiveThemeJson, themePreviewOverrides]);
+  }, [stylePack, shownThemeJson, themePreviewOverrides]);
 
   const handleThemePreview = useCallback((overrides: CardThemeOverrides) => {
     setThemePreviewOverrides(overrides);

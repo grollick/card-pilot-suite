@@ -244,6 +244,8 @@ export function usePublicCard(handle: string | undefined, cardSlug?: string | nu
         stylePack: stylePackResult.data,
         services: servicesResult.data ?? [],
         hasAvailability: !availabilityResult.error && (availabilityResult.data?.length ?? 0) > 0,
+        // The pro's opening hours, for templates that show them or the next open times.
+        availability: (availabilityResult.error ? [] : availabilityResult.data ?? []) as any[],
         recentViewCount: recentViewsResult.count ?? 0,
         // Demo account: the card shows an example banner and its forms do not send.
         isDemo: demo === true,

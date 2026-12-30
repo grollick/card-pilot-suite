@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Lock, Sparkles, X } from "lucide-react";
+import { useReducedMotion } from "framer-motion";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import AskForMoreRoom from "@/components/beta/AskForMoreRoom";
 import {
-  WHOLE_CARD_TEMPLATES,
-  buildTemplateLook,
-  applyTemplateSections,
+  CARD_TEMPLATES_V2, buildTemplateLook, isProTemplate, templateTextOf,
   type WholeCardTemplate,
 } from "@/lib/cardTemplates";
-import { resolveThemeFromJson, isTemplateHeaderLayout, type ResolvedCardTheme } from "@/lib/cardTokens";
-import CardHeader from "./CardHeader";
-import CardSectionWrapper from "./CardSectionWrapper";
-import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames, type CardAction } from "./CardTemplateHero";
+import { resolveThemeFromJson, getGoogleFontsUrl, type ResolvedCardTheme } from "@/lib/cardTokens";
+import { PLAN_DISPLAY } from "@/modules/billing/config/planDisplay";
+import CardTemplateV2 from "./CardTemplateV2";
+import type { CardAction } from "./CardTemplateHero";
 
-/** What a thumbnail needs to draw the pro's own card in a template. */
+/** What a slide needs to draw the pro's own card in a template. */
 export interface TemplateCardData {
   name: string;
   profession: string;
@@ -28,250 +31,416 @@ export interface TemplateCardData {
   themeJson: Record<string, any>;
   packTokens?: Record<string, any> | null;
   basePalette: { primary: string; secondary: string; accent: string; background: string };
+  isOnDuty?: boolean;
+  verified?: boolean;
+  canBook?: boolean;
+  slots?: string[] | null;
+  hours?: string | null;
 }
 
-const THUMB_SCALE = 0.42;
-const THUMB_HEIGHT = 210;
-const TEMPLATE_FONTS_URL = "https://fonts.googleapis.com/css2?" +
-  ["DM Sans", "Playfair Display", "Montserrat", "Space Grotesk", "Poppins", "Sora", "Barlow"]
-    .map((f) => `family=${f.replace(/ /g, "+")}:wght@400;500;600;700;800`).join("&") + "&display=swap";
+/** The mockups were drawn on a 390 x 844 phone; a slide is that, shrunk. */
+const CARD_W = 390;
+const CARD_H = 844;
 
-/** One request for the fonts the templates use, the first time the picker shows. */
-function useTemplateFonts() {
+/** Loads a template's fonts the first time one of its slides is drawn. */
+function useFontLink(url: string | null) {
   useEffect(() => {
-    if (document.querySelector(`link[href="${TEMPLATE_FONTS_URL}"]`)) return;
+    if (!url || document.querySelector(`link[href="${url}"]`)) return;
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = TEMPLATE_FONTS_URL;
+    link.href = url;
     document.head.appendChild(link);
-  }, []);
+  }, [url]);
 }
 
-/** True once the element has been near the screen. Thumbnails off-screen stay empty until then. */
-function useSeen<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || seen) return;
-    if (typeof IntersectionObserver === "undefined") { setSeen(true); return; }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); }
-    }, { rootMargin: "120px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [seen]);
-  return { ref, seen };
-}
-
-/** A small, still picture of the pro's own card in one template. Drawn once, shrunk with CSS. */
-export function TemplateThumb({ template, data, keepColours }: { template: WholeCardTemplate; data: TemplateCardData; keepColours: boolean }) {
-  const { ref, seen } = useSeen<HTMLDivElement>();
+/** A small, still picture of the pro's own card in one template. Drawn once at full size, shrunk with CSS. */
+export function TemplateSlide({ template, data, keepColours, width, height }: { template: WholeCardTemplate; data: TemplateCardData; keepColours: boolean; width: number; height?: number }) {
+  const look = useMemo(() => buildTemplateLook(template, data.themeJson, { keepColours }), [template, data.themeJson, keepColours]);
   const theme: ResolvedCardTheme = useMemo(
-    () => resolveThemeFromJson(data.packTokens, data.basePalette, { ...data.themeJson, ...buildTemplateLook(template, data.themeJson, { keepColours }) }),
-    [template, data.packTokens, data.basePalette, data.themeJson, keepColours],
+    () => resolveThemeFromJson(data.packTokens, data.basePalette, { ...data.themeJson, ...look }),
+    [look, data.packTokens, data.basePalette, data.themeJson],
   );
-  const sections = useMemo(() => applyTemplateSections(template, data.sections).filter((s) => s.enabled && s.id !== "hero"), [template, data.sections]);
-  const j = data.themeJson;
-
+  useFontLink(getGoogleFontsUrl({ fontPrimary: theme.fonts.primary, fontSecondary: theme.fonts.secondary }, template.extraFont ? { nameFont: template.extraFont } : undefined));
+  const scale = width / CARD_W;
+  // The slide shows the sections in the template's own order, without changing the card.
+  const order = ["hero", ...template.sectionOrder];
+  const sections = data.sections.map((s) => ({ ...s, enabled: order.includes(s.id) }));
   return (
     <div
-      ref={ref}
       data-template-thumb={template.id}
       aria-hidden
-      className="relative w-full overflow-hidden rounded-lg border border-border bg-muted"
-      style={{ height: THUMB_HEIGHT, contain: "strict" }}
+      className="relative overflow-hidden rounded-[18px] border border-border shadow-md"
+      style={{ width, height: height ?? Math.round(CARD_H * scale), background: theme.palette.background, contain: "strict" }}
     >
-      {seen && (
-        <div
-          // @ts-expect-error inert is a valid attribute; older React types do not list it
-          inert=""
-          style={{
-            width: `${100 / THUMB_SCALE}%`, transform: `scale(${THUMB_SCALE})`, transformOrigin: "top left",
-            pointerEvents: "none", background: theme.palette.background, padding: 16, boxSizing: "border-box", minHeight: THUMB_HEIGHT / THUMB_SCALE,
-          }}
-        >
-          {isTemplateHeaderLayout(theme.header.layout) ? (
-            <CardTemplateHero
-              theme={theme}
-              name={data.name || "Your Name"}
-              profession={data.profession}
-              company={data.company}
-              showCompany={j.show_company !== false}
-              city={data.city}
-              avatarUrl={data.avatarUrl}
-              coverUrl={data.coverUrl}
-              coverOffsetY={typeof j.cover_offset_y === "number" ? j.cover_offset_y : 0}
-              coverFlipX={j.cover_flip_x === true}
-              logoUrl={data.logoUrl}
-              uppercaseName={j.uppercase_name === true}
-              actions={data.actions}
-              iconsOnly={data.iconsOnly}
-              photos={templatePhotos(data.sections)}
-              services={templateServiceNames(data.sections)}
-              bookingOn={false}
-            />
-          ) : (
-            <div style={{ borderRadius: theme.radii.card, boxShadow: theme.shadows.card, background: theme.palette.background, overflow: "hidden", padding: theme.spacing.inner }}>
-              <div style={{ margin: `-${theme.spacing.inner}px`, marginBottom: 0 }}>
-                <CardHeader
-                  still
-                  theme={theme}
-                  name={data.name || "Your Name"}
-                  profession={data.profession}
-                  company={data.company ?? undefined}
-                  showCompany={j.show_company !== false}
-                  avatarUrl={data.avatarUrl}
-                  coverUrl={data.coverUrl}
-                  coverOffsetY={typeof j.cover_offset_y === "number" ? j.cover_offset_y : 0}
-                  coverFlipX={j.cover_flip_x === true}
-                  coverHeight={typeof j.cover_height === "number" ? j.cover_height : 144}
-                  logoUrl={data.logoUrl}
-                  uppercaseName={j.uppercase_name === true}
-                />
-              </div>
-              <div style={{ marginTop: 12 }}>
-                <CardActions theme={theme} actions={data.actions} iconsOnly={data.iconsOnly} />
-              </div>
-            </div>
-          )}
-          {/* The sections, in this template's order, as simple blocks */}
-          <div style={{ display: "flex", flexDirection: "column", gap: theme.spacing.section, marginTop: theme.spacing.section }}>
-            {sections.slice(0, 3).map((sec) => (
-              <ThumbSection key={sec.id} theme={theme} label={sec.id === "quote_calculator" ? "Instant Quote" : sec.label} />
-            ))}
-          </div>
-        </div>
-      )}
+      <div
+        // @ts-expect-error inert is a valid attribute; older React types do not list it
+        inert=""
+        style={{ width: CARD_W, minHeight: CARD_H, transform: `scale(${scale})`, transformOrigin: "top left", pointerEvents: "none" }}
+      >
+        <CardTemplateV2
+          still
+          theme={theme}
+          name={data.name || "Your Name"}
+          profession={data.profession}
+          company={data.themeJson.show_company !== false ? data.company : null}
+          city={data.city}
+          avatarUrl={data.avatarUrl}
+          coverUrl={data.coverUrl}
+          coverOffsetY={typeof data.themeJson.cover_offset_y === "number" ? data.themeJson.cover_offset_y : 0}
+          coverFlipX={data.themeJson.cover_flip_x === true}
+          isOnDuty={data.isOnDuty}
+          verified={data.verified}
+          actions={data.actions}
+          sections={sections}
+          canBook={data.canBook}
+          slots={data.slots}
+          hours={data.hours}
+          text={templateTextOf(data.themeJson, template.id)}
+        />
+      </div>
     </div>
   );
 }
 
-function ThumbSection({ theme, label }: { theme: ResolvedCardTheme; label: string }) {
-  const bar = (w: string) => <div style={{ height: 8, width: w, borderRadius: 4, background: `${theme.palette.secondary}26`, marginTop: 8 }} />;
-  const style: React.CSSProperties = theme.section.cardStyle === "plain"
-    ? { borderTop: `1px solid ${theme.palette.secondary}26`, paddingTop: theme.spacing.inner }
-    : theme.section.cardStyle === "outlined"
-      ? { border: `1px solid ${theme.palette.secondary}33`, borderRadius: theme.radii.card, padding: theme.spacing.inner }
-      : theme.section.cardStyle === "soft"
-        ? { background: `${theme.palette.primary}08`, border: `1px solid ${theme.palette.primary}12`, borderRadius: theme.radii.card, padding: theme.spacing.inner }
-        : { background: theme.palette.background, boxShadow: theme.shadows.card === "none" ? "0 4px 20px -4px rgba(0,0,0,0.12)" : theme.shadows.card, borderRadius: theme.radii.card, padding: theme.spacing.inner };
-  return (
-    <div style={style}>
-      <CardSectionHeading theme={theme} label={label} />
-      {bar("92%")}{bar("70%")}
-    </div>
-  );
-}
+type Filter = "all" | "free" | "pro" | "motion";
+const TOUCHED_KEY = "guzzl:template-carousel-touched";
+const wasTouched = () => { try { return localStorage.getItem(TOUCHED_KEY) === "1"; } catch { return false; } };
 
-interface PickerProps {
+export interface TemplateCarouselProps {
   data: TemplateCardData;
+  /** The template the card is wearing now. */
   activeId: string | null;
   suggestedIds: string[];
   keepColours: boolean;
   onKeepColoursChange: (v: boolean) => void;
+  /** The pro's plan includes Pro templates. */
+  hasPro: boolean;
   onApply: (id: string) => void;
-  /** Desktop only: show a template on the big card while the mouse or keyboard focus is on it. */
+  /** The slide in the middle shows on the big card, without saving. Null puts the saved look back. */
   onPreview?: (id: string | null) => void;
+  templates?: WholeCardTemplate[];
+  /** The tallest a slide may be. A phone sheet passes less, so the button under the carousel stays in reach; the slide then shows the top of the card. */
+  maxSlideHeight?: number;
 }
 
-function TemplateCardButton({ template, data, keepColours, active, suggested, onApply, onPreview, className = "" }: {
-  template: WholeCardTemplate; data: TemplateCardData; keepColours: boolean; active: boolean; suggested: boolean;
-  onApply: (id: string) => void; onPreview?: (id: string | null) => void; className?: string;
-}) {
-  return (
-    // A div, not a button: the thumbnail inside draws the card's own buttons.
-    <div
-      role="button"
-      tabIndex={0}
-      data-template-card={template.id}
-      aria-pressed={active}
-      aria-label={`${template.name} template. ${template.description}.${suggested ? " Suggested for your trade." : ""}${active ? " In use." : ""}`}
-      onClick={() => onApply(template.id)}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onApply(template.id); } }}
-      onMouseEnter={onPreview ? () => onPreview(template.id) : undefined}
-      onMouseLeave={onPreview ? () => onPreview(null) : undefined}
-      onFocus={onPreview ? () => onPreview(template.id) : undefined}
-      onBlur={onPreview ? () => onPreview(null) : undefined}
-      className={`group relative flex min-h-[44px] cursor-pointer flex-col rounded-xl border p-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-        active ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50"
-      } ${className}`}
-    >
-      <TemplateThumb template={template} data={data} keepColours={keepColours} />
-      {active && (
-        <span aria-hidden className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-          <Check className="h-3.5 w-3.5" />
-        </span>
-      )}
-      <span className="mt-2 block px-1 text-[13px] font-semibold leading-tight text-foreground">{template.name}</span>
-      <span className="mt-0.5 block px-1 pb-1 text-[11px] leading-snug text-muted-foreground">{template.description}</span>
-      {suggested && (
-        <span className="mx-1 mb-1 mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-          <Sparkles className="h-3 w-3" aria-hidden /> Suggested for your trade
-        </span>
-      )}
-    </div>
-  );
-}
+/**
+ * The Templates picker: a carousel where the slide in the middle is in focus and also
+ * shows on the big card. Swipe or drag, arrow buttons, Left and Right keys, and dots.
+ */
+export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, onKeepColoursChange, hasPro, onApply, onPreview, templates = CARD_TEMPLATES_V2, maxSlideHeight = 440 }: TemplateCarouselProps) {
+  const calm = !!useReducedMotion();
+  const [filter, setFilter] = useState<Filter>("all");
+  const hasMotion = templates.some((t) => t.kind === "motion");
+  const list = useMemo(() => templates.filter((t) =>
+    filter === "all" ? true : filter === "motion" ? t.kind === "motion" : filter === "pro" ? isProTemplate(t) && t.kind !== "motion" : !isProTemplate(t)), [templates, filter]);
 
-function KeepColours({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
-      <span className="min-w-0">
-        <span className="block text-[13px] font-semibold text-foreground">Keep my colours</span>
-        <span className="block text-[11px] leading-snug text-muted-foreground">Change the layout and style, not your brand colours</span>
-      </span>
-      <Switch checked={value} onCheckedChange={onChange} aria-label="Keep my colours" />
-    </label>
-  );
-}
+  const [index, setIndex] = useState(() => Math.max(0, templates.findIndex((t) => t.id === (activeId ?? suggestedIds[0]))));
+  const at = Math.min(index, Math.max(0, list.length - 1));
+  const current = list[at];
 
-/** Suggested templates first, then the rest in their usual order. */
-function ordered(suggestedIds: string[]) {
-  return [...WHOLE_CARD_TEMPLATES].sort((a, b) => Number(suggestedIds.includes(b.id)) - Number(suggestedIds.includes(a.id)));
-}
+  // ── Size: the middle slide is a little over half the panel wide ──
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(280);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const read = () => setBoxW(el.clientWidth || 280);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const slideW = Math.round(Math.max(132, Math.min(210, boxW * 0.52)));
+  const slideH = Math.min(maxSlideHeight, Math.round((CARD_H * slideW) / CARD_W));
+  const step = Math.round(slideW * 0.78);
 
-/** The full picker: every template in a grid. Desktop left panel, and the phone's "See all" sheet. */
-export function TemplateGrid({ data, activeId, suggestedIds, keepColours, onKeepColoursChange, onApply, onPreview }: PickerProps) {
-  useTemplateFonts();
+  // ── Turning by itself, until the pro touches it; then never again ──
+  const [touched, setTouched] = useState(wasTouched);
+  const touch = useCallback(() => {
+    setTouched(true);
+    try { localStorage.setItem(TOUCHED_KEY, "1"); } catch { /* private mode: it just turns again next time */ }
+  }, []);
+  useEffect(() => {
+    if (touched || calm || list.length < 2) return;
+    const t = window.setInterval(() => setIndex((i) => (Math.min(i, list.length - 1) + 1) % list.length), 4000);
+    return () => window.clearInterval(t);
+  }, [touched, calm, list.length]);
+
+  // ── The middle slide shows on the big card ──
+  const previewRef = useRef(onPreview);
+  previewRef.current = onPreview;
+  const lastActive = useRef(activeId);
+  useEffect(() => {
+    // The template in the middle was just taken off the card (Undo): show the card as it is, until the pro moves on.
+    const undone = !!current && lastActive.current === current.id && activeId !== current.id;
+    lastActive.current = activeId;
+    previewRef.current?.(current && current.id !== activeId && !undone ? current.id : null);
+  }, [current, activeId]);
+  useEffect(() => () => previewRef.current?.(null), []);
+
+  const go = (to: number) => { touch(); setIndex(Math.max(0, Math.min(list.length - 1, to))); };
+  const pick = (f: Filter) => { touch(); setFilter(f); setIndex(0); };
+
+  // ── Drag or swipe ──
+  const drag = useRef<{ x: number; id: number } | null>(null);
+  const [dragX, setDragX] = useState(0);
+  const moved = useRef(false);
+  const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    drag.current = { x: e.clientX, id: e.pointerId };
+    moved.current = false;
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    const dx = e.clientX - drag.current.x;
+    if (Math.abs(dx) > 6 && !moved.current) { moved.current = true; (e.currentTarget as HTMLElement).setPointerCapture?.(drag.current.id); }
+    if (moved.current) setDragX(dx);
+  };
+  const onUp = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    const dx = dragX;
+    setDragX(0);
+    if (!moved.current) return;
+    const jump = Math.abs(dx) > 36 ? Math.max(1, Math.round(Math.abs(dx) / step)) : 0;
+    if (jump) go(at - Math.sign(dx) * jump);
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); }
+  };
+
+  const locked = !!current && isProTemplate(current) && !hasPro;
+  const inUse = !!current && current.id === activeId;
+  const chips: Array<[Filter, string]> = [["all", "All"], ["free", "Free"], ["pro", "Pro"], ...(hasMotion ? [["motion", "Motion"] as [Filter, string]] : [])];
+  const arrow = "absolute top-1/2 z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/95 text-foreground shadow-md transition-opacity hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0";
+
   return (
     <div data-template-picker className="space-y-3">
-      <p className="px-1 text-xs leading-snug text-muted-foreground">
-        A template changes the layout, section order and style. Your wording and photos are never deleted.
-      </p>
-      <KeepColours value={keepColours} onChange={onKeepColoursChange} />
-      <div className="grid grid-cols-2 gap-2" onMouseLeave={onPreview ? () => onPreview(null) : undefined}>
-        {ordered(suggestedIds).map((t) => (
-          <TemplateCardButton
-            key={t.id} template={t} data={data} keepColours={keepColours}
-            active={activeId === t.id} suggested={suggestedIds.includes(t.id)}
-            onApply={onApply} onPreview={onPreview}
-          />
+      <p className="px-1 text-[13px] leading-snug text-muted-foreground">Pick a look. You can change the words, photos and colours anytime.</p>
+
+      <div className="flex flex-wrap gap-1.5 px-1" role="group" aria-label="Show templates">
+        {chips.map(([f, label]) => (
+          <button
+            key={f} type="button" data-template-filter={f} aria-pressed={filter === f} onClick={() => pick(f)}
+            className={`min-h-[44px] rounded-full border px-4 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              filter === f ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/50"
+            }`}
+          >
+            {label}
+          </button>
         ))}
       </div>
+
+      <div
+        ref={boxRef}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label="Templates. Use the Left and Right arrow keys to move."
+        tabIndex={0}
+        onKeyDown={onKey}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        data-template-carousel
+        className="relative w-full select-none overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        style={{ height: slideH + 16, touchAction: "pan-y" }}
+      >
+        {list.map((t, i) => {
+          const d = i - at;
+          const far = Math.abs(d);
+          if (far > 3) return null;
+          const x = d * step + dragX;
+          return (
+            <div
+              key={t.id}
+              data-template-slide={t.id}
+              data-centre={d === 0 ? "" : undefined}
+              onClick={d !== 0 ? () => { if (!moved.current) go(i); } : undefined}
+              className={d !== 0 ? "cursor-pointer" : ""}
+              style={{
+                position: "absolute", top: 8, left: "50%", width: slideW, marginLeft: -slideW / 2,
+                transform: `translateX(${x}px) scale(${d === 0 ? 1 : 0.8})`,
+                opacity: far === 0 ? 1 : far === 1 ? 0.55 : far === 2 ? 0.22 : 0,
+                zIndex: 10 - far,
+                transition: calm || dragX ? "none" : "transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms ease",
+                willChange: "transform, opacity",
+              }}
+            >
+              {/* Only the slides near the middle are drawn. */}
+              {far <= 2
+                ? <TemplateSlide template={t} data={data} keepColours={keepColours} width={slideW} height={slideH} />
+                : <div className="rounded-[18px] border border-border bg-muted" style={{ width: slideW, height: slideH }} />}
+              {isProTemplate(t) && (
+                <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-[hsl(var(--brand-orange))] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+                  {!hasPro && <Lock className="h-3 w-3" aria-hidden />} Pro
+                </span>
+              )}
+              {t.id === activeId && (
+                <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow" aria-hidden>
+                  <Check className="h-3.5 w-3.5" />
+                </span>
+              )}
+            </div>
+          );
+        })}
+        <button type="button" aria-label="Previous template" disabled={at === 0} onClick={() => go(at - 1)} onPointerDown={(e) => e.stopPropagation()} className={`${arrow} left-1`}>
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <button type="button" aria-label="Next template" disabled={at >= list.length - 1} onClick={() => go(at + 1)} onPointerDown={(e) => e.stopPropagation()} className={`${arrow} right-1`}>
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      </div>
+
+      <div className="flex justify-center" role="group" aria-label="Choose a template">
+        {list.map((t, i) => (
+          <button
+            key={t.id} type="button" aria-label={`${t.name} template`} aria-current={i === at ? "true" : undefined} onClick={() => go(i)}
+            className="flex h-11 min-w-0 flex-1 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+            style={{ maxWidth: 28 }}
+          >
+            <span className={`block h-2 rounded-full transition-all ${i === at ? "w-4 bg-primary" : "w-2 bg-muted-foreground/40"}`} />
+          </button>
+        ))}
+      </div>
+
+      {current && (
+        <div className="px-1 text-center" aria-live="polite">
+          <p className="flex items-center justify-center gap-1.5 text-[15px] font-semibold text-foreground" data-template-name>
+            {current.name}
+            {locked && <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label="Needs Pro" />}
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{current.description}</p>
+          {suggestedIds.includes(current.id) && (
+            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+              <Sparkles className="h-3 w-3" aria-hidden /> Suggested for your trade
+            </span>
+          )}
+        </div>
+      )}
+
+      <Button
+        type="button" size="lg" data-template-apply
+        className="h-12 w-full gap-2 text-[15px] font-semibold active:scale-[0.97]"
+        disabled={!current || inUse}
+        onClick={() => { if (current) { touch(); onApply(current.id); } }}
+      >
+        {locked && <Lock className="h-4 w-4" aria-hidden />}
+        {inUse ? "This is your template" : locked ? "Unlock with Pro" : "Use this template"}
+      </Button>
+
+      <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2">
+        <span className="min-w-0">
+          <span className="block text-[13px] font-semibold text-foreground">Keep my colours</span>
+          <span className="block text-[11px] leading-snug text-muted-foreground">Change the layout and style, not your brand colours</span>
+        </span>
+        <Switch checked={keepColours} onCheckedChange={onKeepColoursChange} aria-label="Keep my colours" />
+      </label>
     </div>
   );
 }
 
-/** Phone and tablet: a row of templates to swipe through, at the top of the Style sheet. */
-export function TemplateRow({ data, activeId, suggestedIds, keepColours, onApply, onSeeAll }: Omit<PickerProps, "onPreview" | "onKeepColoursChange"> & { onSeeAll: () => void }) {
-  useTemplateFonts();
+/** What Pro adds over Free, from the same list the Plans page shows. */
+function proBullets(): string[] {
+  const free = PLAN_DISPLAY.find((p) => p.key === "free");
+  const pro = PLAN_DISPLAY.find((p) => p.key === "growth");
+  if (!pro) return [];
+  const freeBullets = new Set((free?.features ?? []).map((f) => f.bullet));
+  return pro.features.filter((f) => f.value !== false && !freeBullets.has(f.bullet)).map((f) => f.bullet).slice(0, 5);
+}
+
+/** Shown when a pro on the Free plan asks to use a Pro template. Nothing is applied. */
+export function UpgradeTemplateSheet({ template, data, keepColours, onClose }: { template: WholeCardTemplate | null; data: TemplateCardData; keepColours: boolean; onClose: () => void }) {
+  const pro = PLAN_DISPLAY.find((p) => p.key === "growth");
   return (
-    <div data-template-row>
-      <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Templates</h3>
-        <Button variant="ghost" size="sm" className="h-11 px-3 text-sm font-semibold text-primary" onClick={onSeeAll}>See all</Button>
+    <Dialog open={!!template} onOpenChange={(open) => { if (!open) onClose(); }} modal={false}>
+      <DialogContent data-template-upgrade className="max-h-[92vh] max-w-md overflow-y-auto">
+        {template && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{template.name} is a Pro template</DialogTitle>
+              <DialogDescription>This is your own card in {template.name}. Upgrade to {pro?.name ?? "Pro"} to use it; your card stays as it is until then.</DialogDescription>
+            </DialogHeader>
+            <div className="flex justify-center py-1">
+              <TemplateSlide template={template} data={data} keepColours={keepColours} width={170} />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">{pro?.name ?? "Pro"} includes</p>
+              <ul className="mt-2 space-y-1.5">
+                {["Every Pro template", ...proBullets()].map((b) => (
+                  <li key={b} className="flex items-start gap-2 text-sm text-foreground">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /> {b}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex flex-col gap-2 pt-1">
+              <AskForMoreRoom size="lg" className="h-12 w-full text-[15px] font-semibold" label={`Upgrade to ${pro?.name ?? "Pro"}`} limit="Pro templates" />
+              <Button type="button" variant="outline" size="lg" className="h-12 w-full" onClick={onClose}>Keep previewing</Button>
+            </div>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The wording that belongs to the template the card is wearing, edited like any other field. */
+export function TemplateTextFields({ template, values, startingText, onChange }: {
+  template: WholeCardTemplate;
+  /** What the pro has written so far. */
+  values: Record<string, string>;
+  /** What each field shows until the pro writes their own (taken from their card, never invented). */
+  startingText: (key: string) => string;
+  onChange: (key: string, value: string) => void;
+}) {
+  if (!template.textFields?.length) return null;
+  return (
+    <div data-template-text className="space-y-3">
+      <p className="text-xs leading-snug text-muted-foreground">Wording that belongs to the {template.name} template. Leave a field empty to use what is shown in grey.</p>
+      {template.textFields.map((f) => (
+        <div key={f.key} className="space-y-1">
+          <Label htmlFor={`tpl-text-${f.key}`} className="text-xs font-medium">{f.label}</Label>
+          <Input
+            id={`tpl-text-${f.key}`} value={values[f.key] ?? ""} maxLength={f.max}
+            placeholder={startingText(f.key) || f.placeholder || ""}
+            onChange={(e) => onChange(f.key, e.target.value)}
+            className="h-11"
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const COACH_KEY = "guzzl:template-coach-done";
+export const coachSeen = () => { try { return localStorage.getItem(COACH_KEY) === "1"; } catch { return true; } };
+const COACH_STEPS = [
+  ["Tap to edit text", "Tap any part of your card to change its words, photos or buttons."],
+  ["Change colours in Style", "Open Style to pick your colours and fonts."],
+  ["Reorder in Sections", "Open Sections to move parts up or down, or switch them off."],
+];
+
+/** Three short tips, shown once, the first time a template is applied. Never blocks the card. */
+export function TemplateCoach({ open, onDone }: { open: boolean; onDone: () => void }) {
+  const [stepAt, setStepAt] = useState(0);
+  useEffect(() => { if (open) setStepAt(0); }, [open]);
+  if (!open) return null;
+  const done = () => { try { localStorage.setItem(COACH_KEY, "1"); } catch { /* shown again next time */ } onDone(); };
+  const [title, body] = COACH_STEPS[stepAt];
+  const last = stepAt === COACH_STEPS.length - 1;
+  return (
+    <div data-template-coach role="dialog" aria-label="Tips for editing your card" className="fixed bottom-24 left-1/2 z-50 w-[min(320px,calc(100vw-24px))] -translate-x-1/2 rounded-2xl border border-border bg-popover p-4 text-popover-foreground shadow-xl lg:bottom-8">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Tip {stepAt + 1} of {COACH_STEPS.length}</p>
+          <p className="mt-1 text-sm font-semibold">{title}</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{body}</p>
+        </div>
+        <button type="button" onClick={done} aria-label="Close tips" className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <X className="h-4 w-4" />
+        </button>
       </div>
-      <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain pb-2" role="list" aria-label="Templates">
-        {ordered(suggestedIds).map((t) => (
-          <div key={t.id} role="listitem" className="w-[150px] shrink-0 snap-start">
-            <TemplateCardButton
-              template={t} data={data} keepColours={keepColours} className="h-full w-full"
-              active={activeId === t.id} suggested={suggestedIds.includes(t.id)} onApply={onApply}
-            />
-          </div>
-        ))}
-      </div>
+      <Button type="button" className="mt-3 h-11 w-full" onClick={last ? done : () => setStepAt(stepAt + 1)}>{last ? "Got it" : "Next"}</Button>
     </div>
   );
 }

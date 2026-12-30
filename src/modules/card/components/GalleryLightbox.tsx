@@ -11,9 +11,15 @@ interface GalleryLightboxProps {
   images: GalleryImage[];
   radii: string;
   palette: { primary: string; secondary: string; background: string };
+  /** Templates that draw the photos their own way: columns, tile height, how many tiles, and the tile's look. */
+  columns?: number;
+  tileHeight?: number;
+  gap?: number;
+  max?: number;
+  tileStyle?: React.CSSProperties;
 }
 
-export default function GalleryLightbox({ images, radii, palette }: GalleryLightboxProps) {
+export default function GalleryLightbox({ images, radii, palette, columns, tileHeight, gap, max, tileStyle }: GalleryLightboxProps) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const close = useCallback(() => setActiveIndex(null), []);
@@ -34,11 +40,15 @@ export default function GalleryLightbox({ images, radii, palette }: GalleryLight
 
   return (
     <>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-        {images.map((img, i) => (
+      <div style={{ display: "grid", gridTemplateColumns: columns ? `repeat(${columns}, minmax(0, 1fr))` : "1fr 1fr", gap: gap ?? 8 }}>
+        {(max ? images.slice(0, max) : images).map((img, i) => (
           <motion.div
             key={i}
-            style={{ borderRadius: radii, overflow: "hidden", cursor: "pointer" }}
+            role="button"
+            tabIndex={0}
+            aria-label={img.caption ? `Open photo: ${img.caption}` : `Open photo ${i + 1}`}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveIndex(i); } }}
+            style={{ borderRadius: radii, overflow: "hidden", cursor: "pointer", ...tileStyle }}
             whileHover={{ scale: 1.03, boxShadow: `0 8px 24px -8px ${palette.primary}30` }}
             whileTap={{ scale: 0.97 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
@@ -48,11 +58,11 @@ export default function GalleryLightbox({ images, radii, palette }: GalleryLight
               src={img.url}
               alt={img.caption || ""}
               loading="lazy"
-              style={{ width: "100%", height: 120, objectFit: "cover", display: "block" }}
+              style={{ width: "100%", height: tileHeight ?? 120, objectFit: "cover", display: "block" }}
               whileHover={{ scale: 1.08 }}
               transition={{ duration: 0.3 }}
             />
-            {img.caption && (
+            {img.caption && !columns && (
               <p style={{ fontSize: 11, color: palette.secondary, padding: "4px 0", margin: 0, textAlign: "center" }}>
                 {img.caption}
               </p>

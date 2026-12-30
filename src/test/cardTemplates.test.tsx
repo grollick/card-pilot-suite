@@ -14,6 +14,8 @@ import { DEFAULT_SECTIONS } from "@/hooks/useCard";
 class QuietObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
 vi.stubGlobal("IntersectionObserver", QuietObserver);
 vi.stubGlobal("ResizeObserver", QuietObserver);
+// The card records a view when the browser is idle; in tests that timer would outlive the page.
+vi.stubGlobal("requestIdleCallback", () => 0);
 
 // ── One pro's card, used for both the public card and the editor preview ──
 const PALETTE = { primary: "#4361ee", secondary: "#6b7280", accent: "#7c3aed", background: "#ffffff" };

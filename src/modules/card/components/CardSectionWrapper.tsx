@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import {
   type ResolvedCardTheme,
   getSectionStyles,
+  isV2HeaderLayout,
 } from "@/lib/cardTokens";
 import type { MetallicEffect } from "@/modules/card/components/CardThemeEditor";
 import { METALLIC_GRADIENTS } from "@/modules/card/components/CardThemeEditor";
@@ -35,6 +36,10 @@ export default function CardSectionWrapper({ theme, children, className = "", in
   const staggerDelay = index * 0.1;
   // Flat styles (thin border, or no card at all) stay flat: no lifted glow behind them.
   const flat = theme.section.cardStyle === "outlined" || theme.section.cardStyle === "plain";
+  // Second template set: section cards may sit on a page of another colour.
+  if (theme.section.surface && isV2HeaderLayout(theme.header.layout) && theme.section.cardStyle !== "plain" && theme.section.cardStyle !== "glass") {
+    sectionStyle.background = theme.section.surface;
+  }
   if (theme.section.cardStyle === "plain") {
     sectionStyle.borderRadius = 0;
     sectionStyle.padding = `${theme.spacing.inner}px 0 0`;

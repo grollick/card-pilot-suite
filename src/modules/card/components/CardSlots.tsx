@@ -14,8 +14,9 @@ export function CardSlot({ id, children }: { id: string; children?: React.ReactN
   return <div data-card-slot={id} style={{ display: "contents" }}>{children}</div>;
 }
 
-export function CardSlots({ order, children }: { order?: string[] | null; children: React.ReactNode }) {
-  const kids = React.Children.toArray(children);
+export function CardSlots({ order, hide, children }: { order?: string[] | null; hide?: string[]; children: React.ReactNode }) {
+  // Sections a template draws itself, at the top of the card, are left out here.
+  const kids = React.Children.toArray(children).filter((k) => !(hide?.length && React.isValidElement(k) && k.type === CardSlot && hide.includes((k.props as { id: string }).id)));
   if (!order?.length) return <>{kids}</>;
   const isSlot = (k: React.ReactNode): k is React.ReactElement<{ id: string }> => React.isValidElement(k) && k.type === CardSlot;
   const rank = (k: React.ReactElement<{ id: string }>) => { const i = order.indexOf(k.props.id); return i === -1 ? order.length : i; };

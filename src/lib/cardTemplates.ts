@@ -1,3 +1,4 @@
+import { legibleOn } from "@/lib/cardTokens";
 /**
  * Card Template System
  *
@@ -653,6 +654,37 @@ export interface WholeCardTemplate {
     shadow: { card: string; button: string };
     spacingScale: "compact" | "comfortable" | "airy";
   };
+  // ── Second template set (drawn whole by CardTemplateV2) ──
+  /** "free" for every plan, "pro" for Pro and higher. The first set has none and is free. */
+  tier?: "free" | "pro";
+  /** "motion" templates animate the whole card; the picker shows a Motion filter once one exists. */
+  kind?: "still" | "motion";
+  /** Sections this template draws itself, in its own style, instead of the standard section below. */
+  owns?: string[];
+  /** A dark template keeps its own background and text colours when "Keep my colours" is on. */
+  dark?: boolean;
+  /** The colour of section cards when it differs from the page. */
+  surface?: string;
+  /** A display font used for one element only (loaded with the template). */
+  extraFont?: string;
+  /** Pro templates: the free template a card shows if the pro's plan no longer includes this one. */
+  fallbackId?: string;
+  /** Wording that belongs to this template, edited in the card editor and saved in theme_json.template_text[id]. */
+  textFields?: TemplateTextField[];
+  /** What the template shows from the pro's booking hours. */
+  needs?: { slots?: boolean; hours?: boolean };
+}
+
+export interface TemplateTextField {
+  key: string;
+  label: string;
+  /** Shown in the empty field. Never a fact about the pro. */
+  placeholder?: string;
+  /** Used until the pro writes their own. Layout words only ("Recent jobs"), never a claim. */
+  fallback?: string;
+  /** Where the starting text comes from when there is no fallback. */
+  from?: "about" | "city" | "service1" | "service2" | "service3" | "lastName";
+  max: number;
 }
 
 const BRAND_BLUE = "#1D4ED8";
@@ -789,8 +821,259 @@ export const WHOLE_CARD_TEMPLATES: WholeCardTemplate[] = [
   },
 ];
 
+
+
+// ══════════════════════════════════════════════════════════════════════════
+//  Second template set (v2)
+//
+//  The templates the picker offers. Each is drawn whole by CardTemplateV2 from the pro's own
+//  card data, on the public card and in the editor alike. The first set above stays so cards
+//  already wearing one keep working; the picker no longer lists it. A new template (the
+//  remaining Pro ones, the Motion ones) is one entry here plus one drawing in CardTemplateV2.
+// ══════════════════════════════════════════════════════════════════════════
+
+type V2Spec = Omit<WholeCardTemplate, "tokens"> & {
+  radius: [number, number];
+  cardStyle: string; headingStyle: string; buttonShape?: "rounded" | "pill"; shadow?: string;
+  spacing?: "compact" | "comfortable" | "airy";
+};
+
+const v2 = ({ radius, cardStyle, headingStyle, buttonShape = "rounded", shadow = "none", spacing = "comfortable", ...t }: V2Spec): WholeCardTemplate => ({
+  tier: "free", kind: "still", owns: [], ...t,
+  tokens: {
+    header: { layout: `v2_${t.id}`, avatarShape: "circle" },
+    button: { shape: buttonShape, style: "filled", size: "lg", layout: "row" },
+    section: { cardStyle, divider: "none", headingStyle },
+    radius: { card: radius[0], button: radius[1] },
+    shadow: { card: shadow, button: "none" },
+    spacingScale: spacing,
+  },
+});
+
+const HEADING = (key: string, fallback: string, label: string): TemplateTextField => ({ key, label, fallback, max: 30 });
+
+export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
+  v2({
+    id: "horizon", name: "Horizon", description: "Best for any trade: friendly, photo up top",
+    sectionOrder: ["about", "services", "testimonials", "gallery", "contact"], owns: ["about", "services"],
+    palette: { primary: BRAND_BLUE, secondary: "#334155", accent: BRAND_ORANGE, background: "#F4F7FD" }, surface: "#FFFFFF",
+    fonts: { primary: "Inter", secondary: "Inter" },
+    radius: [20, 16], cardStyle: "solid", headingStyle: "caps", shadow: "subtle",
+  }),
+  v2({
+    id: "panel", name: "Panel", description: "Best for pros who want every way to reach them listed",
+    sectionOrder: ["services", "about", "testimonials", "gallery", "contact"], owns: ["services"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Plus Jakarta Sans", secondary: "Plus Jakarta Sans" },
+    radius: [14, 14], cardStyle: "outlined", headingStyle: "caps",
+    textFields: [HEADING("servicesHeading", "What I do", "Services heading")],
+  }),
+  v2({
+    id: "float", name: "Float", description: "Best for landscapers, cleaners and anyone with a great photo",
+    sectionOrder: ["gallery", "about", "services", "testimonials", "contact"], owns: ["gallery"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#EEF1F6" }, surface: "#FFFFFF",
+    fonts: { primary: "Manrope", secondary: "Manrope" },
+    radius: [26, 14], cardStyle: "solid", headingStyle: "bold", shadow: "subtle",
+    textFields: [HEADING("galleryHeading", "Recent work", "Photos heading")],
+  }),
+  v2({
+    id: "backdrop", name: "Backdrop", description: "Best for realtors, photographers and personal brands",
+    sectionOrder: ["about", "social", "services", "gallery", "testimonials", "contact"], owns: ["about", "social"], dark: true,
+    palette: { primary: "#FFFFFF", secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#0B1426" }, surface: "#16213A",
+    fonts: { primary: "DM Sans", secondary: "DM Sans" },
+    radius: [20, 26], cardStyle: "solid", headingStyle: "bold", buttonShape: "pill",
+  }),
+  v2({
+    id: "ledger", name: "Ledger", description: "Best for advisors, bookkeepers and tidy price lists",
+    sectionOrder: ["about", "services", "testimonials", "gallery", "contact"], owns: ["about", "services"],
+    palette: { primary: BRAND_BLUE, secondary: "#374151", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Fraunces", secondary: "Inter" },
+    radius: [0, 8], cardStyle: "plain", headingStyle: "bold", spacing: "airy", needs: { hours: true },
+    textFields: [HEADING("servicesHeading", "Services", "Services heading")],
+  }),
+  v2({
+    id: "storefront", name: "Storefront", description: "Best for barbers, salons and anyone booked by the hour",
+    sectionOrder: ["booking", "services", "testimonials", "about", "contact"], owns: ["booking", "services"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#F6F7FB" }, surface: "#FFFFFF",
+    fonts: { primary: "Outfit", secondary: "Outfit" },
+    radius: [18, 16], cardStyle: "solid", headingStyle: "plain", shadow: "subtle", needs: { slots: true, hours: true },
+    textFields: [HEADING("slotsHeading", "Next open times", "Open times heading"), HEADING("servicesHeading", "Services", "Services heading")],
+  }),
+  v2({
+    id: "work_truck", name: "Work Truck", description: "Best for plumbers, electricians, snow removal and urgent calls",
+    sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: ["services", "gallery"], dark: true,
+    palette: { primary: "#FB923C", secondary: "#CBD5E1", accent: "#EA580C", background: "#0B1426" }, surface: "#131F38",
+    fonts: { primary: "Barlow Condensed", secondary: "Barlow" },
+    radius: [6, 10], cardStyle: "plain", headingStyle: "bold", spacing: "compact",
+    textFields: [
+      { key: "tagline", label: "Line under your name", placeholder: "For example: your licence, insurance or area", max: 48 },
+      HEADING("servicesHeading", "What I handle", "Services heading"),
+      HEADING("galleryHeading", "Recent jobs", "Photos heading"),
+    ],
+  }),
+  v2({
+    id: "portfolio", name: "Portfolio", description: "Best for contractors and renovators with photos of their work",
+    sectionOrder: ["projects", "gallery", "services", "testimonials", "contact"], owns: [],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFFFFF" },
+    fonts: { primary: "Space Grotesk", secondary: "Inter" },
+    radius: [16, 14], cardStyle: "outlined", headingStyle: "bold",
+  }),
+
+  // ── Pro, styling only ──
+  v2({
+    id: "luxe", name: "Luxe", tier: "pro", fallbackId: "ledger", description: "Best for high-end kitchens, baths and bespoke work",
+    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services", "gallery"], dark: true,
+    palette: { primary: "#E7D6B4", secondary: "#D6CDBD", accent: "#B89F72", background: "#111214" }, surface: "#1A1B1E",
+    fonts: { primary: "Cormorant Garamond", secondary: "Inter" },
+    radius: [0, 0], cardStyle: "plain", headingStyle: "bold", spacing: "airy",
+    textFields: [{ key: "tagline", label: "Tagline", from: "about", placeholder: "One line about your work", max: 120 }],
+  }),
+  v2({
+    id: "aurora", name: "Aurora", tier: "pro", fallbackId: "horizon", description: "Best for modern brands that want a glow",
+    sectionOrder: ["about", "gallery", "services", "testimonials", "contact"], owns: ["about", "gallery"], dark: true,
+    palette: { primary: "#FFFFFF", secondary: "#C7D2FE", accent: "#FB923C", background: "#070B1A" }, surface: "#121833",
+    fonts: { primary: "Plus Jakarta Sans", secondary: "Plus Jakarta Sans" },
+    radius: [24, 18], cardStyle: "outlined", headingStyle: "bold",
+  }),
+  v2({
+    id: "magazine", name: "Magazine", tier: "pro", fallbackId: "backdrop", description: "Best for bold personalities: you on the cover",
+    sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: [], dark: true,
+    palette: { primary: "#FFFFFF", secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#0B1426" }, surface: "#131F38",
+    fonts: { primary: "Anton", secondary: "Inter" },
+    radius: [0, 0], cardStyle: "plain", headingStyle: "bold",
+    textFields: [
+      { key: "masthead", label: "Big title", from: "lastName", max: 12 },
+      { key: "strip", label: "Top line", from: "city", placeholder: "For example: your town", max: 32 },
+      { key: "coverLine", label: "Main cover line", from: "service1", placeholder: "Your main service", max: 28 },
+      { key: "line2", label: "Second cover line", from: "service2", placeholder: "Another service", max: 48 },
+      { key: "line3", label: "Third cover line", from: "service3", placeholder: "Another service", max: 48 },
+      HEADING("storyLabel", "Cover story", "Label above your name"),
+    ],
+  }),
+  v2({
+    id: "bento", name: "Bento", tier: "pro", fallbackId: "storefront", description: "Best for busy pros: everything in tidy tiles",
+    sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: ["services"],
+    palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#EEF1F6" }, surface: "#FFFFFF",
+    fonts: { primary: "Geist", secondary: "Geist" },
+    radius: [24, 16], cardStyle: "solid", headingStyle: "plain", needs: { slots: true },
+    textFields: [HEADING("servicesHeading", "What I do", "Services heading")],
+  }),
+  v2({
+    id: "blueprint", name: "Blueprint", tier: "pro", fallbackId: "work_truck", description: "Best for builders, engineers and licensed trades",
+    sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: ["services", "gallery"], dark: true,
+    palette: { primary: "#FFFFFF", secondary: "#DBEAFE", accent: "#93C5FD", background: "#0D3B7A" }, surface: "#0D3B7A",
+    fonts: { primary: "Archivo Narrow", secondary: "IBM Plex Mono" },
+    radius: [0, 0], cardStyle: "outlined", headingStyle: "caps", needs: { hours: true },
+    textFields: [
+      HEADING("sheet", "Sheet A-01 · Contractor card", "Top label"),
+      HEADING("scopeHeading", "Scope of work", "Services heading"),
+      { key: "note", label: "Note under your services", placeholder: "For example: how fast you usually reply", max: 40 },
+      { key: "license", label: "License number", placeholder: "Add your license number", max: 24 },
+    ],
+  }),
+  v2({
+    id: "neon", name: "Neon", tier: "pro", fallbackId: "backdrop", description: "Best for night shifts, bars, DJs and late-call trades",
+    sectionOrder: ["about", "gallery", "services", "testimonials", "contact"], owns: ["about", "gallery"], dark: true,
+    palette: { primary: "#7DD3FC", secondary: "#BAE6FD", accent: "#FB923C", background: "#07070C" }, surface: "#0F1018",
+    fonts: { primary: "Rubik", secondary: "Rubik" }, extraFont: "Monoton",
+    radius: [18, 27], cardStyle: "outlined", headingStyle: "bold", buttonShape: "pill",
+    textFields: [{ key: "sign", label: "Sign above your photo", placeholder: "Leave empty to show \"On duty\" only while you are on duty", max: 14 }],
+  }),
+];
+
+const ALL_WHOLE_TEMPLATES = [...CARD_TEMPLATES_V2, ...WHOLE_CARD_TEMPLATES];
+
 export function getWholeTemplate(id: string | null | undefined): WholeCardTemplate | undefined {
-  return WHOLE_CARD_TEMPLATES.find((t) => t.id === id);
+  return ALL_WHOLE_TEMPLATES.find((t) => t.id === id);
+}
+
+export const isProTemplate = (tpl: WholeCardTemplate | undefined | null): boolean => tpl?.tier === "pro";
+
+/** The template a v2 layout token ("v2_horizon") belongs to. */
+export function templateForLayout(layout: string | null | undefined): WholeCardTemplate | undefined {
+  return typeof layout === "string" && layout.startsWith("v2_") ? CARD_TEMPLATES_V2.find((t) => t.id === layout.slice(3)) : undefined;
+}
+
+/** The pro's own wording for a template (theme_json.template_text[id]). */
+export function templateTextOf(themeJson: Record<string, any> | null | undefined, id: string): Record<string, string> {
+  const all = themeJson?.template_text;
+  const mine = all && typeof all === "object" ? all[id] : null;
+  return mine && typeof mine === "object" ? mine : {};
+}
+
+/** What a template field shows until the pro writes their own: layout words, or text already on their card. Never invented. */
+export function templateStartingText(
+  field: TemplateTextField | undefined,
+  card: { about?: string; city?: string | null; name: string; services: string[] },
+): string {
+  if (!field) return "";
+  if (field.fallback) return field.fallback;
+  const words = card.name.trim().split(/\s+/);
+  switch (field.from) {
+    case "about": return card.about ?? "";
+    case "city": return card.city ?? "";
+    case "lastName": return words[words.length - 1] ?? "";
+    case "service1": return card.services[0] ?? "";
+    case "service2": return card.services[1] ?? "";
+    case "service3": return card.services[2] ?? "";
+    default: return "";
+  }
+}
+
+/** theme_json.template_text with one field of one template changed. Other templates' wording is kept. */
+export function withTemplateText(themeJson: Record<string, any> | null | undefined, id: string, key: string, value: string): Record<string, Record<string, string>> {
+  const all = themeJson?.template_text && typeof themeJson.template_text === "object" ? themeJson.template_text : {};
+  return { ...all, [id]: { ...(all[id] ?? {}), [key]: value } };
+}
+
+/**
+ * The public card is not told the pro's plan today (its database function does not return it),
+ * so it cannot switch a downgraded card to the free template. Until it is, the editor does not
+ * switch either, so the two always match. Flip this once the public card receives the plan.
+ */
+export const DOWNGRADE_FALLBACK_LIVE = false;
+
+/**
+ * A card wearing a Pro template whose owner is no longer on Pro shows the closest free
+ * template instead. Nothing is saved or deleted: the card's own theme_json still holds the
+ * Pro template, and it comes back the moment the plan does.
+ */
+export function themeForPlan(themeJson: Record<string, any> | null | undefined, hasPro: boolean): Record<string, any> {
+  const j = themeJson ?? {};
+  if (hasPro) return j;
+  const tpl = getWholeTemplate(activeWholeTemplateId(j));
+  if (!isProTemplate(tpl)) return j;
+  const fallback = getWholeTemplate(tpl!.fallbackId) ?? CARD_TEMPLATES_V2[0];
+  return { ...j, ...buildTemplateLook(fallback, j, { keepColours: false }) };
+}
+
+/** Earlier profession templates, mapped to the two v2 templates that suit the same trades. */
+const SUGGESTED_V2: Record<string, [string, string]> = {
+  modern_professional: ["horizon", "panel"],
+  service_pro: ["work_truck", "storefront"],
+  portfolio_showcase: ["portfolio", "float"],
+  booking_first: ["storefront", "horizon"],
+  minimal_contact: ["ledger", "panel"],
+  contractor_template: ["portfolio", "work_truck"],
+  landscaper_template: ["float", "portfolio"],
+  realtor_template: ["backdrop", "ledger"],
+  photographer_template: ["portfolio", "backdrop"],
+  barber_template: ["storefront", "backdrop"],
+  consultant_authority: ["ledger", "panel"],
+  trades_emergency: ["work_truck", "panel"],
+  beauty_luxe: ["storefront", "float"],
+};
+const EXTRA_TRADE_WORDS_V2: Array<[string, [string, string]]> = [
+  ["snow", ["work_truck", "panel"]], ["plow", ["work_truck", "panel"]], ["towing", ["work_truck", "panel"]],
+  ["locksmith", ["work_truck", "storefront"]], ["salon", ["storefront", "float"]], ["nail", ["storefront", "float"]],
+  ["deck", ["float", "portfolio"]], ["renovat", ["portfolio", "work_truck"]],
+];
+
+/** The two templates in the picker that get the "Suggested for your trade" badge. Both are free. */
+export function suggestedTemplateIdsV2(professionName?: string | null): [string, string] {
+  const lower = (professionName ?? "").toLowerCase();
+  for (const [word, ids] of EXTRA_TRADE_WORDS_V2) if (lower.includes(word)) return ids;
+  return SUGGESTED_V2[getBestTemplateForProfession(professionName ?? undefined)] ?? ["horizon", "panel"];
 }
 
 /** The template a card is wearing now, or null once a preset or the theme editor changed its hero layout. */
@@ -807,7 +1090,7 @@ export function hasCustomColours(themeJson: Record<string, any> | null | undefin
   // Colours that came with a template are that template's, not the pro's own.
   const same = (a: Record<string, any>, b: Record<string, any>) =>
     ["primary", "secondary", "accent", "background"].every((k) => String(a[k] ?? "").toLowerCase() === String(b[k] ?? "").toLowerCase());
-  return !WHOLE_CARD_TEMPLATES.some((t) => same(p, t.palette));
+  return !ALL_WHOLE_TEMPLATES.some((t) => same(p, t.palette));
 }
 
 /** The theme_json fields a template touches. Undo puts exactly these back. */
@@ -832,13 +1115,20 @@ export function buildTemplateLook(
   const cur = themeJson ?? {};
   const curTokens = (cur.tokens ?? {}) as Record<string, any>;
   return {
-    palette: opts.keepColours && cur.palette ? cur.palette : { ...tpl.palette },
+    palette: !opts.keepColours || !cur.palette ? { ...tpl.palette }
+      // A dark template keeps its own background and text; the pro's brand colours come along, lightened if they would not read.
+      : tpl.dark ? {
+          ...tpl.palette,
+          primary: legibleOn(cur.palette.primary ?? tpl.palette.primary, tpl.palette.background),
+          accent: cur.palette.accent ?? tpl.palette.accent,
+        }
+      : cur.palette,
     fonts: { ...(cur.fonts ?? {}), ...tpl.fonts },
     tokens: {
       ...curTokens,
       header: { ...(curTokens.header ?? {}), ...tpl.tokens.header },
       button: { ...(curTokens.button ?? {}), ...tpl.tokens.button },
-      section: { ...(curTokens.section ?? {}), ...tpl.tokens.section },
+      section: { ...(curTokens.section ?? {}), ...tpl.tokens.section, surface: tpl.surface },
       radius: { ...(curTokens.radius ?? {}), ...tpl.tokens.radius },
       shadow: { ...(curTokens.shadow ?? {}), ...tpl.tokens.shadow },
       spacingScale: tpl.tokens.spacingScale,
@@ -874,7 +1164,9 @@ export function applyTemplateSections<S extends { id: string; label: string; ena
       ? { ...existing, enabled: true }
       : ({ id, label: SECTION_LABELS[id] ?? id, enabled: true } as S);
   });
-  for (const s of sections) if (!wanted.includes(s.id)) out.push({ ...s, enabled: false });
+  // The second set keeps Booking as the pro had it, so a "Book" button never disappears with a new look.
+  const keepAsIs = tpl.owns ? ["booking"] : [];
+  for (const s of sections) if (!wanted.includes(s.id)) out.push(keepAsIs.includes(s.id) ? { ...s } : { ...s, enabled: false });
   return out;
 }
 

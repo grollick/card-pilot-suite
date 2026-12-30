@@ -9,8 +9,10 @@ import { getPatternSvg, type CardThemeOverrides, METALLIC_GRADIENTS, type Metall
 import { CTA_ICON_MAP } from "./CtaEditor";
 import type { CtaItem } from "./CtaEditor";
 import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } from "@/lib/cardTokens";
+import { templateForLayout } from "@/lib/cardTemplates";
+import CardTemplateV2, { v2PageBackground } from "./CardTemplateV2";
 import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "./CardTemplateHero";
-import { useNextBookingSlots } from "@/hooks/useNextBookingSlots";
+import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import { useAvailability } from "@/hooks/useBookings";
 import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
@@ -80,6 +82,8 @@ interface Props {
   scale?: number;
   /** The editor calls this just before a new preset or template is applied, so the card fades into the new look. */
   lookChangeRef?: React.MutableRefObject<(() => void) | null>;
+  /** The pro's wording for the template on show (theme_json.template_text[id]). */
+  templateText?: Record<string, string>;
 }
 
 /** Where a logo may sit on the cover, as a percentage of the cover's width and height. */
@@ -327,6 +331,9 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
   }
 }
 
+/** The pro passed a verification check (anything above the basic level). */
+export const isVerifiedLevel = (level: unknown): boolean => level === "verified" || level === "pro_verified";
+
 export default function CardBuilderPreview({
   profile, previewTheme, currentThemeOverrides, sections,
   coverUrl, coverOffsetY, coverFlipX, coverHeight, avatarUrl, avatarBgColor, avatarRotation,
@@ -337,12 +344,13 @@ export default function CardBuilderPreview({
   logoCustomPosition, onLogoCustomPositionChange,
   previewDevice: externalDevice, hideToolbar,
   frameless = false, onHeaderTap, activeSectionId,
-  repositionMode = false, hoverHints = false, scale = 1, lookChangeRef,
+  repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText,
 }: Props) {
   const calm = !!useReducedMotion();
 
   // Load the card's fonts, the same way the public card does, so both show the same type.
-  const fontsUrl = getGoogleFontsUrl({ fontPrimary: previewTheme.fonts.primary, fontSecondary: previewTheme.fonts.secondary }, previewTheme.fonts as any);
+  const v2 = templateForLayout(previewTheme.header.layout);
+  const fontsUrl = getGoogleFontsUrl({ fontPrimary: previewTheme.fonts.primary, fontSecondary: previewTheme.fonts.secondary }, { ...(previewTheme.fonts as any), nameFont: previewTheme.fonts.nameFont ?? v2?.extraFont });
   useEffect(() => {
     if (!fontsUrl || document.querySelector(`link[href="${fontsUrl}"]`)) return;
     const link = document.createElement("link");
@@ -354,7 +362,10 @@ export default function CardBuilderPreview({
   const templateHero = isTemplateHeaderLayout(previewTheme.header.layout);
   const bookingOn = sections.some((sec) => sec.id === "booking" && sec.enabled);
   const { data: ownHours } = useAvailability();
-  const nextSlots = useNextBookingSlots(profile?.handle, previewTheme.header.layout === "compact" && bookingOn, ownHours as any[] | undefined);
+  const nextSlots = useNextBookingSlots(profile?.handle, (previewTheme.header.layout === "compact" || !!v2?.needs?.slots) && bookingOn, ownHours as any[] | undefined, 3, !!v2);
+  const hoursLine = useTemplateHours(profile?.handle, !!v2?.needs?.hours, ownHours as any[] | undefined);
+  // Sections the template draws itself are part of the top of the card, not the list under it.
+  const ownedByTemplate = (id: string) => !!v2?.owns?.includes(id);
 
   // ── The part of the card that just changed glows once, after the pro pauses ──
   const signatures: Record<string, string> = {
@@ -556,6 +567,7 @@ export default function CardBuilderPreview({
                   background: currentThemeOverrides.gradientBg?.enabled
                     ? `linear-gradient(${currentThemeOverrides.gradientBg.direction}, ${previewTheme.palette.background}, ${currentThemeOverrides.gradientBg.color2})`
                     : previewTheme.palette.background,
+                  ...(v2PageBackground(previewTheme) ?? {}),
                 }}>
                   {currentThemeOverrides.bgPattern?.type && currentThemeOverrides.bgPattern.type !== "none" && (
                     <div
@@ -570,7 +582,7 @@ export default function CardBuilderPreview({
 
                   {/* Top Section — shadowed tile matching other sections */}
                   <div
-                    className={`group/part px-5 pt-5 relative z-[2] ${onHeaderTap ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" : ""}`}
+                    className={`group/part ${v2 ? "" : "px-5 pt-5"} relative z-[2] ${onHeaderTap ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset" : ""}`}
                     data-card-header
                     {...(onHeaderTap ? { role: "button", tabIndex: 0, "aria-label": "Edit name, photo and buttons", onClick: onHeaderTap, onKeyDown: tapKey(onHeaderTap) } : {})}
                   >
@@ -578,7 +590,31 @@ export default function CardBuilderPreview({
                   {/* Inside the box, so the phone notch never covers it */}
                   {onHeaderTap && hintChip("Name, photo and buttons", activeSectionId === "hero", true)}
                   {glow?.id === "hero" && <EditGlow key={glow.n} n={glow.n} onDone={clearGlow} className="inset-0 rounded-xl" />}
-                  {templateHero ? (
+                  {v2 ? (
+                    <CardTemplateV2
+                      key={previewTheme.header.layout}
+                      theme={previewTheme}
+                      name={(editName ?? profile?.name) || "Your Name"}
+                      profession={displayJobTitle}
+                      company={showCompany ? (editCompany ?? profile?.company) : null}
+                      city={profile?.city}
+                      avatarUrl={avatarUrl}
+                      coverUrl={coverUrl}
+                      coverOffsetY={coverOffsetY}
+                      coverFlipX={coverFlipX}
+                      isOnDuty={liveIsOnDuty}
+                      verified={isVerifiedLevel(profile?.verification_level)}
+                      actions={ctaConfig.filter((c) => c.enabled && (c.id !== "book" || bookingOn))}
+                      sections={sections}
+                      canBook={bookingOn && !!(ownHours as any[] | undefined)?.length}
+                      slots={nextSlots}
+                      hours={hoursLine}
+                      text={templateText}
+                      editor
+                      onEditPart={setEditingSection}
+                      activePart={activeSectionId}
+                    />
+                  ) : templateHero ? (
                     <CardTemplateHero
                       key={previewTheme.header.layout}
                       theme={previewTheme}
@@ -714,7 +750,7 @@ export default function CardBuilderPreview({
                     {/* Section Previews — themed to match public card */}
                     {/* Switching a section on or off unfolds or folds it, instead of popping */}
                     <AnimatePresence initial={false}>
-                    {sections.filter((s) => s.enabled).map((section, idx) => (
+                    {sections.filter((s) => s.enabled && !(s.id === "hero" && v2) && !ownedByTemplate(s.id)).map((section, idx) => (
                       <FoldAway key={section.id} className="pt-4">
                       <div
                         data-card-section={section.id}

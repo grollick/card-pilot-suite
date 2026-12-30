@@ -771,3 +771,22 @@ body[data-card-editor-desktop] [data-floating-camera] {
 @media (prefers-reduced-motion: reduce) {
   .live-dot-pulse::after { animation: none; opacity: 0; }
 }
+
+/* ── Card templates (second set): motion and editor outlines ── */
+@keyframes v2-drift-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(60px, 40px) scale(1.15); } }
+@keyframes v2-drift-b { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-50px, 60px) scale(0.95); } }
+@keyframes v2-spin { to { transform: rotate(360deg); } }
+@keyframes v2-flick { 0%, 92%, 100% { opacity: 1; } 93% { opacity: 0.55; } 95% { opacity: 1; } 96% { opacity: 0.7; } }
+@keyframes v2-hum { from { opacity: 0.55; } to { opacity: 1; } }
+.v2-drift-a { animation: v2-drift-a 9s ease-in-out infinite alternate; }
+.v2-drift-b { animation: v2-drift-b 11s ease-in-out infinite alternate; }
+.v2-spin { animation: v2-spin 6s linear infinite; }
+.v2-flick { animation: v2-flick 5s linear infinite; }
+.v2-hum { animation: v2-hum 2.4s ease-in-out infinite alternate; }
+[data-v2-still] .v2-drift-a, [data-v2-still] .v2-drift-b, [data-v2-still] .v2-spin, [data-v2-still] .v2-flick, [data-v2-still] .v2-hum { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .v2-drift-a, .v2-drift-b, .v2-spin, .v2-flick, .v2-hum { animation: none; }
+}
+.v2-part { cursor: pointer; border-radius: 8px; }
+.v2-part:hover, .v2-part:focus-visible { outline: 1.5px solid hsl(var(--primary)); outline-offset: 2px; }
+.v2-part-on { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }

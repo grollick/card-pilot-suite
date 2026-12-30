@@ -68,7 +68,11 @@ import { showsBranding } from "@/lib/plans";
 import ModernCardLayout from "@/modules/card/components/ModernCardLayout";
 import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
 import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
-import { useNextBookingSlots } from "@/hooks/useNextBookingSlots";
+import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
+import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
+import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
+import { templateForLayout, templateTextOf, themeForPlan } from "@/lib/cardTemplates";
+import { tierAtLeast } from "@/lib/planTiers";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
 import { formatServicePrice, formatServiceDuration } from "@/lib/serviceDisplay";
@@ -200,12 +204,19 @@ export default function PublicCard() {
   const { data: publicReviews = [] } = usePublicReviews(profile?.id);
   const { data: dbProjects = [] } = usePublicProjects(profile?.id);
 
+  // The card's saved look. A Pro template on a plan that no longer includes it shows as its closest free template; nothing is changed in what is saved.
+  const cardThemeJson = useMemo(
+    // The plan is only acted on when the card is told it; an unknown plan shows the saved template.
+    () => themeForPlan(data?.card?.theme_json as Record<string, any> | undefined, (data?.profile as any)?.plan == null || tierAtLeast((data?.profile as any)?.plan, "pro")),
+    [data?.card?.theme_json, (data?.profile as any)?.plan],
+  );
+
   // ── Resolve theme from style pack ──
   const theme: ResolvedCardTheme = useMemo(() => {
     const tokens = (data?.stylePack?.theme_tokens as Record<string, any>) ?? {};
     const palettes = (data?.stylePack?.default_palettes as any[]) ?? [];
     const basePalette = palettes[0] ?? DEFAULT_PALETTE;
-    const themeJson = (data?.card?.theme_json ?? {}) as Record<string, any>;
+    const themeJson = cardThemeJson;
     // User overrides from card builder theme editor take priority
     const palette = themeJson.palette
       ? { ...basePalette, ...themeJson.palette }
@@ -226,20 +237,23 @@ export default function PublicCard() {
       if (t.radius) mergedTokens = { ...mergedTokens, radius: { ...(mergedTokens.radius ?? {}), ...t.radius } };
     }
     return resolveCardTheme(mergedTokens, palette, themeJson.fonts);
-  }, [data?.stylePack, data?.card?.theme_json]);
+  }, [data?.stylePack, cardThemeJson]);
 
   // Booking First template: the next open times, shown right under the name.
-  const nextSlots = useNextBookingSlots(handle, theme.header.layout === "compact" && !!data?.hasAvailability);
+  const v2 = templateForLayout(theme.header.layout);
+  const nextSlots = useNextBookingSlots(handle, (theme.header.layout === "compact" || !!v2?.needs?.slots) && !!data?.hasAvailability, (data as any)?.availability, 3, !!v2);
+  const hoursLine = useTemplateHours(handle, !!v2?.needs?.hours && !!data?.hasAvailability, (data as any)?.availability);
 
   // ── Load Google Fonts ──
   const fontsUrl = useMemo(() => {
     const tokens = (data?.stylePack?.theme_tokens as Record<string, any>) ?? {};
-    const themeJson = (data?.card?.theme_json ?? {}) as Record<string, any>;
+    const themeJson = cardThemeJson;
     const mergedTokens = themeJson.fonts
       ? { ...tokens, fontPrimary: themeJson.fonts.primary, fontSecondary: themeJson.fonts.secondary }
       : tokens;
-    return getGoogleFontsUrl(mergedTokens, themeJson.fonts);
-  }, [data?.stylePack, data?.card?.theme_json]);
+    const extra = templateForLayout(themeJson.tokens?.header?.layout)?.extraFont;
+    return getGoogleFontsUrl(mergedTokens, extra ? { ...(themeJson.fonts ?? {}), nameFont: themeJson.fonts?.nameFont ?? extra } : themeJson.fonts);
+  }, [data?.stylePack, cardThemeJson]);
 
   useEffect(() => {
     if (!fontsUrl) return;
@@ -314,7 +328,7 @@ export default function PublicCard() {
   const sectionContent = (id: string) => sections.find((s) => s.id === id)?.content as Record<string, any> | undefined;
   const professionName = (profile as any)?.professions?.name ?? profile.company ?? "Professional";
   const cardUrl = `${window.location.origin}/${handle}`;
-  const themeJson = (card?.theme_json ?? {}) as Record<string, any>;
+  const themeJson = cardThemeJson;
   const displayJobTitle = (themeJson.job_title as string) || professionName;
   const coverUrl = themeJson.cover_url as string | undefined;
   const showSectionIcons = themeJson.section_icons === true;
@@ -432,6 +446,7 @@ export default function PublicCard() {
     borderRadius: radii.card,
     boxShadow: shadows.card,
     background: cardBackground,
+    ...(v2PageBackground(theme) ?? {}),
     fontFamily: `'${fonts.secondary}', sans-serif`,
     overflow: "hidden",
     maxWidth: 440,
@@ -610,6 +625,36 @@ export default function PublicCard() {
         {/* ── Header ── */}
         {enabledSections.has("hero") && (() => {
           const isHeroLayout = theme.header.layout === "hero";
+
+          // Second template set: the whole top of the card, the same component the editor preview draws.
+          if (v2) {
+            return (
+              <div style={{ position: "relative", zIndex: 2 }}>
+                <CardTemplateV2
+                  theme={theme}
+                  name={profile.name || "Your Name"}
+                  profession={displayJobTitle}
+                  company={themeJson.show_company !== false ? ((card as any)?.company || profile.company) : null}
+                  city={profile.city}
+                  avatarUrl={profile.avatar_url}
+                  coverUrl={coverUrl}
+                  coverOffsetY={typeof themeJson.cover_offset_y === "number" ? themeJson.cover_offset_y : 0}
+                  coverFlipX={themeJson.cover_flip_x === true}
+                  isOnDuty={profile.is_on_duty === true}
+                  verified={isVerifiedLevel((profile as any).verification_level)}
+                  actions={enabledCtas}
+                  onAction={handleCtaClick}
+                  sections={sections}
+                  canBook={canBook}
+                  slots={nextSlots}
+                  onBook={() => navigate(`/book/${handle}`)}
+                  hours={hoursLine}
+                  text={templateTextOf(themeJson, v2.id)}
+                  lightbox
+                />
+              </div>
+            );
+          }
 
           // Template heroes: the same component the editor preview draws.
           if (isTemplateHeaderLayout(theme.header.layout)) {
@@ -863,7 +908,7 @@ export default function PublicCard() {
         })()}
 
         <div style={{ padding: `${spacing.section}px`, display: "flex", flexDirection: "column", gap: spacing.section, position: "relative", zIndex: 2 }}>
-          <CardSlots order={slotOrder}>
+          <CardSlots order={slotOrder} hide={v2?.owns}>
 
           {themeJson.scan_to_save !== false && (
             <CardButton

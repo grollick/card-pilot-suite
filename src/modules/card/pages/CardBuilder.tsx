@@ -32,12 +32,14 @@ import EditorBottomSheet from "@/modules/card/components/EditorBottomSheet";
 import MobileSectionsList from "@/modules/card/components/MobileSectionsList";
 import BuilderAISuggestions from "@/modules/card/components/BuilderAISuggestions";
 import BuilderSectionLibrary from "@/modules/card/components/BuilderSectionLibrary";
-import { TemplateGrid, TemplateRow, type TemplateCardData } from "@/modules/card/components/TemplatePicker";
+import { TemplateCarousel, UpgradeTemplateSheet, TemplateTextFields, TemplateCoach, coachSeen, type TemplateCardData } from "@/modules/card/components/TemplatePicker";
+import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
+import type { ImperativePanelHandle } from "react-resizable-panels";
 import {
   getTemplate, getWholeTemplate, activeWholeTemplateId, hasCustomColours, buildTemplateLook,
-  applyTemplateSections, pickTemplateLookFields, suggestedWholeTemplateIds,
+  applyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText,
 } from "@/lib/cardTemplates";
-import { isTemplateHeaderLayout } from "@/lib/cardTokens";
+import { isTemplateHeaderLayout, isV2HeaderLayout } from "@/lib/cardTokens";
 import { useCardBuilderState } from "@/hooks/useCardBuilderState";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -96,10 +98,10 @@ function useIsCompact() {
 }
 
 export default function CardBuilder() {
-  const s = useCardBuilderState();
-  const { user } = useAuth();
   const { planKey } = usePlanLimits();
   const isPro = planKey !== "starter";
+  const s = useCardBuilderState({ hasPro: isPro || !DOWNGRADE_FALLBACK_LIVE });
+  const { user } = useAuth();
   const isCompact = useIsCompact();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [showTemplateChooser, setShowTemplateChooser] = useState(false);
@@ -112,6 +114,13 @@ export default function CardBuilder() {
   const [hoverTemplateId, setHoverTemplateId] = useState<string | null>(null);
   const hoverTimer = useRef<number>();
   const templateToast = useRef<string | number>();
+  // A Pro template a pro on the Free plan asked to use: opens the upgrade sheet.
+  const [upgradeTemplateId, setUpgradeTemplateId] = useState<string | null>(null);
+  const [coachOpen, setCoachOpen] = useState(false);
+  // Template wording being typed, shown on the card straight away and saved after a pause.
+  const [templateTextDraft, setTemplateTextDraft] = useState<{ id: string; values: Record<string, string> } | null>(null);
+  const templateTextTimer = useRef<number>();
+  const leftPanelRef = useRef<ImperativePanelHandle>(null);
   // null until the pro touches the switch: then it starts on when they have their own colours.
   const [keepColoursChoice, setKeepColoursChoice] = useState<boolean | null>(null);
   const [editorNonce, setEditorNonce] = useState(0);
@@ -443,7 +452,7 @@ export default function CardBuilder() {
   // ── Templates: a whole-card look, previewed on hover and applied with Undo ──
   const keepColours = keepColoursChoice ?? hasCustomColours(s.themeJson);
   const activeTemplateId = activeWholeTemplateId(s.themeJson);
-  const suggestedTemplateIds = useMemo(() => suggestedWholeTemplateIds(s.professionName), [s.professionName]);
+  const suggestedTemplateIds = useMemo(() => suggestedTemplateIdsV2(s.professionName), [s.professionName]);
   const hoverTemplate = getWholeTemplate(hoverTemplateId);
 
   const showTemplateLook = (id: string | null) => {
@@ -461,6 +470,13 @@ export default function CardBuilder() {
     hoverTimer.current = window.setTimeout(() => showTemplateLook(id), id ? 90 : 140);
   };
   useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  useEffect(() => () => window.clearTimeout(templateTextTimer.current), []);
+  // The Templates carousel needs a little more room than the sections list.
+  useEffect(() => {
+    const editorWidth = Math.max(600, window.innerWidth - 256);
+    const usual = Math.min(34, Math.max(22, Math.ceil((260 / editorWidth) * 100)));
+    try { leftPanelRef.current?.resize(leftView === "templates" ? Math.max(30, usual) : usual); } catch { /* panel not laid out yet */ }
+  }, [leftView]);
   // The Keep my colours switch changes what a hovered template looks like straight away.
   useEffect(() => {
     if (hoverTemplateId) showTemplateLook(hoverTemplateId);
@@ -470,6 +486,8 @@ export default function CardBuilder() {
   const applyWholeTemplate = (id: string) => {
     const tpl = getWholeTemplate(id);
     if (!tpl) return;
+    // A Pro template on the Free plan: keep previewing, and offer the upgrade. Nothing is applied.
+    if (isProTemplate(tpl) && !isPro) { setUpgradeTemplateId(tpl.id); return; }
     window.clearTimeout(hoverTimer.current);
     // Already on screen from hovering: no second fade. Otherwise fade into it.
     if (hoverTemplateId !== tpl.id) lookChangeRef.current?.();
@@ -491,8 +509,10 @@ export default function CardBuilder() {
 
     // One template toast at a time, so there is only ever one Undo on screen.
     if (templateToast.current !== undefined) toast.dismiss(templateToast.current);
-    templateToast.current = toast.success(`${tpl.name} template applied`, {
-      description: "Your wording and photos are untouched.",
+    // The first time only: three short tips on the card.
+    if (!coachSeen()) setCoachOpen(true);
+    templateToast.current = toast.success("Template applied. Tap anything on your card to edit it.", {
+      description: `${tpl.name}: your wording and photos are untouched.`,
       duration: 10000,
       action: {
         label: "Undo",
@@ -522,17 +542,54 @@ export default function CardBuilder() {
     themeJson: s.themeJson,
     packTokens: (s.stylePack?.theme_tokens as Record<string, any>) ?? null,
     basePalette: s.basePalette,
+    isOnDuty: (s.qc.getQueryData(["estimate-duty-status"]) as any)?.is_on_duty === true,
+    verified: isVerifiedLevel((s.profile as any)?.verification_level),
   };
+
+  // ── Wording that belongs to the template the card is wearing (saved in theme_json.template_text) ──
+  const shownTemplate = templateForLayout(s.previewTheme.header.layout);
+  const wornTemplate = hoverTemplateId ? undefined : shownTemplate;
+  const savedTemplateText = shownTemplate ? templateTextOf(s.themeJson, shownTemplate.id) : {};
+  const templateText = shownTemplate && templateTextDraft?.id === shownTemplate.id
+    ? { ...savedTemplateText, ...templateTextDraft.values }
+    : savedTemplateText;
+  const changeTemplateText = (key: string, value: string) => {
+    if (!wornTemplate) return;
+    const tplId = wornTemplate.id;
+    const values = { ...(templateTextDraft?.id === tplId ? templateTextDraft.values : {}), [key]: value };
+    setTemplateTextDraft({ id: tplId, values });
+    window.clearTimeout(templateTextTimer.current);
+    templateTextTimer.current = window.setTimeout(() => {
+      const all = (s.themeJson?.template_text ?? {}) as Record<string, Record<string, string>>;
+      s.saveThemeField({ template_text: { ...all, [tplId]: { ...(all[tplId] ?? {}), ...values } } });
+    }, 500);
+  };
+  const templateTextEl = wornTemplate?.textFields?.length ? (
+    <TemplateTextFields
+      template={wornTemplate}
+      values={templateText}
+      startingText={(key) => templateStartingText(wornTemplate.textFields?.find((f) => f.key === key), {
+        about: (s.sections.find((sec) => sec.id === "about")?.content as any)?.text ?? "",
+        city: (s.profile as any)?.city ?? null,
+        name: (s.editName ?? s.profile?.name) || "",
+        services: (((s.sections.find((sec) => sec.id === "services")?.content as any)?.items ?? []) as Array<{ name?: string }>).map((i) => i?.name ?? "").filter(Boolean),
+      })}
+      onChange={changeTemplateText}
+    />
+  ) : null;
+
   const templatePickerProps = {
     data: templateData,
     activeId: activeTemplateId,
     suggestedIds: suggestedTemplateIds,
     keepColours,
     onKeepColoursChange: setKeepColoursChoice,
+    hasPro: isPro,
     onApply: applyWholeTemplate,
+    onPreview: previewTemplate,
   };
   // The photo and logo sit where a template puts them, so Reposition is offered only on the four original layouts.
-  const canReposition = !isTemplateHeaderLayout(s.previewTheme.header.layout);
+  const canReposition = !isTemplateHeaderLayout(s.previewTheme.header.layout) && !isV2HeaderLayout(s.previewTheme.header.layout);
 
   // ── Section duplicate / delete ──
   const handleDuplicateSection = (id: string) => {
@@ -671,6 +728,7 @@ export default function CardBuilder() {
     logoCustomPosition: s.logoCustomPosition,
     onLogoCustomPositionChange: s.handleLogoCustomPositionChange,
     lookChangeRef,
+    templateText,
   };
 
   // ════════════════════════════════════════════════
@@ -696,7 +754,7 @@ export default function CardBuilder() {
         </button>
         <h2 className="text-sm font-semibold text-foreground">Templates</h2>
       </div>
-      <TemplateGrid {...templatePickerProps} onPreview={previewTemplate} />
+      <TemplateCarousel {...templatePickerProps} />
     </div>
   );
 
@@ -1047,6 +1105,7 @@ export default function CardBuilder() {
         {!editingKnown && (
           <>
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
             <PanelSection title="Social Links" icon={Globe} defaultOpen>
               <div className="space-y-4">
@@ -1061,6 +1120,7 @@ export default function CardBuilder() {
           <>
             {canReposition && repositionEl}
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
             {editingSec && <PanelSection title="Headline" icon={Pencil} defaultOpen>{sectionFields}</PanelSection>}
           </>
@@ -1160,7 +1220,7 @@ export default function CardBuilder() {
       <div className="hidden lg:flex flex-1 min-h-0">
         <ResizablePanelGroup direction="horizontal" className="h-full">
           {/* Left Panel — Section Library */}
-          <ResizablePanel defaultSize={leftPanelPct} minSize={Math.min(leftPanelPct, 30)} maxSize={Math.max(30, leftPanelPct)}>
+          <ResizablePanel ref={leftPanelRef} defaultSize={leftPanelPct} minSize={Math.min(leftPanelPct, 30)} maxSize={Math.max(30, leftPanelPct)}>
             <div className="h-full flex flex-col bg-background/80 backdrop-blur-sm">
               <div className="flex-1 overflow-y-auto scrollbar-thin">
                 <div className="p-2 space-y-1 min-w-0">
@@ -1426,11 +1486,14 @@ export default function CardBuilder() {
               </div>
             )}
 
-            {sheetView === "templates" && <TemplateGrid {...templatePickerProps} />}
+            {sheetView === "templates" && <TemplateCarousel {...templatePickerProps} maxSlideHeight={280} />}
 
             {sheetView === "style" && (
               <div className="space-y-3">
-                <TemplateRow {...templatePickerProps} onSeeAll={() => setPanel("templates")} />
+                <div>
+                  <h3 className="mb-1 px-1 text-sm font-semibold text-foreground">Templates</h3>
+                  <TemplateCarousel {...templatePickerProps} maxSlideHeight={280} />
+                </div>
                 <PanelSection title="Style Presets" icon={Sparkles} defaultOpen>{stylePresetsEl}</PanelSection>
                 <Button variant="outline" className="h-12 w-full gap-2" onClick={() => s.setThemeEditorOpen(true)}>
                   <Sliders className="h-4 w-4" /> Full Theme Editor
@@ -1450,6 +1513,7 @@ export default function CardBuilder() {
               <div className="space-y-3">
                 {canReposition && repositionEl}
                 <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
                 <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
                 {editingSec && (
                   <PanelSection title="Headline" icon={Pencil} defaultOpen>
@@ -1527,6 +1591,9 @@ export default function CardBuilder() {
         userProfession={s.professionName}
         isPro={isPro}
       />
+
+      <UpgradeTemplateSheet template={getWholeTemplate(upgradeTemplateId) ?? null} data={templateData} keepColours={keepColours} onClose={() => setUpgradeTemplateId(null)} />
+      <TemplateCoach open={coachOpen} onDone={() => setCoachOpen(false)} />
 
       <CardCompleteCelebration fire={completeFire} />
     </div>
