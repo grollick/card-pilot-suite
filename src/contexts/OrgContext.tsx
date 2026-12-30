@@ -130,7 +130,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
     // Look up user by email in profiles
     const { data: targetId, error: lookupErr } = await supabase.rpc("find_user_for_org_invite", { p_org_id: currentOrg.id, p_email: email });
     const targetProfile = targetId ? { id: targetId as string } : null;
-    if (lookupErr || !targetProfile) return { error: "User not found. They need a guzzl.pro account first." };
+    if (lookupErr || !targetProfile) return { error: "No account found with a confirmed email at that address. They need to sign up to guzzl.pro and confirm their email first." };
 
     const { error } = await supabase.from("organization_members").insert({
       org_id: currentOrg.id,
