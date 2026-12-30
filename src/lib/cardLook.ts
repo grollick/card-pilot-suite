@@ -90,3 +90,22 @@ export function activeStylePresetId(theme: Theme | null | undefined, presets: Lo
   const same = (["primary", "secondary", "accent", "background"] as const).every((k) => toHex6(pal[k]) === toHex6(preset.palette[k]));
   return same && theme?.fonts?.primary === preset.fonts.primary && theme?.fonts?.secondary === preset.fonts.secondary ? preset.id : null;
 }
+
+/** What setup may not replace on a card that already has a saved look. */
+const SETUP_LOOK_FIELDS = ["palette", "cardLayout", "style_pack", "primary_color", "secondary_color", "accent_color"] as const;
+
+/**
+ * Running setup again (or the instant card page) on a card that already exists: the wording
+ * setup wrote is updated, and everything about the card's look is kept: template, layout,
+ * colours, fonts, logo, cover and every other setting. A brand-new card takes setup's look whole.
+ */
+export function keepSavedLook(existing: Theme | null | undefined, fresh: Theme): Theme {
+  if (!existing || Object.keys(existing).length === 0) return fresh;
+  const next: Theme = { ...existing, ...fresh };
+  for (const k of SETUP_LOOK_FIELDS) {
+    if (existing[k] !== undefined && existing[k] !== null) next[k] = existing[k];
+    // A card wearing a template takes no layout or colours from setup at all.
+    else if (existing.template_id || existing.tokens?.header?.layout) delete next[k];
+  }
+  return next;
+}

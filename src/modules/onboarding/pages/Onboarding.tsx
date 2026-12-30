@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfileCache } from "@/hooks/useProfileCache";
 import { supabase } from "@/integrations/supabase/client";
+import { keepSavedLook } from "@/lib/cardLook";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { pickStylePackKey } from "@/lib/stylePackSelection";
@@ -363,9 +364,11 @@ export default function Onboarding() {
         }
       }
 
+      // Running setup again never replaces the look of a card that already exists.
+      const { data: savedCard } = await supabase.from("cards").select("theme_json").eq("user_id", user.id).order("is_primary", { ascending: false }).limit(1).maybeSingle();
       const { error: cardErr } = await supabase.from("cards").upsert({
         user_id: user.id,
-        theme_json: {
+        theme_json: keepSavedLook(savedCard?.theme_json as Record<string, any> | null, {
           style_pack: packKey,
           primary_cta: aiSetup?.cta_text || profDefaults.ctaPriority[0] || "call",
           tagline: cardTagline,
@@ -373,7 +376,7 @@ export default function Onboarding() {
           booking_enabled: bookingEnabled,
           cardLayout: "modern",
           ...(profDefaults.palette ? { palette: profDefaults.palette } : {}),
-        },
+        }),
         sections_json: finalSections,
         status: "published",
         published_at: new Date().toISOString(),

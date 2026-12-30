@@ -1475,3 +1475,19 @@ describe("company logo on the new templates", () => {
     expect(slide.querySelector("[data-logo-hint]")).toBeNull();
   });
 });
+
+describe("editor fixes: chosen main button and flipped cover", () => {
+  it("Holo makes the pro's chosen main action its first button", () => {
+    const actions = CTAS.map((a) => ({ ...a, isPrimary: a.id === "text" }));
+    const top = renderTop("holo", { actions });
+    const buttons = [...top.querySelectorAll<HTMLElement>("[data-card-actions] button")];
+    expect(buttons[0].textContent).toContain("Text");
+    expect(buttons.some((b) => b.textContent?.includes("Call"))).toBe(true);
+  });
+
+  it("Luxe flips its cover image when the pro asks", () => {
+    const top = renderTop("luxe", { coverFlipX: true });
+    const cover = top.querySelector<HTMLImageElement>('img[src="https://example.com/cover.jpg"]');
+    expect(cover?.style.transform).toBe("scaleX(-1)");
+  });
+});

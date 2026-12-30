@@ -92,3 +92,13 @@
 - [x] Create and inspect three matching blue graphics with labelled example screens.
 - [x] Write matching post copy and group the Files for sharing; copy membership returned pending, pictures ready. Nothing posted.
 - [x] Create and inspect six additional matching pictures, write six captions and add them to the same collection; pictures ready, caption membership pending. Nothing posted.
+
+# Card editor audit (2026-12-30)
+- [x] Fix preset layout wipe; test all four presets, custom colours, Undo, reload and public Holo parity.
+- [x] Fix New card dialog focus; creation remains blocked by the one-card database constraint (no migration authorised).
+- [x] Fix theme-editor partial saves and false Undo history; browser-check Undo/Redo, unchanged Done, reload and public template parity.
+- [x] Fix section draft loading/Cancel, headings, add/remove/Undo, main action selection, section icons and preview hero backgrounds; keep unsupported controls out of the UI.
+- [x] Check classic uploads/text/logo/layout; check templates apply/Undo/Keep my colours, Phone/Tablet, tap-to-edit, Copy link/QR/NFC/networking and selected phone-sheet flows.
+- [x] Tests and build pass; no migration, storage configuration or email changes.
+- [ ] Full control-by-control sweep not certified: saved palette/style pack, all template-specific settings and every phone flow still require separate checks; inconsistent/overlapping harness results were discarded.
+- [ ] Second-card creation, switching, make main and deletion require the owner's permission to lift the one-card constraint.

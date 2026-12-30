@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, cleanup, fireEvent, screen } from "@testing-library/react";
+import { render, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 
 vi.mock("@/lib/pointerLocks", () => ({ clearPointerLocksSoon: () => {}, clearPointerLocks: () => {} }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null, session: null, loading: false }) }));
@@ -56,4 +56,30 @@ describe("Full Theme Editor: text", () => {
     expect(onSave.mock.calls[0][0].fonts).toMatchObject({ primary: "Fraunces", secondary: "Inter", nameScale: 1.4, nameFontWeight: 800 });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+  it("Done with no edits saves no theme fields", () => {
+    const { onSave } = open();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("Undo then Redo restores a colour preset, and Done saves only the palette", async () => {
+    const { onSave } = open();
+    fireEvent.click(screen.getByRole("button", { name: "Carbon" }));
+    const undo = screen.getByRole("button", { name: "Undo" });
+    await waitFor(() => expect(undo).toBeEnabled());
+    fireEvent.click(undo);
+    const redo = screen.getByRole("button", { name: "Redo" });
+    await waitFor(() => expect(redo).toBeEnabled());
+    fireEvent.click(redo);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(Object.keys(onSave.mock.calls[0][0])).toEqual(["palette"]);
+    expect(onSave.mock.calls[0][0].palette.primary).toBe("#f0f0f0");
+  });
+
+  it("opening the sheet never creates a false Undo step", async () => {
+    open();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
+  });
+
 });

@@ -45,7 +45,7 @@ interface Props {
 /** "Add section": the standard sections this card does not have (one that was removed, or the video introduction). */
 function AddSectionDialog({ open, onOpenChange, missingSections = [], onAddSection }: Pick<Props, "open" | "onOpenChange" | "missingSections" | "onAddSection">) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-bold">

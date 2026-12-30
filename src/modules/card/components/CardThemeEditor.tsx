@@ -391,6 +391,9 @@ export default function CardThemeEditor({
   const pushHistory = useCallback((snap: ThemeSnapshot) => {
     if (skipHistoryRef.current) return;
     const idx = historyIndexRef.current;
+    // Opening the sheet must not add a duplicate of its initial state: that enabled Undo
+    // before the first real edit landed, so Undo/Redo could both restore the old look.
+    if (JSON.stringify(historyRef.current[idx]) === JSON.stringify(snap)) return;
     // Trim any future states after current position
     historyRef.current = historyRef.current.slice(0, idx + 1);
     historyRef.current.push(snap);

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import {
-  activeStylePresetId, paletteFields, pickPresetFields, resetLook, stylePresetFields, templateIdFor, withSyncedTemplateId,
+  activeStylePresetId, keepSavedLook, paletteFields, pickPresetFields, resetLook, stylePresetFields, templateIdFor, withSyncedTemplateId,
 } from "@/lib/cardLook";
 import { CARD_TEMPLATES_V2, WHOLE_CARD_TEMPLATES, buildTemplateLook } from "@/lib/cardTemplates";
 import { STYLE_PRESETS } from "@/modules/card/components/StylePresetSelector";
@@ -179,5 +179,46 @@ describe("Share menu", () => {
     const { walletShareReady } = await import("@/modules/card/components/CardShareMenu");
     expect(walletShareReady()).toBe(false);
     expect(walletShareReady({ apple: true, google: false })).toBe(true);
+  });
+});
+
+describe("running setup again on a card that already exists", () => {
+  const fresh = { style_pack: "modern_trade", primary_cta: "call", tagline: "New line", about: "New about", booking_enabled: true, cardLayout: "modern", palette: { primary: "#111111" } };
+
+  it("keeps the template, layout, colours, fonts, logo and cover, and updates the wording", () => {
+    const holo = wearing(ALL.find((t) => t.id === "holo")!);
+    const next = keepSavedLook(holo, fresh);
+    expect(next.tokens).toEqual(holo.tokens);
+    expect(next.template_id).toBe("holo");
+    expect(next.palette).toEqual(holo.palette);
+    expect(next.fonts).toEqual(holo.fonts);
+    expect(next.logo_url).toBe(holo.logo_url);
+    expect(next.cover_url).toBe(holo.cover_url);
+    expect(next.cardLayout).toBe(holo.cardLayout);
+    expect(next.tagline).toBe("New line");
+  });
+
+  it("keeps a classic card's own colours and layout choice", () => {
+    const next = keepSavedLook({ palette: { primary: "#aa3355" }, cardLayout: "classic", cover_url: "x" }, fresh);
+    expect(next.palette).toEqual({ primary: "#aa3355" });
+    expect(next.cardLayout).toBe("classic");
+    expect(next.cover_url).toBe("x");
+  });
+
+  it("gives a brand-new card setup's look whole", () => {
+    expect(keepSavedLook(null, fresh)).toEqual(fresh);
+    expect(keepSavedLook({}, fresh)).toEqual(fresh);
+  });
+});
+
+describe("Add section", () => {
+  it("adds a real missing section, not an extra block the card cannot draw", async () => {
+    const { default: AddSection } = await import("@/modules/card/components/BlockMarketplaceDialog");
+    const add = vi.fn();
+    const install = vi.fn();
+    render(<AddSection open onOpenChange={vi.fn()} installedBlockIds={[]} onInstallBlock={install} userPlan="free" missingSections={[{ id: "gallery", label: "Gallery" }]} onAddSection={add} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    expect(add).toHaveBeenCalledWith("gallery");
+    expect(install).not.toHaveBeenCalled();
   });
 });
