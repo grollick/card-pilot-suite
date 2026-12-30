@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Camera, Eraser, ImagePlus, Loader2, RotateCw, Wand2, Paintbrush, Sparkles, FlipHorizontal } from "lucide-react";
+import { Camera, Eraser, ImagePlus, Loader2, RotateCw, Undo2, Wand2, Paintbrush, Sparkles, FlipHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -309,9 +309,46 @@ export default function CardPhotoTools({
     onAvatarRotationChange?.(next);
   };
 
+  // The photo from before an art style was applied, kept on this device so Undo
+  // still works after leaving the panel. Styles replace one file, so a second
+  // style keeps the first saved photo instead of the already-styled one.
+  const artUndoKey = user ? `guzzl:avatar-before-art:${user.id}` : "";
+  const isArtAvatar = (url?: string | null) => !!url && url.includes("/avatar-cartoon.");
+  const readArtUndo = (): { url: string; rotation: number } | null => {
+    try {
+      const raw = artUndoKey ? localStorage.getItem(artUndoKey) : null;
+      const v = raw ? JSON.parse(raw) : null;
+      return v && typeof v.url === "string" ? { url: v.url, rotation: Number(v.rotation) || 0 } : null;
+    } catch {
+      return null;
+    }
+  };
+  const [artUndo, setArtUndo] = useState(readArtUndo);
+  const [undoingArt, setUndoingArt] = useState(false);
+  const canUndoArt = !!artUndo && isArtAvatar(avatarUrl);
+
+  const handleUndoArt = async () => {
+    if (!artUndo || !user) return;
+    setUndoingArt(true);
+    try {
+      const { error } = await supabase.from("profiles").update({ avatar_url: artUndo.url }).eq("id", user.id);
+      if (error) throw error;
+      onAvatarChange(artUndo.url);
+      onAvatarRotationChange?.(artUndo.rotation);
+      try { localStorage.removeItem(artUndoKey); } catch { /* ignore */ }
+      setArtUndo(null);
+      toast.success("Your original photo is back");
+    } catch (err: any) {
+      toast.error(err.message || "Could not bring your photo back");
+    } finally {
+      setUndoingArt(false);
+    }
+  };
+
   const handleCartoonize = async () => {
     if (!avatarUrl || !user) return;
     setCartoonizing(true);
+    const before = isArtAvatar(avatarUrl) ? artUndo : { url: avatarUrl, rotation: avatarRotation || 0 };
     try {
       const { data, error } = await supabase.functions.invoke("cartoonize-avatar", {
         body: { image_url: avatarUrl, style: cartoonStyle },
@@ -326,6 +363,10 @@ export default function CardPhotoTools({
       await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
       onAvatarChange(url);
       onAvatarRotationChange?.(0);
+      if (before) {
+        try { localStorage.setItem(artUndoKey, JSON.stringify(before)); } catch { /* ignore */ }
+        setArtUndo(before);
+      }
       toast.success("Avatar cartoonized!");
     } catch (err: any) {
       toast.error(err.message || "Failed to cartoonize avatar");
@@ -409,6 +450,19 @@ export default function CardPhotoTools({
               {cartoonizing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
               {cartoonizing ? "Generating…" : `Apply ${cartoonStyle.charAt(0).toUpperCase() + cartoonStyle.slice(1)} Style`}
             </Button>
+            {canUndoArt && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full min-h-11"
+                onClick={handleUndoArt}
+                disabled={undoingArt || cartoonizing}
+                data-undo-art-style
+              >
+                {undoingArt ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Undo2 className="h-4 w-4 mr-2" />}
+                Undo art style
+              </Button>
+            )}
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
