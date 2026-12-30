@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AskForMoreRoom from "@/components/beta/AskForMoreRoom";
 import {
-  CARD_TEMPLATES_V2, buildTemplateLook, isProTemplate, templateTextOf, templateSettingsOf, walletButtonsFor,
+  CARD_TEMPLATES_V2, applyTemplateSections, buildTemplateLook, isProTemplate, templateTextOf, templateSettingsOf, walletButtonsFor,
   type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { resolveThemeFromJson, getGoogleFontsUrl, type ResolvedCardTheme } from "@/lib/cardTokens";
@@ -66,9 +66,8 @@ export function TemplateSlide({ template, data, keepColours, width, height, movi
   );
   useFontLink(getGoogleFontsUrl({ fontPrimary: theme.fonts.primary, fontSecondary: theme.fonts.secondary }, { ...(theme.fonts as any), extraFont: template.extraFont }));
   const scale = width / CARD_W;
-  // The slide shows the sections in the template's own order, without changing the card.
-  const order = ["hero", ...template.sectionOrder];
-  const sections = data.sections.map((s) => ({ ...s, enabled: order.includes(s.id) }));
+  // Preview the same non-destructive section application as the editor, without changing the card.
+  const sections = applyTemplateSections(template, data.sections);
   return (
     <div
       data-template-thumb={template.id}

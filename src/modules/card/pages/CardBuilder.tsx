@@ -756,6 +756,7 @@ export default function CardBuilder() {
     logoSize: s.logoSize, logoOpacity: s.logoOpacity, logoPadding: s.logoPadding,
     logoNameGap: s.logoNameGap, logoVerticalAlign: s.logoVerticalAlign,
     ctaConfig: s.ctaConfig, ctaIconsOnly: s.ctaIconsOnly,
+    socialIconsOnly: s.socialIconsOnly, socialBtnColor: s.socialBtnColor, socialBtnStyle: s.socialBtnStyle,
     editName: s.editName, editCompany: s.editCompany, displayJobTitle: s.displayJobTitle,
     boldLastName: s.boldLastName, uppercaseName: s.uppercaseName,
     nameLetterSpacing: s.nameLetterSpacing, nameFontWeight: s.nameFontWeight,

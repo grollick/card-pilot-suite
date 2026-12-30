@@ -1,4 +1,4 @@
-import { Eye, Smartphone, Tablet, Star, Calendar, Send, Globe, Instagram, Facebook, Linkedin, Twitter, Youtube, Play, MapPin, QrCode, ImagePlus } from "lucide-react";
+import { Eye, Smartphone, Tablet, Star, Calendar, Send, Play, MapPin, QrCode, ImagePlus } from "lucide-react";
 import { getSavedCalcPreset } from "./QuoteCalculator";
 import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
@@ -12,7 +12,7 @@ import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } fro
 import { templateForLayout, walletButtonsFor } from "@/lib/cardTemplates";
 import CardTemplateV2, { v2PageBackground } from "./CardTemplateV2";
 import PoweredByFooter from "./PoweredByFooter";
-import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "./CardTemplateHero";
+import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, templatePhotos, templateServiceNames } from "./CardTemplateHero";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import { useAvailability } from "@/hooks/useBookings";
 import type { CardSection } from "@/hooks/useCard";
@@ -89,6 +89,10 @@ interface Props {
   templateText?: Record<string, string>;
   /** The worn template's own settings (theme_json.template_settings[id]). */
   templateSettings?: Record<string, any>;
+  /** Social section display settings, shared with the public card. */
+  socialIconsOnly?: boolean;
+  socialBtnColor?: string;
+  socialBtnStyle?: "auto" | "filled" | "outline";
 }
 
 /** Where a logo may sit on the cover, as a percentage of the cover's width and height. */
@@ -97,17 +101,9 @@ export function clampLogoPosition(pos: { x: number; y: number }) {
   return { x: fit(pos.x), y: fit(pos.y) };
 }
 
-const SOCIAL_ICONS: Record<string, React.ReactNode> = {
-  instagram: <Instagram className="h-4 w-4" />,
-  facebook: <Facebook className="h-4 w-4" />,
-  linkedin: <Linkedin className="h-4 w-4" />,
-  twitter: <Twitter className="h-4 w-4" />,
-  youtube: <Youtube className="h-4 w-4" />,
-  website: <Globe className="h-4 w-4" />,
-};
-
-function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
+function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIconsOnly, socialBtnColor, socialBtnStyle }: {
   section: CardSection; theme: ResolvedCardTheme; metallicEffect?: MetallicEffect; index: number;
+  socialIconsOnly?: boolean; socialBtnColor?: string; socialBtnStyle?: "auto" | "filled" | "outline";
 }) {
   const c = section.content;
   const { palette, fonts, radii } = theme;
@@ -240,21 +236,13 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index }: {
     }
 
     case "social": {
-      const links = c?.links as { platform: string; url: string }[] | undefined;
+      const links = (c?.links as { platform: string; url: string }[] | undefined) ?? [];
       return (
         <div>
           {heading("Connect", 6)}
-          <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap" }}>
-            {(links?.length ? links : [{ platform: "instagram" }, { platform: "facebook" }, { platform: "linkedin" }]).map((l: any, i: number) => (
-              <div key={i} style={{
-                width: 36, height: 36, borderRadius: radii.button,
-                border: `1px solid ${palette.primary}20`, background: `${palette.primary}08`,
-                display: "flex", alignItems: "center", justifyContent: "center", color: palette.primary,
-              }}>
-                {SOCIAL_ICONS[l.platform?.toLowerCase()] || <Globe style={{ width: 16, height: 16 }} />}
-              </div>
-            ))}
-          </div>
+          {links.some((link) => link.url)
+            ? <CardSocialLinks theme={theme} links={links} iconsOnly={socialIconsOnly} buttonColor={socialBtnColor} buttonStyle={socialBtnStyle} />
+            : addHint("Add social links")}
         </div>
       );
     }
@@ -350,6 +338,7 @@ export default function CardBuilderPreview({
   previewDevice: externalDevice, hideToolbar,
   frameless = false, onHeaderTap, onEditText, activeSectionId,
   repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText, templateSettings,
+  socialIconsOnly = true, socialBtnColor = "", socialBtnStyle = "auto",
 }: Props) {
   const calm = !!useReducedMotion();
 
@@ -778,6 +767,9 @@ export default function CardBuilderPreview({
                           theme={previewTheme}
                           metallicEffect={currentThemeOverrides.metallicEffect}
                           index={idx}
+                          socialIconsOnly={socialIconsOnly}
+                          socialBtnColor={socialBtnColor}
+                          socialBtnStyle={socialBtnStyle}
                         />
                       </div>
                       </FoldAway>

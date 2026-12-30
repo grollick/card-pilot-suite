@@ -435,10 +435,10 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
               <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
                 {socials.map((l, i) => {
                   const I = SOCIAL[(l.platform ?? "").toLowerCase()] ?? Globe;
-                  return <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={l.platform || "Link"} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF" }}><I size={22} color="#FFFFFF" /></a>;
+                  return <a key={i} data-social-link={(l.platform || "website").toLowerCase()} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={l.platform || "Link"} style={{ width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "#FFFFFF" }}><I size={22} color="#FFFFFF" /></a>;
                 })}
               </div>
-            ) : hint("Add your social links"), { marginTop: 14 })}
+            ) : hint("Add social links"), { marginTop: 14 })}
           </div>
         </div>
       </>);

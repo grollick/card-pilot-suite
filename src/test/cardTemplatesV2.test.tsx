@@ -125,6 +125,9 @@ function renderPreview(tpl: WholeCardTemplate, o: Opts = {}) {
         onAvatarChange={vi.fn()} setEditingSection={vi.fn()}
         templateText={templateTextOf(theme_json, tpl.id)}
         templateSettings={templateSettingsOf(theme_json, tpl.id)}
+        socialIconsOnly={(theme_json as any).social_icons_only !== false}
+        socialBtnColor={(theme_json as any).social_btn_color ?? ""}
+        socialBtnStyle={(theme_json as any).social_btn_style ?? "auto"}
       />
     </QueryClientProvider>,
   ).container;
@@ -144,6 +147,7 @@ function topMarkup(root: HTMLElement): string | null {
 const list = (root: HTMLElement, sel: string, attr: string) => [...root.querySelectorAll(sel)].map((n) => n.getAttribute(attr)!);
 const named = (ts: WholeCardTemplate[]) => ts.map((t) => [t.name, t] as const);
 const tplOf = (id: string) => getWholeTemplate(id)!;
+const ALL_TEMPLATES = [...CARD_TEMPLATES_V2, ...WHOLE_CARD_TEMPLATES];
 
 describe("template set two", () => {
   it("has the eight free, twelve Pro and twelve Motion templates, each with its own layout", () => {
@@ -216,8 +220,9 @@ describe("the public card matches the editor preview", () => {
     // Sections the template draws itself are in the top, once; the rest follow in the template's order in both places.
     const owned = tpl.owns ?? [];
     for (const id of owned) expect(pubSlots).not.toContain(id);
-    // Booking stays on when the pro had it on, even in a template that does not place it.
-    const below = [...tpl.sectionOrder, ...(tpl.sectionOrder.includes("booking") ? [] : ["booking"])].filter((id) => !owned.includes(id));
+    // Enabled sections the template does not own follow in the pro's saved order.
+    const ordered = applyTemplateSections(tpl, FILLED);
+    const below = ordered.filter((s) => s.enabled && s.id !== "hero" && !owned.includes(s.id)).map((s) => s.id);
     const preBelow = list(pre, "[data-card-section]", "data-card-section").filter((id) => !pre.querySelector(`[data-v2-top] [data-card-section="${id}"]`));
     expect(preBelow).toEqual(below);
     const shared = below.filter((id) => pubSlots.includes(id));
@@ -253,12 +258,86 @@ describe("a card with nothing filled in yet", () => {
   });
 });
 
+describe("section state and Social links", () => {
+  beforeEach(() => cleanup());
+
+  it.each(named(ALL_TEMPLATES))("%s keeps Social on with its links and renders it publicly and in the editor", (_n, tpl) => {
+    const withSocial = FILLED.map((s) => s.id === "social" ? { ...s, enabled: true } : s);
+    const next = applyTemplateSections(tpl, withSocial);
+    expect(next.find((s) => s.id === "social")?.enabled).toBe(true);
+    expect(next.find((s) => s.id === "social")?.content).toEqual(CONTENT.social);
+
+    const pub = renderPublic(tpl, { sections: withSocial });
+    expect(pub.querySelectorAll("[data-social-link]")).toHaveLength(1);
+    expect(pub.querySelector("[data-social-link]")?.getAttribute("href")).toBe("https://example.com/fb");
+    cleanup();
+
+    const pre = renderPreview(tpl, { sections: withSocial });
+    expect(pre.querySelectorAll("[data-social-link]")).toHaveLength(1);
+    expect(pre.querySelector("[data-editor-hint]")?.textContent || "").not.toContain("Add social links");
+  });
+
+  it("keeps every unlisted section's on/off state and content, for all 40 templates", () => {
+    for (const tpl of ALL_TEMPLATES) {
+      for (const id of ["social", "projects", "quote_calculator", "quote_request"]) {
+        for (const enabled of [true, false]) {
+          const sections = FILLED.map((s) => s.id === id ? { ...s, enabled } : s);
+          const next = applyTemplateSections(tpl, sections);
+          const result = next.find((s) => s.id === id)!;
+          const listed = tpl.sectionOrder.includes(id);
+          expect(result.enabled, `${tpl.id}/${id}/${enabled}`).toBe(enabled || listed);
+          expect(result.content, `${tpl.id}/${id} content`).toEqual(sections.find((s) => s.id === id)?.content);
+          if (!listed) expect(result.enabled, `${tpl.id}/${id} must keep its state`).toBe(enabled);
+        }
+      }
+      const wanted = new Set(["hero", ...tpl.sectionOrder]);
+      const originalUnlisted = FILLED.filter((s) => !wanted.has(s.id)).map((s) => s.id);
+      const nextUnlisted = applyTemplateSections(tpl, FILLED).filter((s) => !wanted.has(s.id)).map((s) => s.id);
+      expect(nextUnlisted, `${tpl.id} unlisted order`).toEqual(originalUnlisted);
+    }
+  });
+
+  it("shows an empty Social hint only in the editor", () => {
+    for (const id of ["horizon", "backdrop", "classic"]) {
+      const tpl = tplOf(id);
+      const sections = FILLED.map((s) => s.id === "social" ? { ...s, enabled: true, content: { links: [] } } : s);
+      const pub = renderPublic(tpl, { sections });
+      expect(pub.querySelector("[data-social-link]"), `${id} public empty Social`).toBeNull();
+      expect(pub.querySelector("[data-card-slot='social']"), `${id} public empty slot`).toBeNull();
+      cleanup();
+      const pre = renderPreview(tpl, { sections });
+      expect(pre.textContent, `${id} editor empty Social`).toContain("Add social links");
+      cleanup();
+    }
+  });
+
+  it("uses the saved Social style settings in both views", () => {
+    const sections = FILLED.map((s) => s.id === "social" ? { ...s, enabled: true } : s);
+    const themeJson = { social_icons_only: false, social_btn_style: "outline", social_btn_color: "#123456" };
+    const pub = renderPublic(tplOf("horizon"), { sections, themeJson });
+    const publicLink = pub.querySelector<HTMLElement>("[data-social-link]")!;
+    expect(publicLink.textContent).toContain("facebook");
+    expect(publicLink.style.border).toContain("2px");
+    expect(publicLink.style.minHeight).toBe("44px");
+    cleanup();
+    const pre = renderPreview(tplOf("horizon"), { sections, themeJson });
+    const previewLink = pre.querySelector<HTMLElement>("[data-social-link]")!;
+    expect(previewLink.textContent).toContain("facebook");
+    expect(previewLink.style.border).toContain("2px");
+    expect(previewLink.style.minHeight).toBe("44px");
+  });
+});
+
 describe("applying a template", () => {
   it.each(named(CARD_TEMPLATES_V2))("%s never deletes content, and Undo puts the old look back", (_n, tpl) => {
     const next = applyTemplateSections(tpl, FILLED);
     for (const s of FILLED) expect(next.find((n) => n.id === s.id)?.content).toEqual(s.content);
-    const bookingWasOn = FILLED.some((s) => s.id === "booking" && s.enabled);
-    expect(next.filter((s) => s.enabled).map((s) => s.id)).toEqual(["hero", ...tpl.sectionOrder, ...(bookingWasOn && !tpl.sectionOrder.includes("booking") ? ["booking"] : [])]);
+    const wanted = new Set(["hero", ...tpl.sectionOrder]);
+    const expectedEnabled = [
+      "hero", ...tpl.sectionOrder,
+      ...FILLED.filter((s) => !wanted.has(s.id) && s.enabled).map((s) => s.id),
+    ];
+    expect(next.filter((s) => s.enabled).map((s) => s.id)).toEqual(expectedEnabled);
     // Booking is never switched off by a template, and never switched on by one that does not place it.
     const off = applyTemplateSections(tpl, FILLED.map((s) => (s.id === "booking" ? { ...s, enabled: false } : s)));
     expect(off.find((s) => s.id === "booking")!.enabled).toBe(tpl.sectionOrder.includes("booking"));

@@ -1,6 +1,6 @@
 import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React from "react";
-import { Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock } from "lucide-react";
+import { Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock, Instagram, Facebook, Linkedin, Twitter, Youtube } from "lucide-react";
 import {
   type ResolvedCardTheme,
   type ButtonLayout,
@@ -131,6 +131,63 @@ function CardActionsRaw({ theme, actions, iconsOnly, onAction, onColor, layout: 
   }
   return <div data-card-actions={layout}>{body}</div>;
 }
+
+// ─── Social links ─────────────────────────────────────────
+
+export interface CardSocialLink { platform?: string; url?: string }
+
+/** The standard Social section's links. Backdrop draws its own social row in CardTemplateV2. */
+export function CardSocialLinks({ theme, links, iconsOnly = true, buttonColor = "", buttonStyle = "auto" }: {
+  theme: ResolvedCardTheme;
+  links: CardSocialLink[];
+  iconsOnly?: boolean;
+  buttonColor?: string;
+  buttonStyle?: "auto" | "filled" | "outline";
+}) {
+  const usable = links.filter((link) => !!link?.url);
+  if (!usable.length) return null;
+  const { palette, fonts, radii } = theme;
+  const color = buttonColor || palette.primary;
+  const base: React.CSSProperties = {
+    borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
+    display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+    transition: "all 0.2s", textDecoration: "none", fontSize: 10, fontWeight: 500,
+    fontFamily: `'${fonts.secondary}', sans-serif`, minHeight: 44,
+  };
+  const style: React.CSSProperties = buttonStyle === "filled"
+    ? { ...base, background: color, color: palette.background, border: "none" }
+    : buttonStyle === "outline"
+      ? { ...base, background: "transparent", color, border: `2px solid ${color}` }
+      : { ...base, border: `1px solid ${color}20`, background: `${color}08`, color };
+  const size: React.CSSProperties = iconsOnly
+    ? { width: 44, height: 44, padding: 0 }
+    : { minWidth: 64, padding: "10px 14px", flexDirection: "column", gap: 4 };
+  return (
+    <div data-social-links style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
+      {usable.map((link, i) => {
+        const platform = link.platform || "website";
+        const key = platform.toLowerCase().replace("/x", "");
+        const Icon = SOCIAL_LINK_ICONS[key] ?? Globe;
+        const url = link.url!;
+        return (
+          <a
+            key={i} data-social-link={key}
+            href={url.startsWith("http") ? url : `https://${url}`}
+            target="_blank" rel="noopener noreferrer"
+            style={{ ...style, ...size }} title={platform} aria-label={platform}
+          >
+            <Icon className="h-5 w-5" aria-hidden />
+            {!iconsOnly && <span style={{ textTransform: "capitalize" }}>{platform}</span>}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+const SOCIAL_LINK_ICONS: Record<string, typeof Globe> = {
+  instagram: Instagram, facebook: Facebook, linkedin: Linkedin, twitter: Twitter, youtube: Youtube, website: Globe,
+};
 
 // ─── Section heading ──────────────────────────────────────
 

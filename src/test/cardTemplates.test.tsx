@@ -148,9 +148,10 @@ describe("whole-card templates: the public card matches the editor preview", () 
     expect(pre.querySelector("[data-editor-hint]")).toBeNull();
     if (tpl.id !== "classic") expect(pubHero).toContain(`data-template-hero="${tpl.tokens.header.layout}"`);
 
-    // Sections come in the template's order in both places.
+    // Sections come in the template's order, followed by enabled sections it did not list.
     const preOrder = list(pre, "[data-card-section]", "data-card-section").filter((id) => id !== "hero");
-    expect(preOrder).toEqual(tpl.sectionOrder);
+    const expectedOrder = applyTemplateSections(tpl, FILLED_SECTIONS).filter((s) => s.enabled && s.id !== "hero").map((s) => s.id);
+    expect(preOrder).toEqual(expectedOrder);
     const shared = preOrder.filter((id) => pubOrder.includes(id));
     expect(shared.length).toBeGreaterThanOrEqual(3);
     expect(pubOrder.filter((id) => shared.includes(id))).toEqual(shared);
@@ -202,7 +203,8 @@ describe("a template on a card with nothing filled in yet", () => {
       </QueryClientProvider>,
     ).container;
     // Every section the template wants is there to click on, even with nothing in it yet.
-    expect(list(pre, "[data-card-section]", "data-card-section").filter((id) => id !== "hero")).toEqual(tpl.sectionOrder);
+    const expectedEmptyOrder = applyTemplateSections(tpl, EMPTY).filter((s) => s.enabled && s.id !== "hero").map((s) => s.id);
+    expect(list(pre, "[data-card-section]", "data-card-section").filter((id) => id !== "hero")).toEqual(expectedEmptyOrder);
     if (tpl.sectionOrder.includes("gallery")) expect(pre.textContent).toContain("Add photos");
     if (tpl.id === "showcase") expect(pre.textContent).toContain("Add 3 photos to your gallery");
     if (tpl.id === "bold_banner") expect(pre.textContent).toContain("Add your logo");
@@ -216,8 +218,13 @@ describe("applying a template", () => {
     const next = applyTemplateSections(tpl, filled);
     // Every section is still there with exactly the content it had.
     for (const s of filled) expect(next.find((n) => n.id === s.id)?.content).toEqual(s.content);
-    expect(next.filter((s) => s.enabled).map((s) => s.id)).toEqual(["hero", ...tpl.sectionOrder]);
-    expect(next.filter((s) => !s.enabled).length).toBe(next.length - tpl.sectionOrder.length - 1);
+    const wanted = new Set(["hero", ...tpl.sectionOrder]);
+    const expectedEnabled = [
+      "hero", ...tpl.sectionOrder,
+      ...filled.filter((s) => !wanted.has(s.id) && s.enabled).map((s) => s.id),
+    ];
+    expect(next.filter((s) => s.enabled).map((s) => s.id)).toEqual(expectedEnabled);
+    expect(next.filter((s) => !s.enabled).map((s) => s.id)).toEqual(filled.filter((s) => !s.enabled && !wanted.has(s.id)).map((s) => s.id));
 
     const before = { cover_url: "c", logo_url: "l", cta_config: CTAS, job_title: "Plumber", palette: { primary: "#111111" }, tokens: { header: { layout: "cover", avatarBannerText: "Hi" } } };
     const look = buildTemplateLook(tpl, before, { keepColours: false });

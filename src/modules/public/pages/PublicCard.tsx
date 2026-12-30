@@ -12,11 +12,6 @@ import {
   Loader2,
   MapPin,
   ScanLine,
-  Instagram,
-  Facebook,
-  Linkedin,
-  Twitter,
-  Youtube,
   User,
   Briefcase,
   Image,
@@ -66,7 +61,7 @@ import ScanToSaveWidget from "@/modules/card/components/ScanToSaveWidget";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
 import PoweredByFooter from "@/modules/card/components/PoweredByFooter";
 import ModernCardLayout from "@/modules/card/components/ModernCardLayout";
-import CardTemplateHero, { CardActions, CardSectionHeading, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
+import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, templatePhotos, templateServiceNames } from "@/modules/card/components/CardTemplateHero";
 import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
@@ -101,15 +96,6 @@ const CTA_ICONS: Record<string, React.ReactNode> = {
   quote: <FileText className="h-4 w-4" />,
   vcard: <Download className="h-4 w-4" />,
   website: <Globe className="h-4 w-4" />,
-};
-
-const SOCIAL_ICONS: Record<string, React.ReactNode> = {
-  instagram: <Instagram className="h-5 w-5" />,
-  facebook: <Facebook className="h-5 w-5" />,
-  linkedin: <Linkedin className="h-5 w-5" />,
-  twitter: <Twitter className="h-5 w-5" />,
-  youtube: <Youtube className="h-5 w-5" />,
-  website: <Globe className="h-5 w-5" />,
 };
 
 // ── Default palette when no style pack ──
@@ -364,7 +350,7 @@ export default function PublicCard() {
   const ctaIconsOnly = themeJson.cta_icons_only === true;
   const socialIconsOnly = themeJson.social_icons_only !== false; // default true
   const socialBtnColor = (themeJson.social_btn_color as string) || "";
-  const socialBtnStyle = (themeJson.social_btn_style as string) || "auto";
+  const socialBtnStyle = ((themeJson.social_btn_style as string) || "auto") as "auto" | "filled" | "outline";
 
   const handleCtaClick = (cta: string) => {
     supabase.from("analytics_events").insert({
@@ -1349,77 +1335,19 @@ export default function PublicCard() {
           {/* ── Social Links ── */}
           <CardSlot id="social">
           {enabledSections.has("social") && (() => {
-            const links = sectionContent("social")?.links as { platform: string; url: string }[] | undefined;
-            const hasLinks = links && links.length > 0;
-            // A template may switch Social on before any link is added: show nothing rather than dead buttons.
-            if (!hasLinks && themeJson.template_id) return null;
-
-            const platformIcon = (platform: string) => {
-              const key = platform.toLowerCase().replace("/x", "");
-              return SOCIAL_ICONS[key] || <Globe className="h-5 w-5" />;
-            };
-
-            const sc = socialBtnColor || palette.primary;
-            const socialStyle = ((): React.CSSProperties => {
-              const base: React.CSSProperties = {
-                borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-                transition: "all 0.2s",
-                textDecoration: "none",
-                fontSize: 10,
-                fontWeight: 500,
-                fontFamily: `'${fonts.secondary}', sans-serif`,
-              };
-              if (socialBtnStyle === "filled") {
-                return { ...base, background: sc, color: palette.background, border: "none" };
-              } else if (socialBtnStyle === "outline") {
-                return { ...base, background: "transparent", color: sc, border: `2px solid ${sc}` };
-              }
-              return { ...base, border: `1px solid ${sc}20`, background: `${sc}08`, color: sc };
-            })();
-
-            const sizeStyle = (iconOnly: boolean): React.CSSProperties => ({
-              width: iconOnly ? 44 : "auto",
-              minWidth: iconOnly ? undefined : 64,
-              height: iconOnly ? 44 : "auto",
-              padding: iconOnly ? 0 : "10px 14px",
-              flexDirection: iconOnly ? "row" as const : "column" as const,
-              gap: iconOnly ? 0 : 4,
-            });
-
+            const links = (sectionContent("social")?.links as { platform: string; url: string }[] | undefined) ?? [];
+            // Empty Social is an editor hint only; never draw dead icons on a public card.
+            if (!links.some((link) => link.url)) return null;
             return (
               <div>
                 <SectionTitle id="social" label="Connect" />
-                <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
-                  {hasLinks
-                    ? links!.filter((l) => l.url).map((link, i) => (
-                        <a
-                          key={i}
-                          href={link.url.startsWith("http") ? link.url : `https://${link.url}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ ...socialStyle, ...sizeStyle(socialIconsOnly) }}
-                          title={link.platform}
-                        >
-                          {platformIcon(link.platform)}
-                          {!socialIconsOnly && <span>{link.platform}</span>}
-                        </a>
-                      ))
-                    : ["instagram", "facebook", "linkedin", "twitter"].map((platform) => (
-                        <button
-                          key={platform}
-                          style={{ ...socialStyle, ...sizeStyle(socialIconsOnly) }}
-                          onClick={() => toast.info(`${platform} link not configured yet`)}
-                        >
-                          {SOCIAL_ICONS[platform]}
-                          {!socialIconsOnly && <span style={{ textTransform: "capitalize" }}>{platform}</span>}
-                        </button>
-                      ))
-                  }
-                </div>
+                <CardSocialLinks
+                  theme={theme}
+                  links={links}
+                  iconsOnly={socialIconsOnly}
+                  buttonColor={socialBtnColor}
+                  buttonStyle={socialBtnStyle}
+                />
               </div>
             );
           })()}

@@ -642,7 +642,7 @@ export interface WholeCardTemplate {
   name: string;
   /** One line: who it suits. */
   description: string;
-  /** Sections switched on, in this order, after the hero. Every other section is kept, switched off. */
+  /** Sections switched on, in this order, after the hero. Every other section keeps its own enabled state. */
   sectionOrder: string[];
   palette: Palette;
   fonts: { primary: string; secondary: string };
@@ -1396,8 +1396,8 @@ const SECTION_LABELS: Record<string, string> = {
 
 /**
  * The card's sections in the template's order. The template's sections are switched on and
- * come first; every other section the card has is kept after them, switched off, with its
- * content untouched, so it can be switched back on.
+ * come first; every other section the card has keeps its enabled state and content and follows
+ * in the pro's existing relative order. A template never switches a section off.
  */
 export function applyTemplateSections<S extends { id: string; label: string; enabled: boolean; content?: any }>(
   tpl: WholeCardTemplate,
@@ -1411,9 +1411,8 @@ export function applyTemplateSections<S extends { id: string; label: string; ena
       ? { ...existing, enabled: true }
       : ({ id, label: SECTION_LABELS[id] ?? id, enabled: true } as S);
   });
-  // The second set keeps Booking as the pro had it, so a "Book" button never disappears with a new look.
-  const keepAsIs = tpl.owns ? ["booking"] : [];
-  for (const s of sections) if (!wanted.includes(s.id)) out.push(keepAsIs.includes(s.id) ? { ...s } : { ...s, enabled: false });
+  // Unlisted sections stay exactly as the pro left them, in their existing relative order.
+  for (const s of sections) if (!wanted.includes(s.id)) out.push({ ...s });
   return out;
 }
 
