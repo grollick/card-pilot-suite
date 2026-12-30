@@ -29,6 +29,8 @@ import CardThemeEditor from "@/modules/card/components/CardThemeEditor";
 import CardTextPanel, { type TextPart } from "@/modules/card/components/CardTextPanel";
 import { LEGACY_TEXT_KEYS, cardFontsOf, clearedLegacyText } from "@/lib/cardText";
 import { OLDER_LAYOUT_LOGO } from "@/lib/cardLogo";
+import { cardFrameOf, frameBackdropOf } from "@/lib/cardFrame";
+import CardFrameSetting from "@/modules/card/components/CardFrameSetting";
 import { SECTION_LABELS, activeWholeTemplateId as wornWholeTemplateId, getWholeTemplate as wholeTemplateById } from "@/lib/cardTemplates";
 import CardBuilderHeader from "@/modules/card/components/CardBuilderHeader";
 import CardSwitcher from "@/modules/card/components/CardSwitcher";
@@ -784,6 +786,7 @@ export default function CardBuilder() {
     onIdentityPositionChange: s.handleIdentityPositionChange,
     logoCustomPosition: s.logoCustomPosition,
     onLogoCustomPositionChange: s.handleLogoCustomPositionChange,
+    cardFrame: cardFrameOf(s.themeJson), frameBackdrop: frameBackdropOf(s.themeJson),
     lookChangeRef,
     templateText,
     templateSettings,
@@ -1172,6 +1175,11 @@ export default function CardBuilder() {
           </div>
   );
 
+  // Card frame: full screen (the default) or framed. Saves only its own fields.
+  const cardFrameEl = (
+    <CardFrameSetting themeJson={s.themeJson} hasCover={!!s.coverUrl} onChange={(fields) => { lookChangeRef.current?.(); s.saveThemeField(fields); }} />
+  );
+
   // ── Reposition: drag the photo or logo on the card ──
   const hasCustomPosition = !!s.identityPosition || !!s.logoCustomPosition;
   const repositionEl = (
@@ -1323,6 +1331,10 @@ export default function CardBuilder() {
         <PanelSection title="Photos" icon={Camera}>
           {photoToolsEl}
           {photoImportEl}
+        </PanelSection>
+
+        <PanelSection title="Card frame" icon={Smartphone}>
+          {cardFrameEl}
         </PanelSection>
 
         <PanelSection title="Layout" icon={Settings2}>
@@ -1671,6 +1683,7 @@ export default function CardBuilder() {
                   {photoToolsEl}
                   {photoImportEl}
                 </PanelSection>
+                <PanelSection title="Card frame" icon={Smartphone}>{cardFrameEl}</PanelSection>
                 <PanelSection title="Social Links" icon={Globe}>{socialStyleEl}</PanelSection>
                 <PanelSection title="Display Settings" icon={Settings2}>{displayEl}</PanelSection>
               </div>

@@ -32,6 +32,7 @@ import ScanToSaveWidget from "@/modules/card/components/ScanToSaveWidget";
 import ReviewForm from "@/modules/public/components/ReviewForm";
 import CardLogoMark from "@/modules/card/components/CardLogoMark";
 import { logoSettingsOf, logoSpotFor } from "@/lib/cardLogo";
+import { cardPageLook } from "@/lib/cardFrame";
 import type { ResolvedCardTheme } from "@/lib/cardTokens";
 import type { CardSection } from "@/hooks/useCard";
 import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/heroBackgrounds";
@@ -221,16 +222,28 @@ export default function ModernCardLayout({
 
   const isExampleCard = useIsExampleCard();
 
+  // This layout is already edge to edge; Framed floats the same column as a card on a quiet page.
+  const pageLook = cardPageLook(theme, themeJson, { coverUrl });
+  const framed = pageLook.frame === "framed";
+
   return (
-    <div className="min-h-screen bg-background card-modern card-inks" style={inkVars(ink) as React.CSSProperties}>
+    <div
+      data-card-page
+      data-frame-mode={pageLook.frame}
+      className={`relative min-h-screen card-modern card-inks ${framed ? "bg-muted px-4 pt-8 pb-20" : "bg-background card-page-full"}`}
+      style={{ ...(inkVars(ink) as React.CSSProperties), ...(pageLook.cover ? { background: "#0B1220" } : {}) }}
+    >
+      {pageLook.cover && (
+        <div aria-hidden className="card-page-cover"><div style={{ backgroundImage: `url("${pageLook.cover}")` }} /></div>
+      )}
       {/* Draft banner */}
       {isOwner && card?.status !== "published" && (
-        <div className="bg-primary text-primary-foreground text-center py-2.5 text-sm font-medium">
+        <div className="relative bg-primary text-primary-foreground text-center py-2.5 text-sm font-medium">
           Draft Preview — only you can see this
         </div>
       )}
 
-      <div className="max-w-lg mx-auto pb-20">
+      <div className={`card-shell relative max-w-lg mx-auto ${framed ? "bg-background rounded-2xl shadow-2xl overflow-hidden pb-6" : "pb-20"}`}>
         {/* Hero with cover image */}
         <motion.div initial="hidden" animate="visible" variants={fade} className="rounded-b-2xl overflow-visible shadow-xl">
           {/* Cover photo */}

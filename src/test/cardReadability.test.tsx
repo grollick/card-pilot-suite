@@ -112,10 +112,10 @@ function cardFor(look: Look, extra: Record<string, any>) {
   return { theme_json, sections };
 }
 
-function renderPublic(look: Look, extra: Record<string, any>) {
+function renderPublic(look: Look, extra: Record<string, any>, profile: Record<string, any> = PROFILE) {
   const { theme_json, sections } = cardFor(look, extra);
   publicData = {
-    profile: PROFILE, card: { theme_json, sections_json: sections, status: "published" },
+    profile, card: { theme_json, sections_json: sections, status: "published" },
     stylePack: null, services: [], hasAvailability: true, availability: HOURS, recentViewCount: 0, isDemo: false,
   };
   return render(
@@ -147,6 +147,7 @@ function renderPreview(look: Look, extra: Record<string, any>) {
         ctaConfig={CTAS as any} ctaIconsOnly={false}
         editName={null} editCompany={null} displayJobTitle="CEO/Founder"
         onAvatarChange={vi.fn()} setEditingSection={vi.fn()}
+        cardFrame={theme_json.card_frame === "framed" ? "framed" : "full"}
       />
     </QueryClientProvider>,
   );
@@ -170,6 +171,12 @@ function layerOf(el: HTMLElement): { colours: string[]; solid: boolean; photo: b
   const colours = (raw.match(COLOUR) ?? []).filter((c) => alphaOf(c) > 0);
   const photo = /url\(/.test(raw);
   if (!colours.length && !photo) return null;
+  // An opaque background colour under a see-through pattern (Blueprint's grid) hides everything below it.
+  const baseColour = asked.backgroundColor ?? el.style.backgroundColor;
+  if (baseColour && !photo && alphaOf(baseColour) >= 0.999 && !/transparent|var\(/.test(baseColour)) {
+    const image = ((asked.backgroundImage ?? el.style.backgroundImage ?? "").match(COLOUR) ?? []).filter((c) => alphaOf(c) > 0);
+    return { colours: [...new Set([over(baseColour, "#FFFFFF"), ...image.map((c) => over(c, over(baseColour, "#FFFFFF")))])], solid: true, photo };
+  }
   return { colours, solid: colours.length > 0 && colours.every((c) => alphaOf(c) >= 0.999) && !/transparent/.test(raw), photo };
 }
 const usesClassColour = (el: Element) => /(^|\s)(text|bg|from|via|to)-(?!xs|sm|base|lg|xl|\dxl|2xs|center|left|right|justify|\[\d)/.test(el.getAttribute("class") ?? "");
@@ -314,5 +321,56 @@ describe.each([
   beforeEach(() => cleanup());
   it.each(LOOKS.map((l) => [l.name, l] as const))("%s", (_n, look) => {
     expect(audit(renderPublic(look, extra as any).container, pageOf(null, look)).failures).toEqual([]);
+  });
+});
+
+// ── Card frame: full screen by default, Framed only when the pro picked it ──
+const WHITE = { primary: "#2563EB", secondary: "#475569", accent: "#C2410C", background: "#FFFFFF" };
+const pageEl = (c: HTMLElement) => c.querySelector("[data-card-page]") as HTMLElement;
+const shellEl = (c: HTMLElement) => c.querySelector(".card-shell") as HTMLElement;
+
+describe("card frame on the public card", () => {
+  beforeEach(() => cleanup());
+
+  it.each(LOOKS.map((l) => [l.name, l] as const))("%s is full screen with nothing saved: no gap, corners or shadow around the card", (_n, look) => {
+    const { container } = renderPublic(look, {});
+    const page = pageEl(container);
+    expect(page.getAttribute("data-frame-mode")).toBe("full");
+    expect(page.className).toContain("card-page-full");
+    expect(page.className).not.toMatch(/(^|\s)p[xy]?-\d/);
+    if (!look.tpl) return; // the full-width layout has no card edge to remove
+    const shell = shellEl(container);
+    expect(parseFloat(shell.style.borderRadius) || 0).toBe(0);
+    expect(shell.style.boxShadow).toBe("none");
+    expect(shell.style.maxWidth).toBe("");
+  });
+
+  it.each(LOOKS.filter((l) => l.tpl?.dark).map((l) => [l.name, l] as const))("%s: the page is never white in full screen, even with a white background picked", (_n, look) => {
+    // On a plan that includes the template, so the card really wears it.
+    const page = pageEl(renderPublic(look, { palette: WHITE }, { ...PROFILE, plan: "pro" }).container);
+    const stops = backgroundStops(page.style.background || page.style.backgroundColor);
+    for (const s of stops) expect(contrastRatio("#FFFFFF", s), `page colour ${s}`).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(LOOKS.map((l) => [l.name, l] as const))("%s keeps today's floating card when Framed is picked, and stays readable", (_n, look) => {
+    const { container } = renderPublic(look, { card_frame: "framed" });
+    const page = pageEl(container);
+    expect(page.getAttribute("data-frame-mode")).toBe("framed");
+    expect(page.className).not.toContain("card-page-full");
+    expect(page.className).toMatch(/(^|\s)p[xy]?-\d/);
+    if (look.tpl) expect(shellEl(container).style.maxWidth).toBe("440px");
+    expect(audit(container, pageOf(null, look)).failures).toEqual([]);
+  });
+
+  it("the editor preview draws the same frame as the public card", () => {
+    const look = LOOKS.find((l) => l.id === "holo")!;
+    const full = renderPreview(look, {}).container;
+    expect(pageEl(full).getAttribute("data-frame-mode")).toBe("full");
+    expect(shellEl(full).style.boxShadow).toBe("none");
+    expect(shellEl(full).style.maxWidth).toBe("");
+    cleanup();
+    const framed = renderPreview(look, { card_frame: "framed" }).container;
+    expect(pageEl(framed).getAttribute("data-frame-mode")).toBe("framed");
+    expect(shellEl(framed).style.maxWidth).toBe("440px");
   });
 });

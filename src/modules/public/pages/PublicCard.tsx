@@ -68,6 +68,7 @@ import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, tem
 import { CardSlot, CardSlots } from "@/modules/card/components/CardSlots";
 import { useNextBookingSlots, useTemplateHours } from "@/hooks/useNextBookingSlots";
 import { logoSettingsOf } from "@/lib/cardLogo";
+import { cardPageLook } from "@/lib/cardFrame";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import { cardFontsOf } from "@/lib/cardText";
@@ -436,6 +437,10 @@ export default function PublicCard() {
     ? `linear-gradient(${gradientBg.direction}, ${palette.background}, ${gradientBg.color2})`
     : palette.background;
 
+  // Edge to edge unless the pro picked Framed; the page around the card comes from the same rule the editor preview uses.
+  const pageLook = cardPageLook(theme, themeJson, { coverUrl });
+  const framed = pageLook.frame === "framed";
+
   const cardContainerStyle: React.CSSProperties = {
     borderRadius: radii.card,
     boxShadow: shadows.card,
@@ -447,6 +452,9 @@ export default function PublicCard() {
     maxWidth: 440,
     width: "100%",
     position: "relative",
+    // Full screen: no corners or shadow, and the page draws a gradient or grid once across the whole width.
+    ...pageLook.card,
+    ...(framed ? {} : { maxWidth: undefined }),
   };
 
 
@@ -562,16 +570,21 @@ export default function PublicCard() {
     <ExampleCardContext.Provider value={isDemo}>
     {isDemo && <ExampleCardBanner />}
     <div
-      className="min-h-screen flex items-start justify-center p-4 py-8"
-      style={{ background: `linear-gradient(135deg, ${palette.primary}08, ${palette.accent}06, ${palette.background})` }}
+      data-card-page
+      data-frame-mode={pageLook.frame}
+      className={`relative min-h-screen flex items-start justify-center ${framed ? "p-4 py-8" : "card-page-full"}`}
+      style={pageLook.page}
     >
+      {pageLook.cover && (
+        <div aria-hidden className="card-page-cover"><div style={{ backgroundImage: `url("${pageLook.cover}")` }} /></div>
+      )}
       {cardMetadata}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
         style={cardContainerStyle}
-        className="card-inks"
+        className="card-inks card-shell"
       >
         {bgPattern?.type && bgPattern.type !== "none" && (
           <div

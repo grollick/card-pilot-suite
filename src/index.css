@@ -911,5 +911,21 @@ body[data-card-editor-desktop] [data-floating-camera] {
 }
 
 /* The full-width card layout uses the app's blue as text and as button fill; these keep both at AA in light and dark. */
+/* Public card, Full screen: edge to edge on phones, a centred column on wider screens. */
+.card-page-full {
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.card-page-full > .card-shell { width: 100%; }
+.card-page-full > .card-shell:not(.max-w-lg) { min-height: 100vh; min-height: 100dvh; }
+@media (min-width: 640px) {
+  .card-page-full > .card-shell:not(.max-w-lg) { max-width: 440px; }
+}
+/* Room for the bottom action bar, in the card's own colour. */
+@media (max-width: 767px) {
+  .card-page-full > .card-shell:not(.max-w-lg) { padding-bottom: 72px; }
+}
+/* Framed: the pro's cover photo, blurred and darkened, behind the card. */
+.card-page-cover { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.card-page-cover > div { position: absolute; inset: -48px; background-size: cover; background-position: center; filter: blur(28px) brightness(0.45); }
 .card-modern { --primary: 221 83% 53%; }
 .dark .card-modern { --primary: 217 91% 60%; --primary-foreground: 222 47% 8%; }

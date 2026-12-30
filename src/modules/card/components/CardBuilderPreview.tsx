@@ -12,6 +12,7 @@ import type { CtaItem } from "./CtaEditor";
 import { type ResolvedCardTheme, getGoogleFontsUrl, isTemplateHeaderLayout } from "@/lib/cardTokens";
 import { templateForLayout, walletButtonsFor } from "@/lib/cardTemplates";
 import CardTemplateV2, { v2PageBackground } from "./CardTemplateV2";
+import { cardPageLook, type CardFrame, type FrameBackdrop } from "@/lib/cardFrame";
 import PoweredByFooter from "./PoweredByFooter";
 import { SECTION_ICONS } from "./sectionIcons";
 import CardTemplateHero, { CardActions, CardSectionHeading, CardSocialLinks, templatePhotos, templateServiceNames } from "./CardTemplateHero";
@@ -73,6 +74,9 @@ interface Props {
   onIdentityPositionChange?: (pos: { x: number; y: number } | null) => void;
   logoCustomPosition?: { x: number; y: number } | null;
   onLogoCustomPositionChange?: (pos: { x: number; y: number } | null) => void;
+  /** Style > Card frame: full screen (the default) or framed, and what shows behind a framed card. */
+  cardFrame?: CardFrame;
+  frameBackdrop?: FrameBackdrop;
   /** When provided externally, hides the built-in device toggle toolbar */
   previewDevice?: "phone" | "tablet";
   hideToolbar?: boolean;
@@ -340,7 +344,7 @@ export default function CardBuilderPreview({
   boldLastName, uppercaseName, nameLetterSpacing, nameFontWeight, firstNameFontWeight, nameItalic, nameFontSize, subtitleFontSize, subtitleItalic, subtitleSpacing, showCompany = true, companyColor, nameLineHeight, nameTextStroke, nameTextStrokeWidth, onAvatarChange, setEditingSection,
   identityPosition, onIdentityPositionChange,
   logoCustomPosition, onLogoCustomPositionChange,
-  previewDevice: externalDevice, hideToolbar,
+  previewDevice: externalDevice, hideToolbar, cardFrame = "full", frameBackdrop = "tint",
   frameless = false, onHeaderTap, onEditText, activeSectionId,
   repositionMode = false, hoverHints = false, scale = 1, lookChangeRef, templateText, templateSettings,
   socialIconsOnly = true, socialBtnColor = "", socialBtnStyle = "auto", showSectionIcons = false,
@@ -394,6 +398,10 @@ export default function CardBuilderPreview({
     };
     return () => { lookChangeRef.current = null; };
   }, [lookChangeRef, calm]);
+
+  // The same rule the public card uses, so the frame and the page behind it match exactly.
+  const pageLook = cardPageLook(previewTheme, { card_frame: cardFrame, card_frame_backdrop: frameBackdrop, gradientBg: currentThemeOverrides.gradientBg }, { coverUrl });
+  const framed = pageLook.frame === "framed";
 
   const [internalDevice, setInternalDevice] = useState<"phone" | "tablet">("phone");
   const previewDevice = externalDevice ?? internalDevice;
@@ -547,14 +555,20 @@ export default function CardBuilderPreview({
           <div data-device-frame className={frameless ? "" : `card-device-frame border-[6px] border-foreground/90 bg-foreground/90 overflow-hidden transition-all duration-300 ${
             previewDevice === "phone" ? "rounded-[2.5rem]" : "rounded-[1.5rem]"
           }`}>
-            <div className={frameless ? "bg-background relative" : `overflow-hidden bg-background relative pb-6 transition-all duration-300 ${
+            <div data-card-page data-frame-mode={pageLook.frame} style={pageLook.page} className={frameless ? "relative overflow-hidden" : `overflow-hidden relative pb-6 transition-all duration-300 ${
               previewDevice === "phone" ? "rounded-[2rem]" : "rounded-[1rem]"
             }`}>
+              {pageLook.cover && (
+                <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+                  <div className="absolute -inset-10 bg-cover bg-center" style={{ backgroundImage: `url("${pageLook.cover}")`, filter: "blur(22px) brightness(0.45)" }} />
+                </div>
+              )}
               <div className={frameless ? "hidden" : `absolute bottom-1.5 left-1/2 -translate-x-1/2 z-30 h-[4px] rounded-full bg-foreground/30 ${
                 previewDevice === "phone" ? "w-[100px]" : "w-[140px]"
               }`} />
-              <div className={frameless ? "relative" : "relative lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}>
-                <div ref={cardRef} className="relative theme-transition card-inks"
+              <div className={frameless ? "relative" : "relative lg:max-h-[calc(100vh-10rem)] overflow-y-auto scroll-smooth snap-y snap-proximity"}
+                style={framed ? { padding: frameless ? "32px 16px" : previewDevice === "phone" ? "36px 12px 20px" : "28px 28px 20px" } : undefined}>
+                <div ref={cardRef} className="relative theme-transition card-inks card-shell"
                   onClickCapture={onEditText && !repositionMode ? (e) => {
                     // The name and the headings open the Text settings, ahead of the part they sit in.
                     const hit = (e.target as HTMLElement).closest?.("h1, [data-v2-name], [data-card-heading], [data-v2-heading]");
@@ -568,6 +582,9 @@ export default function CardBuilderPreview({
                     : previewTheme.palette.background,
                   ...(v2PageBackground(previewTheme) ?? {}),
                   ...(inkVars(cardInkOf(previewTheme)) as React.CSSProperties),
+                  ...(framed
+                    ? { borderRadius: previewTheme.radii.card, boxShadow: previewTheme.shadows.card, overflow: "hidden", maxWidth: 440, marginLeft: "auto", marginRight: "auto" }
+                    : pageLook.card),
                 }}>
                   {currentThemeOverrides.bgPattern?.type && currentThemeOverrides.bgPattern.type !== "none" && (
                     <div
