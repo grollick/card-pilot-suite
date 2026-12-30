@@ -40,7 +40,7 @@ import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import {
   getTemplate, getWholeTemplate, activeWholeTemplateId, hasCustomColours, buildTemplateLook,
-  applyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText, templateSettingsOf, withTemplateSettings,
+  applyTemplateSections, applyLegacyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText, templateSettingsOf, withTemplateSettings,
 } from "@/lib/cardTemplates";
 import { isTemplateHeaderLayout, isV2HeaderLayout } from "@/lib/cardTokens";
 import TemplateSettingsPanel, { hasTemplateSettings } from "@/modules/card/components/TemplateSettingsPanel";
@@ -452,11 +452,7 @@ export default function CardBuilder() {
     setSelectedTemplateId(templateId);
     const template = getTemplate(templateId);
     if (!template) return;
-    const newSections = template.sections.map(ts => {
-      const existing = s.sections.find(es => es.id === ts.id);
-      return { id: ts.id, label: existing?.label || ts.id.charAt(0).toUpperCase() + ts.id.slice(1).replace(/_/g, " "), enabled: ts.enabled, content: existing?.content };
-    });
-    s.sections.forEach(es => { if (!newSections.find(ns => ns.id === es.id)) newSections.push({ ...es, enabled: false } as any); });
+    const newSections = applyLegacyTemplateSections(template, s.sections);
     s.setSections(newSections);
     s.saveSections(newSections, true);
     const palette = TEMPLATE_STYLE_PALETTES[template.style];

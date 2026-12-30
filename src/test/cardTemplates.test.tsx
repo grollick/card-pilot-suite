@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import {
-  WHOLE_CARD_TEMPLATES, buildTemplateLook, applyTemplateSections, pickTemplateLookFields,
+  WHOLE_CARD_TEMPLATES, CARD_TEMPLATES, buildTemplateLook, applyTemplateSections, applyLegacyTemplateSections, pickTemplateLookFields,
   activeWholeTemplateId, hasCustomColours, suggestedWholeTemplateIds, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { resolveThemeFromJson, contrastRatio, readableOn } from "@/lib/cardTokens";
@@ -237,6 +237,24 @@ describe("applying a template", () => {
     expect(activeWholeTemplateId(after)).toBe(tpl.id);
     // Undo: writing the saved fields back gives exactly the look from before.
     expect({ ...after, ...pickTemplateLookFields(before) }).toEqual({ ...before, cardLayout: undefined, template_id: undefined, style_preset_id: undefined });
+  });
+
+  it("the older profession-template chooser also keeps section choices and Social content", () => {
+    for (const tpl of CARD_TEMPLATES) {
+      for (const id of ["social", "projects", "quote_calculator", "quote_request"]) {
+        for (const enabled of [true, false]) {
+          const sections = filled.map((s) => s.id === id ? { ...s, enabled } : s);
+          const next = applyLegacyTemplateSections(tpl, sections);
+          const result = next.find((s) => s.id === id)!;
+          const templateSection = tpl.sections.find((s) => s.id === id);
+          expect(result.enabled, `${tpl.id}/${id}/${enabled}`).toBe(enabled || templateSection?.enabled === true);
+          expect(result.content, `${tpl.id}/${id} content`).toEqual(sections.find((s) => s.id === id)?.content);
+        }
+      }
+      const wanted = new Set(tpl.sections.map((s) => s.id));
+      expect(applyLegacyTemplateSections(tpl, filled).filter((s) => !wanted.has(s.id)).map((s) => s.id), `${tpl.id} unlisted order`)
+        .toEqual(filled.filter((s) => !wanted.has(s.id)).map((s) => s.id));
+    }
   });
 
   it("Keep my colours keeps the pro's palette and still changes the layout", () => {

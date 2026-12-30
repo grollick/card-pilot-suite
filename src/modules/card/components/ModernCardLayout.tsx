@@ -552,7 +552,7 @@ export default function ModernCardLayout({
         )}
 
         {/* Social Links */}
-        {enabledSections.has("social") && (
+        {enabledSections.has("social") && socialLinks?.some((link) => link.url) && (
           <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={fade} className="mx-4 mt-6">
             <h2 className="text-lg font-bold text-foreground mb-3">Connect</h2>
             <div className="flex justify-center gap-3 flex-wrap">

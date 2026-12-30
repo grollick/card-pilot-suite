@@ -1416,6 +1416,27 @@ export function applyTemplateSections<S extends { id: string; label: string; ena
   return out;
 }
 
+/**
+ * The older profession-template chooser uses the same non-destructive rule. Its template
+ * entries can turn a section on, but an existing choice is never turned off and unlisted
+ * sections keep their content, state and relative order.
+ */
+export function applyLegacyTemplateSections<S extends { id: string; label: string; enabled: boolean; content?: any }>(
+  tpl: CardTemplate,
+  sections: S[],
+): S[] {
+  const byId = new Map(sections.map((s) => [s.id, s]));
+  const wanted = tpl.sections.map((s) => s.id);
+  const out: S[] = tpl.sections.map((ts) => {
+    const existing = byId.get(ts.id);
+    return existing
+      ? { ...existing, enabled: existing.enabled || ts.enabled }
+      : ({ id: ts.id, label: SECTION_LABELS[ts.id] ?? ts.id, enabled: ts.enabled } as S);
+  });
+  for (const s of sections) if (!wanted.includes(s.id)) out.push({ ...s });
+  return out;
+}
+
 /** Earlier profession templates, mapped to the two whole-card templates that suit the same trades. */
 const SUGGESTED_BY_PROFESSION_TEMPLATE: Record<string, [string, string]> = {
   modern_professional: ["classic", "split_pro"],
