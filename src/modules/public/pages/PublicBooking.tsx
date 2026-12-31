@@ -1,3 +1,5 @@
+import PushOptIn from "@/modules/notifications/components/PushOptIn";
+import type { RequestProof } from "@/lib/push";
 import { useState, useMemo } from "react";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
 import { useParams, Link } from "react-router-dom";
@@ -44,6 +46,7 @@ export default function PublicBooking() {
   const { handle } = useParams();
   const { data, isLoading, isError, refetch } = usePublicBookingData(handle);
 
+  const [notificationRequest, setNotificationRequest] = useState<RequestProof | null>(null);
   const [step, setStep] = useState(1);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
@@ -149,6 +152,7 @@ export default function PublicBooking() {
       });
 
       setBookingResult({ start: startDt, end: endDt, longJob, days: daysNeeded });
+      setNotificationRequest(bookingData.notificationRequest || null);
       setStep(4);
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -416,6 +420,7 @@ export default function PublicBooking() {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold">Booking Requested!</h2>
+                    {notificationRequest && <div className="mt-4"><PushOptIn proof={notificationRequest} /></div>}
                     <p className="text-sm text-muted-foreground mt-1">{data.businessName} will confirm your booking.</p>
                   </div>
                   <div className="p-4 rounded-xl border border-border bg-muted/20 text-sm text-left space-y-1">

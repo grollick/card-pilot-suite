@@ -17,6 +17,7 @@ import FunnelVisualizationDashboard from "@/modules/admin/components/FunnelVisua
 import SourceAttributionDashboard from "@/modules/admin/components/SourceAttributionDashboard";
 import MarketplaceSeedManager from "@/modules/admin/components/MarketplaceSeedManager";
 import AdminWaitlist from "@/modules/admin/components/AdminWaitlist";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import AdminSubscriptions, { usePendingSubscriptionCount } from "@/modules/billing/components/AdminSubscriptions";
@@ -51,6 +52,8 @@ export default function AdminPage() {
         <Shield className="h-5 w-5 text-primary" />
         <h1 className="text-3xl font-bold tracking-tight"><GuzzlLogo to={null} size="lg" suffix="Admin" /></h1>
       </div>
+
+      <Button asChild variant="outline"><Link to="/app/admin-notifications">Notifications</Link></Button>
 
       {/* Section nav */}
       <div className="flex gap-2 flex-wrap">

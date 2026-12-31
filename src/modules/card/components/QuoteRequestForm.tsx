@@ -1,3 +1,5 @@
+import PushOptIn from "@/modules/notifications/components/PushOptIn";
+import type { RequestProof } from "@/lib/push";
 import { cardInkOf } from "@/lib/cardInk";
 import { useState, useRef, useEffect } from "react";
 import { useIsExampleCard, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
@@ -29,6 +31,7 @@ export default function QuoteRequestForm({
   sectionContent,
   prefill,
 }: QuoteRequestFormProps) {
+  const [notificationRequest, setNotificationRequest] = useState<RequestProof | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [honeypot, setHoneypot] = useState("");
@@ -170,6 +173,7 @@ export default function QuoteRequestForm({
         });
       }
 
+      setNotificationRequest(result?.notificationRequest || null);
       setSubmitted(true);
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -195,6 +199,7 @@ export default function QuoteRequestForm({
         <p style={{ fontSize: 13, color: ink.secondary, margin: "8px 0 0" }}>
           We'll review your request and get back to you soon.
         </p>
+        {notificationRequest && <div className="mt-4"><PushOptIn proof={notificationRequest} /></div>}
       </div>
     );
   }

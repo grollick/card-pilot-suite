@@ -102,3 +102,11 @@
 - [x] Tests and build pass; no migration, storage configuration or email changes.
 - [ ] Full control-by-control sweep not certified: saved palette/style pack, all template-specific settings and every phone flow still require separate checks; inconsistent/overlapping harness results were discarded.
 - [ ] Second-card creation, switching, make main and deletion require the owner's permission to lift the one-card constraint.
+
+# Push notifications (2026-12-31)
+- [x] Secure VAPID keys, account/request devices, preferences, quiet hours, event queue and bell alerts.
+- [x] Dashboard opt-in, Settings > Notifications, optional request opt-in, live-only notification worker and tap routing.
+- [x] Admin > Notifications: preview, audience counts, confirmation, schedule/cancel/history and locked three-per-UTC-day cap.
+- [x] Hourly managed callback (owner confirmed); real browser delivery, signed-out request proof, admin denial, audience counts, schedule/cancel, dead-device and quiet-hour checks.
+- [x] Test app data removed; temporary auth test user is removed by the platform when the turn ends.
+- [x] All 1,671 tests pass; published build and latest typecheck pass. Changes saved for publishing.

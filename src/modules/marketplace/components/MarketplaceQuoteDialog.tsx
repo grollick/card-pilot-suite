@@ -1,3 +1,5 @@
+import PushOptIn from "@/modules/notifications/components/PushOptIn";
+import type { RequestProof } from "@/lib/push";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,7 @@ export default function MarketplaceQuoteDialog({
 }: MarketplaceQuoteDialogProps) {
   const [step, setStep] = useState<"form" | "success">("form");
   const [submitting, setSubmitting] = useState(false);
+  const [notificationRequest, setNotificationRequest] = useState<RequestProof | null>(null);
   const [matchCount, setMatchCount] = useState(0);
   const [form, setForm] = useState({
     name: "",
@@ -111,10 +114,11 @@ export default function MarketplaceQuoteDialog({
             profession: profession || null,
             source: "marketplace",
           })
-          .select("id")
+          .select("id, tracking_token")
           .single() as any);
 
         if (estReq?.id) {
+          setNotificationRequest({ kind: "estimate_request", id: estReq.id, token: estReq.tracking_token });
           await supabase.functions.invoke("process-estimate-matches", {
             body: { estimateRequestId: estReq.id },
           });
@@ -303,6 +307,7 @@ export default function MarketplaceQuoteDialog({
                   }
                 </p>
               </div>
+              {notificationRequest && <PushOptIn proof={notificationRequest} />}
               {matchCount === 0 && (
                 <CustomerWaitlist email={form.email} trade={profession || form.service_needed} area={location} />
               )}

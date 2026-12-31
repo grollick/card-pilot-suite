@@ -1,3 +1,4 @@
+import PushOptIn from "@/modules/notifications/components/PushOptIn";
 import { useState } from "react";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
 import { Helmet } from "react-helmet-async";
@@ -28,7 +29,7 @@ const POPULAR_SERVICES = [
 export default function RequestServicePage() {
   const navigate = useNavigate();
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState<{ token: string; matchCount: number } | null>(null);
+  const [success, setSuccess] = useState<{ token: string; id: string; matchCount: number } | null>(null);
   const [form, setForm] = useState({
     name: "", email: "", phone: "", service_needed: "",
     description: "", location: "", budget: "", timeline: "",
@@ -70,7 +71,7 @@ export default function RequestServicePage() {
         console.error("Matching error:", e);
       }
 
-      setSuccess({ token: estReq.tracking_token, matchCount });
+      setSuccess({ token: estReq.tracking_token, id: estReq.id, matchCount });
       toast.success("Service request sent successfully!");
     } catch (err: any) {
       toast.error(err.message || "Failed to submit request");
@@ -229,6 +230,7 @@ export default function RequestServicePage() {
                     <span className="flex items-center gap-1.5"><Clock className="h-4 w-4" /> Your request stays open</span>
                   </div>
 
+                  {success.token && <PushOptIn proof={{ kind: "estimate_request", id: success.id, token: success.token }} />}
                   {success.token && (
                     <div className="pt-3 space-y-3">
                       <p className="text-xs text-muted-foreground">Track your responses:</p>

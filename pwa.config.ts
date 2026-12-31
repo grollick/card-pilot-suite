@@ -22,6 +22,7 @@ export const offlineWorker: Partial<VitePWAOptions> = {
   filename: "sw.js",
   manifest: false,
   workbox: {
+    importScripts: ["/push-worker.js"],
     // Only the app shell is stored up front; it is used when a page cannot be reached at all.
     globPatterns: ["index.html"],
     navigateFallback: null,

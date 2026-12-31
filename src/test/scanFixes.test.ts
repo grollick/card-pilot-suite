@@ -65,7 +65,7 @@ describe("bookings and contacts on a public card", () => {
   const src = fn("create-booking/index.ts");
 
   it("a visitor is never told whether a contact was already saved", () => {
-    expect(src).toContain("return json(callerIsOwner ? result : { lead_id: result.lead_id });");
+    expect(src).toContain("return json(callerIsOwner ? result : { lead_id: result.lead_id, notificationRequest });");
     expect(src).not.toContain("JSON.stringify(result)");
   });
 

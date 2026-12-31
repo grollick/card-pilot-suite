@@ -165,6 +165,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    try {
+      const { removeCurrentPush } = await import("@/lib/push");
+      await removeCurrentPush();
+    } catch { /* signing out must still work if offline */ }
     await supabase.auth.signOut();
   }, []);
 

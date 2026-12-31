@@ -39,7 +39,8 @@ function NotificationCard({ n, onAction }: { n: BusinessNotification; onAction: 
 
   const handleClick = () => {
     if (!n.is_read) markRead.mutate(n.id);
-    if (n.entity_type === "lead" && n.entity_id) navigate(`/app/marketplace-hub?lead=${n.entity_id}`);
+    if (n.link?.startsWith("/") && !n.link.startsWith("//")) navigate(n.link);
+    else if (n.entity_type === "lead" && n.entity_id) navigate(`/app/marketplace-hub?lead=${n.entity_id}`);
     else if (n.entity_type === "booking" && n.entity_id) navigate(`/app/marketplace-hub?booking=${n.entity_id}`);
     onAction();
   };

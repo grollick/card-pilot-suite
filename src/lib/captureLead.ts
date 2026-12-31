@@ -17,6 +17,7 @@ interface CaptureLeadParams {
 
 interface CaptureLeadResult {
   lead_id: string;
+  notificationRequest?: import("@/lib/push").RequestProof | null;
   is_existing: boolean;
   stage_id: string | null;
 }

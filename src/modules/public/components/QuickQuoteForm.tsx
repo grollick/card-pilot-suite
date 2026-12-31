@@ -1,3 +1,5 @@
+import PushOptIn from "@/modules/notifications/components/PushOptIn";
+import type { RequestProof } from "@/lib/push";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +24,7 @@ export default function QuickQuoteForm({ professional, onSuccess }: Props) {
   );
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [notificationRequest, setNotificationRequest] = useState<RequestProof | null>(null);
   const [matchCount, setMatchCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,10 +77,11 @@ export default function QuickQuoteForm({ professional, onSuccess }: Props) {
             profession: professional.profession_name || null,
             source: "map_quote",
           })
-          .select("id")
+          .select("id, tracking_token")
           .single() as any);
 
         if (estReq?.id) {
+          setNotificationRequest({ kind: "estimate_request", id: estReq.id, token: estReq.tracking_token });
           const { data: routeResult } = await supabase.functions.invoke(
             "process-estimate-matches",
             { body: { estimateRequestId: estReq.id } }
@@ -105,6 +109,7 @@ export default function QuickQuoteForm({ professional, onSuccess }: Props) {
   if (submitted) {
     return (
       <div className="text-center py-6">
+        {notificationRequest && <PushOptIn proof={notificationRequest} />}
         <CheckCircle2 className="h-10 w-10 text-primary mx-auto mb-3" />
         <h4 className="font-bold text-sm">
           {matchCount > 1

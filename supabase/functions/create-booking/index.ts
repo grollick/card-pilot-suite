@@ -6,6 +6,7 @@ import { notifyLeadOwner } from "./lead-notification.ts";
 import { tierOf } from "../_shared/planTiers.ts";
 import { contactBlocked, isByHandSource, FREE_CONTACT_CODE, FREE_CONTACT_MESSAGE } from "../_shared/freeLimits.ts";
 import { formatBookingTimes, queueCustomerEmail, validTimezone } from "./booking-email.ts";
+import { createRequestProof } from "../_shared/push/server.ts";
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from "../_shared/demoAccounts.ts";
 
 const StatusSchema = z.object({
@@ -160,7 +161,8 @@ serve(async (req) => {
       if (!(globalThis as any).EdgeRuntime?.waitUntil) await bg;
       // Only the owner learns whether the contact was already saved; a visitor gets the id their own
       // follow-up details attach to and nothing about the business's contact list.
-      return json(callerIsOwner ? result : { lead_id: result.lead_id });
+      const notificationRequest = callerIsOwner ? null : await createRequestProof(client, "lead", result.lead_id);
+      return json(callerIsOwner ? result : { lead_id: result.lead_id, notificationRequest });
     }
     const {
       handle,
@@ -366,7 +368,8 @@ serve(async (req) => {
     const bg = runInBackground([notifyOwner, sendCustomerEmail]);
     if (!(globalThis as any).EdgeRuntime?.waitUntil) await bg;
 
-    return new Response(JSON.stringify({ success: true, data: booking }), {
+    const notificationRequest = await createRequestProof(supabase, "booking", bookingId);
+    return new Response(JSON.stringify({ success: true, data: booking, notificationRequest }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

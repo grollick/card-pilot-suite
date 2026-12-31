@@ -15,6 +15,7 @@ export interface BusinessNotification {
   action_label: string | null;
   is_read: boolean;
   created_at: string;
+  link?: string | null;
 }
 
 const URGENCY_ORDER: Record<string, number> = {
@@ -29,15 +30,15 @@ export function useNotifications() {
   const businessId = biz?.id;
 
   return useQuery<BusinessNotification[]>({
-    queryKey: ["business-notifications", businessId],
-    enabled: !!user && !!businessId,
+    queryKey: ["business-notifications", user?.id, businessId],
+    enabled: !!user,
     staleTime: 1000 * 30,
     refetchInterval: 1000 * 60,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("business_notifications")
         .select("*")
-        .eq("business_id", businessId!)
+        .or(businessId ? `business_id.eq.${businessId},user_id.eq.${user!.id}` : `user_id.eq.${user!.id}`)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -75,14 +76,15 @@ export function useMarkAllRead() {
   const qc = useQueryClient();
   const { data: biz } = useProviderBusiness();
   const businessId = biz?.id;
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async () => {
-      if (!businessId) return;
+      if (!user) return;
       const { error } = await supabase
         .from("business_notifications")
         .update({ is_read: true } as any)
-        .eq("business_id", businessId)
+        .or(businessId ? `business_id.eq.${businessId},user_id.eq.${user.id}` : `user_id.eq.${user.id}`)
         .eq("is_read", false);
       if (error) throw error;
     },

@@ -1,4 +1,5 @@
 import { Settings as SettingsIcon, User, Palette, Bell, RotateCw, Loader2, Mail, Clock, CheckCircle, AlertTriangle, Clock3, TrendingUp, Send, Plus, Trash2, GripVertical, Store, Download, Globe } from "lucide-react";
+import NotificationSettings from "@/modules/notifications/components/NotificationSettings";
 import MarketplaceSettings from "@/modules/settings/components/MarketplaceSettings";
 import DataExportSection from "@/modules/settings/components/DataExportSection";
 import DataImportSection from "@/modules/settings/components/DataImportSection";
@@ -99,14 +100,14 @@ export default function SettingsPage() {
   const initials = (name || "U").split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="min-w-0 space-y-6 max-w-3xl">
       <div>
         <h1 className="text-3xl font-bold tracking-tight"><GuzzlLogo to={null} size="lg" suffix="Settings" /></h1>
         <p className="text-muted-foreground text-sm mt-1">Manage your account and preferences</p>
       </div>
 
       <Tabs defaultValue="profile">
-        <TabsList>
+        <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="marketplace">Marketplace</TabsTrigger>
           <TabsTrigger value="brand">Brand Kit</TabsTrigger>
@@ -231,14 +232,7 @@ export default function SettingsPage() {
 
           <DailyReportToggle profile={profile} queryClient={queryClient} />
 
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            className="rounded-xl border border-border bg-card p-6 space-y-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Bell className="h-4 w-4 text-primary" />
-              <h2 className="font-semibold">Other Notifications</h2>
-            </div>
-            <p className="text-sm text-muted-foreground">Additional notification preferences coming soon.</p>
-          </motion.div>
+          <NotificationSettings />
         </TabsContent>
 
         <TabsContent value="data" className="mt-4 space-y-6">

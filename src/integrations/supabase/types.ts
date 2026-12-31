@@ -1881,12 +1881,14 @@ export type Database = {
         Row: {
           action_label: string | null
           body: string | null
-          business_id: string
+          business_id: string | null
           created_at: string
           entity_id: string | null
           entity_type: string | null
           id: string
           is_read: boolean
+          link: string | null
+          source_key: string | null
           title: string
           type: string
           urgency: string
@@ -1896,12 +1898,14 @@ export type Database = {
         Insert: {
           action_label?: string | null
           body?: string | null
-          business_id: string
+          business_id?: string | null
           created_at?: string
           entity_id?: string | null
           entity_type?: string | null
           id?: string
           is_read?: boolean
+          link?: string | null
+          source_key?: string | null
           title: string
           type: string
           urgency?: string
@@ -1910,12 +1914,14 @@ export type Database = {
         Update: {
           action_label?: string | null
           body?: string | null
-          business_id?: string
+          business_id?: string | null
           created_at?: string
           entity_id?: string | null
           entity_type?: string | null
           id?: string
           is_read?: boolean
+          link?: string | null
+          source_key?: string | null
           title?: string
           type?: string
           urgency?: string
@@ -6462,6 +6468,300 @@ export type Database = {
         }
         Relationships: []
       }
+      push_broadcasts: {
+        Row: {
+          audience: NonNullable<Json>
+          body: string
+          created_at: string
+          created_by: string
+          id: string
+          image_url: string | null
+          link: string
+          scheduled_for: string | null
+          sent_at: string | null
+          status: string
+          target_count: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience: NonNullable<Json>
+          body: string
+          created_at?: string
+          created_by: string
+          id?: string
+          image_url?: string | null
+          link?: string
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: string
+          target_count?: number
+          title: string
+        }
+        Update: {
+          audience?: NonNullable<Json>
+          body?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          image_url?: string | null
+          link?: string
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: string
+          target_count?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      push_preferences: {
+        Row: {
+          booking_change: boolean
+          new_booking: boolean
+          new_lead: boolean
+          new_message: boolean
+          new_review: boolean
+          news: boolean
+          quiet_enabled: boolean
+          quiet_end: number
+          quiet_start: number
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_change?: boolean
+          new_booking?: boolean
+          new_lead?: boolean
+          new_message?: boolean
+          new_review?: boolean
+          news?: boolean
+          quiet_enabled?: boolean
+          quiet_end?: number
+          quiet_start?: number
+          timezone?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          booking_change?: boolean
+          new_booking?: boolean
+          new_lead?: boolean
+          new_message?: boolean
+          new_review?: boolean
+          news?: boolean
+          quiet_enabled?: boolean
+          quiet_end?: number
+          quiet_start?: number
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "client_safe_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_queue: {
+        Row: {
+          attempts: number
+          body: string
+          broadcast_id: string | null
+          category: string
+          claimed_at: string | null
+          clicked_at: string | null
+          created_at: string
+          dedupe_key: string | null
+          delivered_at: string | null
+          devices_failed: number
+          devices_sent: number
+          id: string
+          image_url: string | null
+          link: string
+          not_before: string | null
+          processed_at: string | null
+          request_id: string | null
+          request_kind: string | null
+          skip_reason: string | null
+          status: string
+          subscription_id: string | null
+          tag: string | null
+          title: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body?: string
+          broadcast_id?: string | null
+          category: string
+          claimed_at?: string | null
+          clicked_at?: string | null
+          created_at?: string
+          dedupe_key?: string | null
+          delivered_at?: string | null
+          devices_failed?: number
+          devices_sent?: number
+          id?: string
+          image_url?: string | null
+          link?: string
+          not_before?: string | null
+          processed_at?: string | null
+          request_id?: string | null
+          request_kind?: string | null
+          skip_reason?: string | null
+          status?: string
+          subscription_id?: string | null
+          tag?: string | null
+          title: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          body?: string
+          broadcast_id?: string | null
+          category?: string
+          claimed_at?: string | null
+          clicked_at?: string | null
+          created_at?: string
+          dedupe_key?: string | null
+          delivered_at?: string | null
+          devices_failed?: number
+          devices_sent?: number
+          id?: string
+          image_url?: string | null
+          link?: string
+          not_before?: string | null
+          processed_at?: string | null
+          request_id?: string | null
+          request_kind?: string | null
+          skip_reason?: string | null
+          status?: string
+          subscription_id?: string | null
+          tag?: string | null
+          title?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_queue_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "push_broadcasts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_request_tokens: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          lead_id: string | null
+          request_id: string
+          request_kind: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          request_id: string
+          request_kind: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          lead_id?: string | null
+          request_id?: string
+          request_kind?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_request_tokens_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device_label: string
+          endpoint: string
+          id: string
+          last_sent_at: string | null
+          news: boolean
+          p256dh: string
+          request_id: string | null
+          request_kind: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          device_label?: string
+          endpoint: string
+          id?: string
+          last_sent_at?: string | null
+          news?: boolean
+          p256dh: string
+          request_id?: string | null
+          request_kind?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device_label?: string
+          endpoint?: string
+          id?: string
+          last_sent_at?: string | null
+          news?: boolean
+          p256dh?: string
+          request_id?: string | null
+          request_kind?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "client_safe_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "push_subscriptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       qr_campaigns: {
         Row: {
           active: boolean
@@ -8530,6 +8830,28 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      push_broadcast_stats: {
+        Row: {
+          broadcast_id: string | null
+          clicked: number | null
+          delivered: number | null
+          failed: number | null
+          queued: number | null
+          sent: number | null
+          skipped: number | null
+          waiting: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "push_queue_broadcast_id_fkey"
+            columns: ["broadcast_id"]
+            isOneToOne: false
+            referencedRelation: "push_broadcasts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referral_leaderboard: {
         Row: {
           avatar_url: string | null
@@ -8733,6 +9055,41 @@ export type Database = {
         Returns: Json
       }
       check_referral_activation: { Args: { p_user_id: string }; Returns: Json }
+      claim_push_queue: {
+        Args: { p_limit?: number }
+        Returns: {
+          attempts: number
+          body: string
+          broadcast_id: string | null
+          category: string
+          claimed_at: string | null
+          clicked_at: string | null
+          created_at: string
+          dedupe_key: string | null
+          delivered_at: string | null
+          devices_failed: number
+          devices_sent: number
+          id: string
+          image_url: string | null
+          link: string
+          not_before: string | null
+          processed_at: string | null
+          request_id: string | null
+          request_kind: string | null
+          skip_reason: string | null
+          status: string
+          subscription_id: string | null
+          tag: string | null
+          title: string
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "push_queue"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       client_confirmed_email: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -8748,6 +9105,29 @@ export type Database = {
           p_urgency?: string
         }
         Returns: undefined
+      }
+      create_push_broadcast: {
+        Args: { p_compose: Json; p_schedule?: string; p_user: string }
+        Returns: {
+          audience: NonNullable<Json>
+          body: string
+          created_at: string
+          created_by: string
+          id: string
+          image_url: string | null
+          link: string
+          scheduled_for: string | null
+          sent_at: string | null
+          status: string
+          target_count: number
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "push_broadcasts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       create_workspace_from_profession: {
         Args: {
@@ -9063,6 +9443,43 @@ export type Database = {
         Returns: undefined
       }
       proven_customer_count: { Args: { p_user_id: string }; Returns: number }
+      push_business_name: { Args: { p_user_id: string }; Returns: string }
+      push_first_name: { Args: { p_name: string }; Returns: string }
+      push_notify_pro: {
+        Args: {
+          p_body: string
+          p_entity_id: string
+          p_entity_type: string
+          p_link: string
+          p_title: string
+          p_type: string
+          p_urgency?: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      push_notify_request: {
+        Args: {
+          p_body: string
+          p_id: string
+          p_kind: string
+          p_link: string
+          p_tag: string
+          p_title: string
+        }
+        Returns: undefined
+      }
+      push_pro_audience: {
+        Args: {
+          p_city?: string
+          p_plan?: string
+          p_region?: string
+          p_trade?: string
+        }
+        Returns: {
+          user_id: string
+        }[]
+      }
       recalculate_trust_score: { Args: { p_user_id: string }; Returns: number }
       recalculate_verification_level: {
         Args: { p_user_id: string }
@@ -9142,6 +9559,7 @@ export type Database = {
         Returns: undefined
       }
       set_primary_card: { Args: { p_card_id: string }; Returns: undefined }
+      start_push_broadcast: { Args: { p_id: string }; Returns: boolean }
       update_sms_delivery_status: {
         Args: {
           p_delivery_status: string
