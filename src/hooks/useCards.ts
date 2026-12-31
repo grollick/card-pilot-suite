@@ -98,12 +98,18 @@ export function useCreateCard() {
           sections_json: DEFAULT_SECTIONS as unknown as Json,
           theme_json: {} as Json,
         } as any)
-        .select("id")
+        .select("id, slug, label, company, profession_id, is_primary, status, updated_at")
         .single();
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
+      // Make the saved card selectable before mutateAsync opens it. A background
+      // refetch must not make the switcher mistake its new id for a missing card.
+      qc.setQueryData<MyCard[]>(["my-cards"], (cards = []) => [
+        ...cards.filter((card) => card.id !== created.id),
+        created as MyCard,
+      ]);
       qc.invalidateQueries({ queryKey: ["my-cards"] });
       qc.invalidateQueries({ queryKey: ["cards"] });
       qc.invalidateQueries({ queryKey: ["public-card"] });
