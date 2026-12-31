@@ -64,6 +64,8 @@ export function useMarketplaceListings(filters: MarketplaceFilters) {
           .from("reviews")
           .select("user_id, rating")
           .eq("is_public", true)
+          // Ratings count only reviews a customer left, never a pro's own entries.
+          .eq("from_customer", true)
           .in("user_id", userIds),
         supabase
           .from("booking_services")

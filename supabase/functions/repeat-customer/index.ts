@@ -61,7 +61,7 @@ serve(async (req) => {
         if (!profile) continue;
 
         const serviceName = (booking as any).booking_services?.name || "your appointment";
-        const bookingLink = `${Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", ".lovable.app") || ""}/book/${profile.handle}`;
+        const bookingLink = `https://guzzl.pro/book/${profile.handle}`;
 
         // Send rebooking email to customer
         await supabase.functions.invoke("send-email", {
@@ -84,7 +84,8 @@ serve(async (req) => {
                 </p>
               </div>
             `,
-            email_type: "custom",
+            // A "come back" email is promotional: send-email refuses it until a marketing sender is set up.
+            email_type: "rebook",
           },
         });
 

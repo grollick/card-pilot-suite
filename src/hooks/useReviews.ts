@@ -13,6 +13,8 @@ export interface Review {
   is_public: boolean;
   project_id: string | null;
   source: string;
+  /** Set by the server only: true when a customer left this through the review form. */
+  from_customer?: boolean;
   owner_response: string | null;
   owner_response_at: string | null;
   reported: boolean;
@@ -43,10 +45,9 @@ export function usePublicReviews(userId: string | undefined) {
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
+      // Each public review comes back marked with whether a customer left it.
       const { data, error } = await supabase
-        .from("public_reviews" as any)
-        .select("*")
-        .eq("user_id", userId!)
+        .rpc("get_card_reviews", { p_user_id: userId! })
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as Review[];

@@ -1,6 +1,8 @@
 import { escapeHtml } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
+import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "../_shared/contact.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,9 +25,6 @@ serve(async (req) => {
   }
 
   try {
-    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-    if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
-
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -55,11 +54,12 @@ serve(async (req) => {
         // Get card owner's profile for sender info
         const { data: profile } = await supabase
           .from("profiles")
-          .select("name, email, handle, followup_enabled, followup_subject, followup_body")
+          .select("name, company, email, handle, followup_enabled, followup_subject, followup_body, is_suspended, email_confirmed_at")
           .eq("id", followup.user_id)
           .single();
 
-        if (!profile || !profile.followup_enabled || !followup.recipient_email) {
+        // A suspended or unconfirmed account does not email customers.
+        if (!profile || !profile.followup_enabled || !followup.recipient_email || profile.is_suspended || !profile.email_confirmed_at) {
           await supabase
             .from("scheduled_followups")
             .update({ status: "skipped", sent_at: new Date().toISOString() })
@@ -117,9 +117,7 @@ serve(async (req) => {
           "{{first_name}}": recipientFirstName,
           "{{sender_name}}": profile.name || "Your contact",
           "{{sender_email}}": profile.email || "",
-          "{{card_link}}": profile.handle
-            ? `${Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", "")?.includes("localhost") ? "http://localhost:5173" : "https://" + (profile.handle + ".guzzl-pro.app")}/${profile.handle}`
-            : "",
+          "{{card_link}}": profile.handle ? `https://guzzl.pro/${profile.handle}` : "",
           "{{step_number}}": String(followup.step_number || 1),
         };
 
@@ -136,7 +134,7 @@ serve(async (req) => {
         const htmlBody = body.replace(/\n/g, "<br>");
 
         const emailHtml = `
-          <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+          <div style="max-width:520px;margin:0 auto;">
             <h2 style="color:#4361ee;margin:0 0 16px;">${escapeHtml(subject)}</h2>
             <div style="color:#374151;line-height:1.7;">
               ${htmlBody}
@@ -144,31 +142,34 @@ serve(async (req) => {
             <p style="color:#374151;margin:24px 0 0;">
               — ${escapeHtml(profile.name || "")}
             </p>
-            <p style="color:#9ca3af;font-size:12px;margin:24px 0 0;">
-              Sent via guzzl.pro
-            </p>
           </div>
         `;
 
-        // Send via Resend
-        const resendRes = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${RESEND_API_KEY}`,
-            "Content-Type": "application/json",
+        // Sent from guzzl.pro's verified address with the pro's name; replies go to the pro.
+        const senderName = (profile.company || profile.name || "").trim();
+        const outcome = await sendManagedTemplateEmail(
+          supabase as any,
+          "pro-message",
+          followup.recipient_email,
+          `followup-${followup.id}`,
+          { subject, html: emailHtml, senderName: senderName || undefined },
+          {
+            fromName: senderName ? `${senderName.slice(0, 40)} via guzzl.pro` : undefined,
+            replyTo: profile.email ? customerReplyTo(profile.email) : BUSINESS_CONTACT_EMAIL,
+            metadata: { user_id: followup.user_id, email_type: "follow_up", followup_id: followup.id },
           },
-          body: JSON.stringify({
-            from: `${profile.name || "guzzl.pro"} <onboarding@resend.dev>`,
-            to: [followup.recipient_email],
-            subject,
-            html: emailHtml,
-            reply_to: profile.email || undefined,
-          }),
-        });
+        );
 
-        if (!resendRes.ok) {
-          const errData = await resendRes.json();
-          console.error("Resend error for followup", followup.id, errData);
+        if (outcome.status === "suppressed") {
+          // The address bounced or the person unsubscribed: nothing is sent and nothing is retried.
+          await supabase
+            .from("scheduled_followups")
+            .update({ status: "skipped", sent_at: new Date().toISOString() })
+            .eq("id", followup.id);
+          continue;
+        }
+        if (outcome.status === "failed") {
+          console.error("Follow-up not sent", followup.id, outcome.error instanceof Error ? outcome.error.message : outcome.error);
           await supabase
             .from("scheduled_followups")
             .update({ status: "failed" })

@@ -123,10 +123,10 @@ serve(async (req) => {
       const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
       const { data: caller } = isUserToken(jwt) ? await client.auth.getUser(jwt) : { data: { user: null } };
       const callerIsOwner = caller?.user?.id === owner.id;
-      // Only a published card takes messages from the public; the owner can still add their own contacts.
+      // Only a card the public can see takes messages from the public; the owner can still add their own contacts.
       if (!callerIsOwner) {
-        const { data: live } = await client.from("cards").select("id").eq("user_id", owner.id).eq("status", "published").limit(1);
-        if (!live?.length) return json({ error: "Card not found" }, 404);
+        const { data: live } = await client.rpc("account_has_public_card", { p_user_id: owner.id });
+        if (live !== true) return json({ error: "Card not found" }, 404);
       }
       // A pro filling in their own form is saved, but never counts as a customer contact.
       const metaJson = callerIsOwner && !isByHandSource(input.source)

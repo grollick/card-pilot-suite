@@ -1,4 +1,5 @@
 import { capServices } from "@/modules/onboarding/lib/serviceCap";
+import { cleanHandle, forgetWantedHandle, wantedHandle } from "@/lib/wantedHandle";
 import { saveMainCard } from "@/lib/mainCard";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -289,7 +290,13 @@ export default function Onboarding() {
     setSaving(true);
 
     try {
-      const handle = generateHandle(company || user.email || "user");
+      // A name asked for on the "card not found" page is used when it is still free.
+      const wanted = cleanHandle(searchParams.get("handle")) ?? wantedHandle();
+      const wantedFree = wanted
+        ? (await supabase.rpc("is_handle_available", { p_handle: wanted })).data === true
+        : false;
+      forgetWantedHandle();
+      const handle = wanted && wantedFree ? wanted : generateHandle(company || user.email || "user");
       setPublishedHandle(handle);
       const packKey = pickStylePackKey("Modern", categoryKey);
 

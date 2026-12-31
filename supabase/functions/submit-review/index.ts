@@ -48,12 +48,19 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Reviews are only accepted for businesses with a published card.
+    // Reviews are only accepted for businesses with a card the public can see.
     const isUuid = (v: unknown): v is string =>
       typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
     const { data: profile } = isUuid(user_id)
-      ? await supabase.from("cards").select("user_id").eq("user_id", user_id).eq("status", "published").limit(1).maybeSingle()
+      ? await supabase.rpc("account_has_public_card", { p_user_id: user_id }).then((r: { data: unknown }) => ({ data: r.data === true ? { user_id } : null }))
       : { data: null };
+
+    // A pro filling in their own review form is saved, but never counts as a customer review.
+    const callerJwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: caller } = callerJwt.split(".").length === 3
+      ? await supabase.auth.getUser(callerJwt).catch(() => ({ data: { user: null } }))
+      : { data: { user: null } };
+    const fromCustomer = caller?.user?.id !== user_id;
 
     // A contact reference is only kept when it really belongs to this business (it comes from a review-request link).
     let verifiedLeadId: string | null = null;
@@ -122,6 +129,7 @@ Deno.serve(async (req) => {
         is_public: false,
         reported: false,
         ip_hash: ipHash,
+        from_customer: fromCustomer,
       })
       .select()
       .single();

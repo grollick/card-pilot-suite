@@ -167,7 +167,7 @@ serve(async (req) => {
           </div>
         ` : "";
 
-        const appUrl = Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", ".lovable.app") || "#";
+        const appUrl = "https://guzzl.pro";
 
         await supabase.functions.invoke("send-email", {
           body: {
@@ -225,7 +225,7 @@ serve(async (req) => {
                 </p>
               </div>
             `,
-            email_type: "custom",
+            email_type: "daily_report",
           },
         });
 

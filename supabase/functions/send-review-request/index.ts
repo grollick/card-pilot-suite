@@ -1,6 +1,9 @@
-import { escapeHtml } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
+import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "../_shared/contact.ts";
+import { isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
+import { isAccountSuspended } from "../_shared/accountStatus.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -79,12 +82,35 @@ serve(async (req) => {
       });
     }
 
-    // Rate limit: max 10 review requests per user per hour
+    // A suspended or unconfirmed account does not email customers.
+    if (await isAccountSuspended(supabase as any, booking.user_id) || await isEmailUnconfirmed(supabase as any, booking.user_id)) {
+      return new Response(JSON.stringify({ skipped: true, reason: "Account cannot send email" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // One review request per booking, ever.
+    const { count: alreadySent } = await supabase
+      .from("email_send_log")
+      .select("id", { count: "exact", head: true })
+      .eq("template_name", "review-request")
+      .eq("metadata->>booking_id", booking.id)
+      .in("status", ["sent", "suppressed"]);
+    if ((alreadySent ?? 0) > 0) {
+      return new Response(JSON.stringify({ skipped: true, reason: "Already sent for this booking" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Rate limit: max 10 review requests per account per hour
     const oneHourAgo = new Date(Date.now() - 3600_000).toISOString();
     const { count } = await supabase
       .from("email_send_log")
       .select("id", { count: "exact", head: true })
-      .eq("template_name", "review_request")
+      .eq("template_name", "review-request")
+      .eq("metadata->>user_id", booking.user_id)
       .gte("created_at", oneHourAgo);
 
     if ((count ?? 0) >= 10) {
@@ -104,83 +130,45 @@ serve(async (req) => {
     // Get the card owner's profile for branding
     const { data: profile } = await supabase
       .from("profiles")
-      .select("name, handle, company")
+      .select("name, handle, company, email")
       .eq("id", booking.user_id)
       .single();
 
-    const ownerName = profile?.company || profile?.name || "Us";
-    const handle = profile?.handle;
-    const serviceName = (booking as any).booking_services?.name || "your appointment";
-    const reviewUrl = handle
-      ? `${supabaseUrl.replace(".supabase.co", ".lovable.app")}/${handle}?review=1`
-      : "#";
+    const ownerName = (profile?.company || profile?.name || "").trim();
+    const serviceName = (booking as any).booking_services?.name || "";
 
-    const html = `
-<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
-<div style="max-width:520px;margin:0 auto;padding:40px 24px">
-  <h1 style="font-size:22px;font-weight:700;color:#1a1a2e;margin:0 0 8px">Thanks for choosing ${escapeHtml(ownerName)}!</h1>
-  <p style="font-size:15px;color:#555;line-height:1.6;margin:0 0 24px">
-    Hi ${escapeHtml(booking.customer_name)},<br><br>
-    We hope you enjoyed your ${escapeHtml(serviceName)}. Your feedback means the world to us and helps other customers find great service.
-  </p>
-  <p style="font-size:15px;color:#555;line-height:1.6;margin:0 0 24px">
-    Would you mind taking a moment to leave a quick review?
-  </p>
-  <div style="text-align:center;margin:32px 0">
-    <a href="${escapeHtml(reviewUrl)}" style="display:inline-block;background:#4361ee;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-size:15px;font-weight:600">
-      Leave a Review ⭐
-    </a>
-  </div>
-  <p style="font-size:13px;color:#999;margin:24px 0 0">
-    Thank you for your support!<br>— ${escapeHtml(ownerName)}
-  </p>
-</div>
-</body>
-</html>`;
+    // Sent from guzzl.pro's verified address with the pro's name; replies go to the pro.
+    const outcome = await sendManagedTemplateEmail(
+      supabase as any,
+      "review-request",
+      booking.customer_email,
+      `review-request-${booking.id}`,
+      {
+        customerName: (booking.customer_name || "").split(" ")[0] || undefined,
+        providerName: ownerName || undefined,
+        serviceName: serviceName || undefined,
+        handle: profile?.handle || undefined,
+      },
+      {
+        fromName: ownerName ? `${ownerName.slice(0, 40)} via guzzl.pro` : undefined,
+        replyTo: profile?.email ? customerReplyTo(profile.email) : BUSINESS_CONTACT_EMAIL,
+        metadata: { user_id: booking.user_id, booking_id: booking.id, email_type: "review_request" },
+      },
+    );
 
-    // Send via Resend
-    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-    if (!RESEND_API_KEY) {
-      return new Response(JSON.stringify({ error: "Email service not configured" }), {
-        status: 500,
+    if (outcome.status === "suppressed") {
+      return new Response(JSON.stringify({ skipped: true, reason: "This address cannot receive email" }), {
+        status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    const resendRes = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "guzzl.pro <onboarding@resend.dev>",
-        to: [booking.customer_email],
-        subject: `How was your ${serviceName}? We'd love your feedback!`,
-        html,
-      }),
-    });
-
-    const resendData = await resendRes.json();
-
-    if (!resendRes.ok) {
-      console.error("Resend error:", resendData);
+    if (outcome.status === "failed") {
+      console.error("Review request not sent:", outcome.error instanceof Error ? outcome.error.message : outcome.error);
       return new Response(JSON.stringify({ error: "Failed to send email" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    // Log to email_send_log for rate limiting
-    await supabase.from("email_send_log").insert({
-      recipient_email: booking.customer_email,
-      template_name: "review_request",
-      status: "sent",
-      message_id: resendData.id,
-    });
 
     // Log activity if there's a linked lead
     if (booking.lead_id) {
@@ -189,11 +177,11 @@ serve(async (req) => {
         lead_id: booking.lead_id,
         activity_type: "email",
         title: "Review request sent",
-        description: `Automatic review request sent after ${serviceName} was completed.`,
+        description: `Automatic review request sent after ${serviceName || "the appointment"} was completed.`,
       });
     }
 
-    return new Response(JSON.stringify({ success: true, email_id: resendData.id }), {
+    return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

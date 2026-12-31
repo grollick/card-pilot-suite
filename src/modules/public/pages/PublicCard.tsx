@@ -29,6 +29,9 @@ import { motion } from "framer-motion";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { usePublicCard, CTA_TYPES, type CardSection } from "@/hooks/useCard";
 import { usePublicReviews } from "@/hooks/useReviews";
+import { isCustomerReview, reviewSummary, TESTIMONIAL_LABEL } from "@/lib/reviewKinds";
+import { cardShareMeta } from "@/lib/cardShareMeta";
+import CardNotFound from "@/modules/public/components/CardNotFound";
 import { usePublicProjects } from "@/hooks/useProjects";
 import ReviewForm from "@/modules/public/components/ReviewForm";
 import { supabase } from "@/integrations/supabase/client";
@@ -293,11 +296,7 @@ export default function PublicCard() {
   }
 
   if (isError || !profile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-muted-foreground">Card not found</p>
-      </div>
-    );
+    return <CardNotFound handle={handle} extraCard={!!cardSlug} />;
   }
 
   const { card, services, recentViewCount } = data!;
@@ -307,13 +306,10 @@ export default function PublicCard() {
   // Non-owners cannot see unpublished cards
   if (isUnpublished && !isOwner) {
     return (
-      <div className="min-h-screen flex flex-col bg-background">
+      <>
         {isDemo && <ExampleCardBanner />}
-        <div className="flex-1 flex flex-col items-center justify-center text-center space-y-2">
-          <p className="text-muted-foreground">This card isn't available right now.</p>
-          <Link to="/" className="text-xs text-primary hover:underline">Create your own card</Link>
-        </div>
-      </div>
+        <CardNotFound handle={handle} extraCard={!!cardSlug} unavailable />
+      </>
     );
   }
   const sections: CardSection[] =
@@ -488,7 +484,30 @@ export default function PublicCard() {
   };
 
   const isModernLayout = (themeJson as any).cardLayout === "modern";
-  const cardMetadata = <Helmet><title>{`${profile.name || "Professional"} | ${displayJobTitle || profile.company || "Local service pro"} | guzzl.pro`}</title><meta name="description" content={String(sectionContent("hero")?.tagline || themeJson.tagline || "")} /></Helmet>;
+  // The same preview rules the build uses for this card's link-preview page (src/lib/cardShareMeta.ts).
+  const shareMeta = cardShareMeta({
+    handle, slug: cardSlug, name: profile.name, company: (card as any)?.company || profile.company,
+    job_title: displayJobTitle, city: profile.city,
+    tagline: String(sectionContent("hero")?.tagline || themeJson.tagline || ""),
+    photo_url: profile.avatar_url, cover_url: coverUrl,
+  });
+  const cardMetadata = shareMeta ? (
+    <Helmet>
+      <title>{shareMeta.title}</title>
+      <meta name="description" content={shareMeta.description} />
+      <link rel="canonical" href={shareMeta.url} />
+      <meta property="og:type" content="profile" />
+      <meta property="og:url" content={shareMeta.url} />
+      <meta property="og:title" content={shareMeta.shareTitle} />
+      <meta property="og:description" content={shareMeta.description} />
+      <meta property="og:image" content={shareMeta.image} />
+      <meta property="og:image:alt" content={shareMeta.imageAlt} />
+      <meta name="twitter:title" content={shareMeta.shareTitle} />
+      <meta name="twitter:description" content={shareMeta.description} />
+      <meta name="twitter:image" content={shareMeta.image} />
+      {isDemo && <meta name="robots" content="noindex" />}
+    </Helmet>
+  ) : null;
 
   if (isModernLayout) {
     return (
@@ -1184,28 +1203,31 @@ export default function PublicCard() {
 
           {/* ── Client Reviews (from database) ── */}
           {publicReviews.length > 0 && (() => {
-            const avgRating = publicReviews.reduce((sum, r) => sum + r.rating, 0) / publicReviews.length;
+            // Stars, the average and the count come only from reviews customers left; a pro's own entries are testimonials.
+            const kinds = reviewSummary(publicReviews);
+            const rated = kinds.customer;
+            const avgRating = kinds.average;
             const distribution = [5, 4, 3, 2, 1].map(n => ({
               stars: n,
-              count: publicReviews.filter(r => r.rating === n).length,
-              pct: Math.round((publicReviews.filter(r => r.rating === n).length / publicReviews.length) * 100),
+              count: rated.filter(r => r.rating === n).length,
+              pct: Math.round((rated.filter(r => r.rating === n).length / rated.length) * 100),
             }));
-            const isTopRated = avgRating >= 4.5 && publicReviews.length >= 5;
-            const isFavorite = publicReviews.filter(r => r.rating === 5).length >= publicReviews.length * 0.7;
+            const isTopRated = avgRating >= 4.5 && rated.length >= 5;
+            const isFavorite = rated.length > 0 && rated.filter(r => r.rating === 5).length >= rated.length * 0.7;
 
             return (
               <div>
-                <SectionTitle id="reviews" label="What Customers Are Saying" />
+                <SectionTitle id="reviews" label={kinds.heading} />
 
                 {/* Trust badges */}
-                {(isTopRated || isFavorite || publicReviews.length >= 10) && (
+                {(isTopRated || isFavorite || rated.length >= 10) && (
                   <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
                     {isTopRated && (
                       <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: "#f59e0b20", color: chipInk("#f59e0b20", "#d97706") }}>
                         ⭐ Top Rated
                       </span>
                     )}
-                    {publicReviews.length >= 10 && (
+                    {rated.length >= 10 && (
                       <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 99, background: `${palette.primary}15`, color: chipInk(`${palette.primary}15`, palette.primary) }}>
                         ✓ Verified Reviews
                       </span>
@@ -1219,7 +1241,7 @@ export default function PublicCard() {
                 )}
 
                 {/* Aggregated rating summary */}
-                <CardSectionWrapper theme={theme} index={6} metallicEffect={metallicEffect}>
+                {rated.length > 0 && <CardSectionWrapper theme={theme} index={6} metallicEffect={metallicEffect}>
                   <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
                     <div style={{ textAlign: "center", minWidth: 80 }}>
                       <p style={{ fontSize: 36, fontWeight: 700, color: ink.primary, margin: 0, lineHeight: 1 }}>
@@ -1238,7 +1260,7 @@ export default function PublicCard() {
                         ))}
                       </div>
                       <p style={{ fontSize: 11, color: ink.muted, margin: 0 }}>
-                        {publicReviews.length} review{publicReviews.length !== 1 ? "s" : ""}
+                        {rated.length} review{rated.length !== 1 ? "s" : ""}
                       </p>
                     </div>
                     <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 3 }}>
@@ -1254,13 +1276,18 @@ export default function PublicCard() {
                       ))}
                     </div>
                   </div>
-                </CardSectionWrapper>
+                </CardSectionWrapper>}
 
                 {/* Individual reviews */}
                 <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
-                  {publicReviews.slice(0, 6).map((review, i) => (
+                  {kinds.ordered.slice(0, 6).map((review, i) => (
                     <CardSectionWrapper key={review.id} theme={theme} index={i + 7} metallicEffect={metallicEffect}>
-                      <div style={{ display: "flex", gap: 2, marginBottom: 6 }}>
+                      {!isCustomerReview(review) ? (
+                        <p data-review-kind="testimonial" style={{ fontSize: 11, fontWeight: 600, color: ink.muted, margin: "0 0 6px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                          {TESTIMONIAL_LABEL}
+                        </p>
+                      ) : (
+                      <div data-review-kind="customer" style={{ display: "flex", gap: 2, marginBottom: 6 }}>
                         {[1, 2, 3, 4, 5].map(s => (
                           <Star
                             key={s}
@@ -1272,6 +1299,7 @@ export default function PublicCard() {
                           />
                         ))}
                       </div>
+                      )}
                       {review.review_text && (
                         <p style={{ fontSize: 13, color: ink.secondary, margin: 0, lineHeight: 1.6, fontStyle: "italic" }}>
                           "{review.review_text}"

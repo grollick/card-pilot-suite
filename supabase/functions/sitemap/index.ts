@@ -1,6 +1,8 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { fetchAllArticles } from "../_shared/heycatch.ts";
 import { mergeBlogArticles } from "../_shared/editorialArticles.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { cardSitemapEntries } from "./cards.ts";
 
 const SITE = "https://guzzl.pro";
 
@@ -60,6 +62,19 @@ Deno.serve(async (req) => {
     urls.push(
       `  <url><loc>${esc(`${SITE}/blog/${encodeURIComponent(a.slug)}`)}</loc>${mod ? `<lastmod>${esc(mod)}</lastmod>` : ""}</url>`,
     );
+  }
+
+  // Published cards the public can see, extra cards included. Demo, suspended and unconfirmed accounts are left out.
+  try {
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
+    const { data, error } = await db.rpc("get_card_share_list");
+    if (error) throw error;
+    for (const entry of cardSitemapEntries(data ?? [])) {
+      urls.push(`  <url><loc>${esc(SITE + entry.path)}</loc>${entry.lastmod ? `<lastmod>${esc(entry.lastmod)}</lastmod>` : ""}</url>`);
+    }
+  } catch (e) {
+    ok = false;
+    console.error("sitemap: cards unavailable", (e as { code?: string })?.code ?? "");
   }
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;

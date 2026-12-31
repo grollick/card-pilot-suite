@@ -6769,6 +6769,7 @@ export type Database = {
       reviews: {
         Row: {
           created_at: string
+          from_customer: boolean
           id: string
           ip_hash: string | null
           is_public: boolean
@@ -6788,6 +6789,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          from_customer?: boolean
           id?: string
           ip_hash?: string | null
           is_public?: boolean
@@ -6806,6 +6808,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          from_customer?: boolean
           id?: string
           ip_hash?: string | null
           is_public?: boolean
@@ -8704,6 +8707,7 @@ export type Database = {
     }
     Functions: {
       account_card_limit: { Args: { p_user_id: string }; Returns: number }
+      account_has_public_card: { Args: { p_user_id: string }; Returns: boolean }
       account_is_free_tier: { Args: { p_user_id: string }; Returns: boolean }
       capture_lead: {
         Args: {
@@ -8783,6 +8787,39 @@ export type Database = {
         Returns: {
           end_datetime: string
           start_datetime: string
+        }[]
+      }
+      get_card_reviews: {
+        Args: { p_user_id: string }
+        Returns: {
+          created_at: string
+          from_customer: boolean
+          id: string
+          is_public: boolean
+          lead_id: string
+          owner_response: string
+          owner_response_at: string
+          rating: number
+          review_text: string
+          reviewer_name: string
+          source: string
+          user_id: string
+        }[]
+      }
+      get_card_share_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city: string
+          company: string
+          cover_url: string
+          handle: string
+          job_title: string
+          listed: boolean
+          name: string
+          photo_url: string
+          slug: string
+          tagline: string
+          updated_at: string
         }[]
       }
       get_client_business_profiles: {

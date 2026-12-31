@@ -1,4 +1,5 @@
 import { cardInk, inkVars } from "@/lib/cardInk";
+import { isCustomerReview, reviewSummary, TESTIMONIAL_LABEL, TESTIMONIALS_HEADING } from "@/lib/reviewKinds";
 import { useTheme } from "next-themes";
 /**
  * ModernCardLayout — full-width, demo-style card layout
@@ -521,11 +522,14 @@ export default function ModernCardLayout({
 
         {/* Client Reviews (from DB) */}
         {publicReviews.length > 0 && (() => {
-          const avgRating = publicReviews.reduce((s: number, r: any) => s + r.rating, 0) / publicReviews.length;
+          // Stars, the average and the count come only from reviews customers left; a pro's own entries are testimonials.
+          const kinds = reviewSummary(publicReviews as any[]);
+          const avgRating = kinds.average;
           return (
             <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={stagger} className="mx-4 mt-6">
-              <h2 className="text-lg font-bold text-foreground mb-3">Reviews</h2>
+              <h2 className="text-lg font-bold text-foreground mb-3">{kinds.count ? "Reviews" : TESTIMONIALS_HEADING}</h2>
               {/* Summary */}
+              {kinds.count > 0 && (
               <div className="rounded-xl border border-border bg-card p-4 mb-3">
                 <div className="flex items-center gap-3">
                   <div className="text-center">
@@ -535,19 +539,24 @@ export default function ModernCardLayout({
                         <Star key={s} className={`h-3 w-3 ${s <= Math.round(avgRating) ? "fill-warning text-warning" : "fill-muted text-muted"}`} />
                       ))}
                     </div>
-                    <p className="text-2xs text-muted-foreground mt-1">{publicReviews.length} reviews</p>
+                    <p className="text-2xs text-muted-foreground mt-1">{kinds.count} review{kinds.count !== 1 ? "s" : ""}</p>
                   </div>
                 </div>
               </div>
+              )}
               {/* Individual reviews */}
               <div className="space-y-3">
-                {publicReviews.slice(0, 6).map((review: any) => (
+                {kinds.ordered.slice(0, 6).map((review: any) => (
                   <motion.div key={review.id} variants={fade} className="rounded-xl border border-border bg-card p-4">
-                    <div className="flex gap-0.5 mb-2">
+                    {isCustomerReview(review) ? (
+                    <div data-review-kind="customer" className="flex gap-0.5 mb-2">
                       {[1, 2, 3, 4, 5].map(s => (
                         <Star key={s} className={`h-3 w-3 ${s <= review.rating ? "fill-warning text-warning" : "fill-muted text-muted"}`} />
                       ))}
                     </div>
+                    ) : (
+                      <p data-review-kind="testimonial" className="text-2xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{TESTIMONIAL_LABEL}</p>
+                    )}
                     {review.review_text && (
                       <p className="text-sm text-foreground leading-relaxed italic">"{review.review_text}"</p>
                     )}

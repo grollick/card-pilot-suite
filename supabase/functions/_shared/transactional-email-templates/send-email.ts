@@ -22,6 +22,16 @@ const SENDER_DOMAIN = "notify.guzzl.pro"
 // Can be the root domain when display_from_root is enabled — this is cosmetic only.
 const FROM_DOMAIN = "notify.guzzl.pro"
 
+/** A display name safe to put in a From header: no quotes, brackets, separators or line breaks. */
+export function cleanFromName(name: unknown): string {
+  return (typeof name === 'string' ? name : '')
+    .replace(/[\u0000-\u001f\u007f"<>\\,;:@()\[\]]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 60)
+    .trim()
+}
+
 export type SendTemplateEmailResult =
   | { sent: true }
   | { sent: false; reason: 'recipient_suppressed' }
@@ -32,6 +42,8 @@ export interface SendTemplateEmailOptions {
   /** Dedupes retries of the same logical send; defaults to a random UUID (no dedupe). */
   idempotencyKey?: string
   replyTo?: string
+  /** Display name shown before the address, e.g. "Mike's Plumbing via guzzl.pro". The address itself never changes. */
+  fromName?: string
   /**
    * Files to attach, each `{ filename, content, content_type? }` with `content` as bytes (Uint8Array, ArrayBuffer or Blob).
    * A file is a plain attachment, never an inline image. The email is sent with every file or not at all.
@@ -93,6 +105,7 @@ export async function sendTemplateEmail(
   }
   const sendAt = options.sendAt instanceof Date ? options.sendAt.toISOString() : options.sendAt
 
+  const fromName = cleanFromName(options.fromName)
   const templateData = options.templateData ?? {}
   const element = React.createElement(template.component, templateData)
   const html = await renderAsync(element)
@@ -106,7 +119,7 @@ export async function sendTemplateEmail(
     const response = await sendLovableEmail(
       {
         to: recipient,
-        from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
+        from: fromName ? `"${fromName}" <noreply@${FROM_DOMAIN}>` : `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
         sender_domain: SENDER_DOMAIN,
         subject,
         html,

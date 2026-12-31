@@ -1,7 +1,7 @@
-import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicIp } from "./ip.ts";
+import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,8 +45,7 @@ serve(async (req) => {
     const user_id = profile.id;
 
     // Only a published card is tracked and can notify its owner.
-    const { data: publishedCard } = await supabaseLookup
-      .from("cards").select("id").eq("user_id", user_id).eq("status", "published").limit(1).maybeSingle();
+    const { data: publishedCard } = await supabaseLookup.rpc("account_has_public_card", { p_user_id: user_id });
     if (!publishedCard) {
       return new Response(
         JSON.stringify({ success: true, tracked: false }),
@@ -178,15 +177,6 @@ serve(async (req) => {
   }
 });
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 async function hashIP(ip: string): Promise<string> {
   const encoder = new TextEncoder();
   const data = encoder.encode(ip + "guzzl-pro-salt");
@@ -225,54 +215,24 @@ async function sendViewNotification(
     .filter(v => v && v !== "Unknown")
     .join(", ") || "Unknown location";
 
-  const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  if (!RESEND_API_KEY) return;
-
-  const returningBanner = isReturning
-    ? `<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:12px 16px;margin:0 0 16px;display:flex;align-items:center;gap:8px;">
-        <span style="font-size:18px;">🔄</span>
-        <div>
-          <strong style="color:#92400e;font-size:13px;">They're Back!</strong>
-          <p style="color:#a16207;font-size:12px;margin:2px 0 0;">This visitor has viewed your card before — they may be ready to reach out.</p>
-        </div>
-      </div>`
-    : "";
-
-  const subject = isReturning
-    ? "🔄 They're back! A returning visitor viewed your card"
-    : "👀 Someone just viewed your card";
-
-  const headline = isReturning
-    ? "A returning visitor viewed your card"
-    : "Someone viewed your card";
-
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_API_KEY}`,
-      "Content-Type": "application/json",
+  // The quarter-hour window in the key means a repeat within it is never sent twice.
+  const outcome = await sendManagedTemplateEmail(
+    supabase,
+    "card-view-alert",
+    profile.email,
+    `card-view-${cardOwnerId}-${Math.floor(Date.now() / (15 * 60 * 1000))}`,
+    {
+      name: (profile.name || "").split(" ")[0] || undefined,
+      returning: isReturning,
+      device: `${String(meta.device_type)} · ${String(meta.os)}`,
+      browser: String(meta.browser),
+      location,
+      time: `${new Date().toLocaleString("en-US", { timeZone: "UTC" })} UTC`,
+      source: meta.referrer ? String(meta.referrer).slice(0, 200) : undefined,
     },
-    body: JSON.stringify({
-      from: "guzzl.pro <onboarding@resend.dev>",
-      to: [profile.email],
-      reply_to: BUSINESS_CONTACT_EMAIL,
-      subject,
-      html: `
-        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#ffffff;">
-          <h2 style="color:#4361ee;margin:0 0 16px;">${escapeHtml(headline)}</h2>
-          ${returningBanner}
-          <p style="color:#374151;margin:0 0 20px;">Hey ${escapeHtml(profile.name || "there")}, someone just visited your digital card.</p>
-          <table style="width:100%;border-collapse:collapse;background:#f9fafb;border-radius:8px;overflow:hidden;">
-            <tr><td style="padding:12px 16px;color:#6b7280;font-size:13px;">Device</td><td style="padding:12px 16px;color:#111827;font-weight:600;font-size:13px;">${escapeHtml(String(meta.device_type))} · ${escapeHtml(String(meta.os))}</td></tr>
-            <tr><td style="padding:12px 16px;color:#6b7280;font-size:13px;">Browser</td><td style="padding:12px 16px;color:#111827;font-weight:600;font-size:13px;">${escapeHtml(String(meta.browser))}</td></tr>
-            <tr><td style="padding:12px 16px;color:#6b7280;font-size:13px;">Location</td><td style="padding:12px 16px;color:#111827;font-weight:600;font-size:13px;">${escapeHtml(location)}</td></tr>
-            <tr><td style="padding:12px 16px;color:#6b7280;font-size:13px;">Time</td><td style="padding:12px 16px;color:#111827;font-weight:600;font-size:13px;">${new Date().toLocaleString("en-US", { timeZone: "UTC" })} UTC</td></tr>
-            ${meta.referrer ? `<tr><td style="padding:12px 16px;color:#6b7280;font-size:13px;">Source</td><td style="padding:12px 16px;color:#111827;font-weight:600;font-size:13px;">${escapeHtml(String(meta.referrer).slice(0, 500))}</td></tr>` : ""}
-          </table>
-          <a href="https://guzzl-pro.com/app/viewers" style="display:inline-block;padding:12px 24px;background:#4361ee;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;margin-top:20px;">View All Visitors</a>
-          <p style="color:#9ca3af;font-size:11px;margin:24px 0 0;">guzzl.pro — Your digital business card platform</p>
-        </div>
-      `,
-    }),
-  });
+    { metadata: { user_id: cardOwnerId, email_type: "card_view_alert" } },
+  );
+  if (outcome.status === "failed") {
+    console.error("Card view alert not sent:", outcome.error instanceof Error ? outcome.error.message : outcome.error);
+  }
 }

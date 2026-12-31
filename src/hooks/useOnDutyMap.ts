@@ -138,6 +138,8 @@ export function useOnDutyProfessionals() {
           .from("reviews")
           .select("user_id, rating")
           .eq("is_public", true)
+          // Ratings count only reviews a customer left, never a pro's own entries.
+          .eq("from_customer", true)
           .in("user_id", userIds),
         professionIds.length > 0
           ? supabase.from("professions").select("id, name").in("id", professionIds)

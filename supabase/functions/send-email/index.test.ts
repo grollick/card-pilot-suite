@@ -4,7 +4,8 @@ import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 const SUPABASE_URL = Deno.env.get("VITE_SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("VITE_SUPABASE_PUBLISHABLE_KEY")!;
 
-Deno.test("send-email - missing fields returns 400", async () => {
+// The public key alone is not a signed-in account: nothing is sent and no address is needed to prove it.
+Deno.test("send-email - the public key without a sign-in is refused", async () => {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
     method: "POST",
     headers: {
@@ -12,30 +13,8 @@ Deno.test("send-email - missing fields returns 400", async () => {
       "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
       "apikey": SUPABASE_ANON_KEY,
     },
-    body: JSON.stringify({ to: "test@example.com" }), // missing subject & html
+    body: JSON.stringify({ to: "test@example.com", subject: "Hello", html: "<p>Hello</p>" }),
   });
-  const data = await res.json();
-  assertEquals(res.status, 400);
-  assertEquals(data.error, "Missing required fields: to, subject, html");
-});
-
-Deno.test("send-email - sends test email via Resend", async () => {
-  const res = await fetch(`${SUPABASE_URL}/functions/v1/send-email`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-      "apikey": SUPABASE_ANON_KEY,
-    },
-    body: JSON.stringify({
-      to: "delivered@resend.dev",
-      subject: "guzzl.pro Test Email",
-      html: "<h1>It works!</h1><p>Your Resend integration is live.</p>",
-      email_type: "custom",
-    }),
-  });
-  const data = await res.json();
-  console.log("Resend response:", JSON.stringify(data));
-  assertEquals(res.status, 200);
-  assertEquals(data.success, true);
+  await res.text();
+  assertEquals(res.status, 401);
 });

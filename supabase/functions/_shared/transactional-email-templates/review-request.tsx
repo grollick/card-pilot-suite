@@ -56,7 +56,7 @@ const ReviewRequestEmail = ({
           improving their service.
         </Text>
         {handle && (
-          <Button style={button} href={`https://guzzl.pro/${handle}?review=true`}>
+          <Button style={button} href={`https://guzzl.pro/${handle}?review=1`}>
             Leave a Review →
           </Button>
         )}

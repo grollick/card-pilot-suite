@@ -24,6 +24,8 @@ import { template as planSubscriptionAdmin } from './plan-subscription-admin.tsx
 import { template as planActivated } from './plan-activated.tsx'
 import { template as invoiceSent } from './invoice-sent.tsx'
 import { template as confirmEmail } from './confirm-email.tsx'
+import { template as proMessage } from './pro-message.tsx'
+import { template as cardViewAlert } from './card-view-alert.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'booking-confirmation': bookingConfirmation,
@@ -41,4 +43,6 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'plan-activated': planActivated,
   'invoice-sent': invoiceSent,
   'confirm-email': confirmEmail,
+  'pro-message': proMessage,
+  'card-view-alert': cardViewAlert,
 }

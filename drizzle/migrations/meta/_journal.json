@@ -267,6 +267,13 @@
       "when": 1798691795577,
       "tag": "0037_multiple_cards_per_account",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798692923480,
+      "tag": "0038_public_card_checks_share_list_review_marker",
+      "breakpoints": true
     }
   ]
 }

@@ -141,7 +141,7 @@ serve(async (req) => {
       const resolvedBody = step.body
         .replace(/\{\{name\}\}/g, firstName)
         .replace(/\{\{business\}\}/g, profile.business_name || "your business")
-        .replace(/\{\{booking_link\}\}/g, profile.handle ? `${Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", ".lovable.app")}/book/${profile.handle}` : "#");
+        .replace(/\{\{booking_link\}\}/g, profile.handle ? `https://guzzl.pro/book/${profile.handle}` : "#");
 
       // Wrap in HTML
       const html = `

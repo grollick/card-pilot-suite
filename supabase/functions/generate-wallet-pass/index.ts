@@ -35,8 +35,8 @@ serve(async (req) => {
     // Only a published card has a pass; the owner can still try it on a draft.
     let allowed = false;
     if (profile) {
-      const { data: live } = await supabase.from("cards").select("id").eq("user_id", profile.id).eq("status", "published").limit(1);
-      allowed = Boolean(live?.length);
+      const { data: live } = await supabase.rpc("account_has_public_card", { p_user_id: profile.id });
+      allowed = live === true;
       if (!allowed) {
         const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
         const { data: caller } = jwt ? await supabase.auth.getUser(jwt) : { data: { user: null } };

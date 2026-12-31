@@ -17,6 +17,7 @@ export const SYSTEM_REPLY_TEMPLATES: ReadonlySet<string> = new Set([
   'lead-reminder',
   'estimate-response',
   'invoice-payment-reported',
+  'card-view-alert',
 ])
 
 /** These notices go to the pro and concern one identifiable customer. */
@@ -30,6 +31,12 @@ export interface ManagedEmailOptions {
   customerEmail?: string | null
   /** Sent without the unsubscribe footer: the recipient needs it to finish something they started. */
   essential?: boolean
+  /** Reply address for an email a pro sends to their own customer; system templates keep their own rule. */
+  replyTo?: string | null
+  /** Display name before the sending address, e.g. "Mike's Plumbing via guzzl.pro". */
+  fromName?: string | null
+  /** Saved with the audit row (who sent it and why), so per-account limits can be counted. */
+  metadata?: Record<string, unknown>
 }
 
 export type ManagedEmailOutcome =
@@ -48,6 +55,7 @@ async function recordOutcome(
     recipient_email: string
     status: 'sent' | 'suppressed' | 'failed'
     error_message?: string
+    metadata?: Record<string, unknown>
   },
 ) {
   const { error } = await client.from('email_send_log').insert(row)
@@ -66,20 +74,23 @@ export async function sendManagedTemplateEmail(
   options: ManagedEmailOptions = {},
 ): Promise<ManagedEmailOutcome> {
   const messageId = crypto.randomUUID()
+  const meta = options.metadata ? { metadata: options.metadata } : {}
   try {
     const result = await sendTemplateEmail(templateName, recipientEmail, {
       idempotencyKey,
       templateData,
       ...(options.essential ? { essential: true } : {}),
+      ...(options.fromName ? { fromName: options.fromName } : {}),
       replyTo: CUSTOMER_REPLY_TEMPLATES.has(templateName)
         ? customerReplyTo(options.customerEmail)
-        : SYSTEM_REPLY_TEMPLATES.has(templateName) ? BUSINESS_CONTACT_EMAIL : undefined,
+        : SYSTEM_REPLY_TEMPLATES.has(templateName) ? BUSINESS_CONTACT_EMAIL : (options.replyTo || undefined),
     })
     if (result.sent) {
       await recordOutcome(client, {
         message_id: messageId,
         template_name: templateName,
         recipient_email: recipientEmail,
+        ...meta,
         status: 'sent',
       })
       return { status: 'sent' }
@@ -89,6 +100,7 @@ export async function sendManagedTemplateEmail(
         message_id: messageId,
         template_name: templateName,
         recipient_email: recipientEmail,
+        ...meta,
         status: 'suppressed',
       })
       return { status: 'suppressed' }
@@ -98,6 +110,7 @@ export async function sendManagedTemplateEmail(
       message_id: messageId,
       template_name: templateName,
       recipient_email: recipientEmail,
+      ...meta,
       status: 'failed',
       error_message: error.message,
     })
@@ -107,6 +120,7 @@ export async function sendManagedTemplateEmail(
       message_id: messageId,
       template_name: templateName,
       recipient_email: recipientEmail,
+      ...meta,
       status: 'failed',
       error_message: messageFor(error),
     })

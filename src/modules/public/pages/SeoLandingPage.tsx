@@ -82,7 +82,7 @@ export default function SeoLandingPage() {
 
   const pageTitle = `Best ${profPlural} in ${cityDisplay} — Book Online | guzzl.pro`;
   const metaDesc = `Find top-rated ${profPlural.toLowerCase()} in ${cityDisplay}. View profiles, compare services & pricing, read reviews, and book appointments online. Trusted local professionals on guzzl.pro.`;
-  const canonicalUrl = `https://guzzl-pro.app/${slug}`;
+  const canonicalUrl = `https://guzzl.pro/${slug}`;
 
   // FAQ data
   const faqs = useMemo(() => [
@@ -121,7 +121,7 @@ export default function SeoLandingPage() {
         "@type": "LocalBusiness",
         name: l.name,
         description: l.bio || `${l.profession_name ?? profDisplay} in ${cityDisplay}`,
-        url: `https://guzzl-pro.app/${l.handle}`,
+        url: `https://guzzl.pro/${l.handle}`,
         ...(l.city ? { address: { "@type": "PostalAddress", addressLocality: l.city } } : {}),
         ...(l.avatar_url ? { image: l.avatar_url } : {}),
         ...(l.avg_rating !== null
