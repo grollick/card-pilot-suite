@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import FooterSection from "@/modules/landing/components/FooterSection";
 import { useMarketplaceProfessions } from "@/hooks/useMarketplace";
 import { POPULAR_TRADES, searchPath } from "@/lib/findAPro";
+import InstallHint, { noteFindAProSearch } from "@/components/pwa/InstallHint";
 import { SITE_ORIGIN } from "@/lib/siteSchema";
 import FindAProHeader from "../components/findapro/FindAProHeader";
 import CustomerHeroVisual from "../components/findapro/CustomerHeroVisual";
@@ -106,6 +107,7 @@ function HeroSearch({ where, setWhere }: { where: string; setWhere: (v: string) 
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    noteFindAProSearch();
     navigate(searchPath(what, where, tradeNames));
   };
 
@@ -186,6 +188,7 @@ export default function FindAProPage() {
         <meta name="twitter:description" content={PAGE_DESCRIPTION} />
       </Helmet>
       <FindAProHeader />
+      <InstallHint />
 
       {/* 1. Hero */}
       <section className="relative border-b border-border/40">

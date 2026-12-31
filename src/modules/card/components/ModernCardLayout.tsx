@@ -40,6 +40,7 @@ import { getHeroBackgroundForProfession, getHeroBackgroundById } from "@/lib/her
 import PoweredByFooter from "./PoweredByFooter";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import NeedAnotherPro from "@/components/NeedAnotherPro";
+import SaveCardToHomeScreen from "@/components/pwa/SaveCardToHomeScreen";
 import { useIsExampleCard } from "@/lib/exampleCard";
 
 const fade = {
@@ -713,6 +714,12 @@ export default function ModernCardLayout({
             <Download className="h-4 w-4" /> Save Contact
           </Button>
           <p className="text-2xs text-muted-foreground text-center mt-1.5">Downloads .vcf to your phone</p>
+          {!isExampleCard && card?.status === "published" && (
+            <SaveCardToHomeScreen
+              name={profile.name || "This pro"}
+              className="mt-3 inline-flex w-full items-center justify-center gap-2 h-11 rounded-xl border border-input bg-background text-sm font-medium hover:bg-accent hover:text-accent-foreground"
+            />
+          )}
         </motion.section>
 
         {/* Powered by */}

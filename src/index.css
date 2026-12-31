@@ -935,3 +935,10 @@ body[data-card-editor-desktop] [data-floating-camera] {
 .card-page-cover > div { position: absolute; inset: -48px; background-size: cover; background-position: center; filter: blur(28px) brightness(0.45); }
 .card-modern { --primary: 221 83% 53%; }
 .dark .card-modern { --primary: 217 91% 60%; --primary-foreground: 222 47% 8%; }
+
+/* Installed app (opened from the home screen): keep bottom bars clear of the phone's home bar and
+   stop the page bouncing past its edges. Browsers are untouched. */
+@media (display-mode: standalone) {
+  html { overscroll-behavior-y: none; }
+  .fixed.bottom-0:not([data-sticky-bar]) { border-bottom: env(safe-area-inset-bottom, 0px) solid transparent; }
+}

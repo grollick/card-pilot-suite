@@ -32,6 +32,9 @@ import { usePublicReviews } from "@/hooks/useReviews";
 import { isCustomerReview, reviewSummary, TESTIMONIAL_LABEL } from "@/lib/reviewKinds";
 import { cardShareMeta } from "@/lib/cardShareMeta";
 import CardNotFound from "@/modules/public/components/CardNotFound";
+import { useCardHomeScreenIdentity } from "@/hooks/useCardHomeScreenIdentity";
+import SaveCardToHomeScreen from "@/components/pwa/SaveCardToHomeScreen";
+import OfflineCardNote from "@/components/pwa/OfflineCardNote";
 import { usePublicProjects } from "@/hooks/useProjects";
 import ReviewForm from "@/modules/public/components/ReviewForm";
 import { supabase } from "@/integrations/supabase/client";
@@ -197,6 +200,12 @@ export default function PublicCard() {
   const profile = data?.profile;
   // Demo account: example banner on top, and no form on the card sends anything.
   const isDemo = !!data?.isDemo;
+  // "Add to Home Screen" from a public card saves this card, with the pro's name and photo.
+  useCardHomeScreenIdentity({
+    handle, slug: cardSlug, name: profile?.name, company: (data as any)?.card?.company || profile?.company,
+    photo: profile?.avatar_url, enabled: !!profile && (data as any)?.card?.status === "published" && !isDemo,
+  });
+  const offlineCopy = !!(data as any)?.offlineCopy;
   const { data: publicReviews = [] } = usePublicReviews(profile?.id);
   const { data: dbProjects = [] } = usePublicProjects(profile?.id);
 
@@ -513,6 +522,7 @@ export default function PublicCard() {
     return (
       <ExampleCardContext.Provider value={isDemo}>
         {isDemo && <ExampleCardBanner />}
+        {offlineCopy && <OfflineCardNote />}
         {cardMetadata}
         <ModernCardLayout
           profile={profile}
@@ -591,6 +601,7 @@ export default function PublicCard() {
   return (
     <ExampleCardContext.Provider value={isDemo}>
     {isDemo && <ExampleCardBanner />}
+    {offlineCopy && <OfflineCardNote />}
     <div
       data-card-page
       data-frame-mode={pageLook.frame}
@@ -1683,6 +1694,17 @@ export default function PublicCard() {
           <p style={{ fontSize: 11, color: ink.muted, textAlign: "center", marginTop: -2 }}>
             Downloads .vcf to your phone
           </p>
+          {!isDemo && !isUnpublished && (
+            <SaveCardToHomeScreen
+              name={profile.name || "This pro"}
+              style={{
+                width: "100%", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8,
+                padding: "10px 20px", borderRadius: theme.button.shape === "pill" ? "9999px" : radii.button,
+                border: `1.5px solid ${palette.primary}30`, background: `${palette.primary}08`, color: ink.primary,
+                fontSize: 14, fontWeight: 500, fontFamily: buttonFace, minHeight: 44, cursor: "pointer",
+              }}
+            />
+          )}
 
           {/* Always shown: every plan, every template. */}
             <div style={{ textAlign: "center", paddingTop: 4, borderTop: `1px solid ${palette.secondary}15`, marginTop: 8 }}>

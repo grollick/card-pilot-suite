@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Json } from "@/integrations/supabase/types";
+import { isOfflineFailure, recalledCard, recentCardPath, rememberCard } from "@/lib/recentCards";
 
 // ── CTA types ──
 export const CTA_TYPES = [
@@ -152,6 +153,33 @@ export function useStylePack(key: string | null | undefined) {
 }
 
 // ── Public: Fetch card + profile by handle (optionally a specific card slug) ──
+/**
+ * Loads a public card; a published card is kept on the visitor's device (last few only), and when
+ * there is no connection that copy is shown instead of an error.
+ */
+async function withOfflineCopy<T extends { profile: any; card: any; offlineCopy: boolean }>(
+  handle: string, cardSlug: string | null | undefined, load: () => Promise<T>,
+): Promise<T> {
+  const path = recentCardPath(handle, cardSlug);
+  try {
+    const data = await load();
+    if (data.card?.status === "published") {
+      rememberCard({
+        path,
+        name: data.profile?.company || data.profile?.name || handle,
+        detail: [data.profile?.professions?.name, data.profile?.city].filter(Boolean).join(" · "),
+        photo: data.profile?.avatar_url || null,
+        data,
+      });
+    }
+    return data;
+  } catch (error) {
+    const kept = isOfflineFailure(error) ? recalledCard(path) : null;
+    if (kept) return { ...(kept.data as T), offlineCopy: true };
+    throw error;
+  }
+}
+
 export function usePublicCard(handle: string | undefined, cardSlug?: string | null) {
   return useQuery({
     queryKey: ["public-card", handle, cardSlug ?? "primary"],
@@ -160,7 +188,9 @@ export function usePublicCard(handle: string | undefined, cardSlug?: string | nu
     gcTime: 10 * 60 * 1000,
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
-    queryFn: async () => {
+    // With no connection, a card this visitor opened before is shown from their own device.
+    retry: (count, error) => !isOfflineFailure(error) && count < 3,
+    queryFn: () => withOfflineCopy(handle!, cardSlug, async () => {
       // Step 1: Get profile (required for user_id)
       // Narrow server function: only the fields a card shows. Email and phone
       // are empty when the account has no published card; suspended or unknown
@@ -249,8 +279,10 @@ export function usePublicCard(handle: string | undefined, cardSlug?: string | nu
         recentViewCount: recentViewsResult.count ?? 0,
         // Demo account: the card shows an example banner and its forms do not send.
         isDemo: demo === true,
+        // True when this is the copy kept on the visitor's device because there is no connection.
+        offlineCopy: false,
       };
 
-    },
+    }),
   });
 }

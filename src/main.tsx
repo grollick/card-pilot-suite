@@ -2,6 +2,8 @@ import { createRoot } from "react-dom/client";
 import { analytics } from "@heycatch/sdk";
 import App from "./App.tsx";
 import "./index.css";
+import { registerServiceWorker } from "./lib/registerServiceWorker";
+import { watchInstallPrompt } from "./hooks/useInstallPrompt";
 
 analytics.init({
   projectKey: "hck_pk_-SLmWlrelFSoRUdeukJjBddyOSR7WEee",
@@ -22,5 +24,9 @@ window.addEventListener("unhandledrejection", (event) => {
 window.addEventListener("error", (event) => {
   console.error("[Unhandled Error]", event.error || event.message);
 });
+
+// Installable app: catch the browser's install offer early, and start offline support on the live site only.
+watchInstallPrompt();
+registerServiceWorker();
 
 createRoot(document.getElementById("root")!).render(<App />);

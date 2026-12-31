@@ -8,6 +8,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
+import PwaOpenRoute from "@/components/pwa/PwaOpenRoute";
+import OfflineGate from "@/components/pwa/OfflineGate";
 import { OrgProvider } from "@/contexts/OrgContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -253,11 +255,12 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <PointerEventsRecovery />
+        <OfflineGate>
         <AuthProvider>
           <OrgProvider>
           <Routes>
             {/* Auth & marketing */}
-            <Route path="/" element={<LandingPage />} />
+            <Route path="/" element={<PwaOpenRoute><LandingPage /></PwaOpenRoute>} />
             <Route path="/pricing" element={<PricingPage />} />
             <Route path="/auth" element={<AuthPage />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -414,6 +417,7 @@ const App = () => (
           <AdminScreenshotTool />
           </OrgProvider>
         </AuthProvider>
+        </OfflineGate>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

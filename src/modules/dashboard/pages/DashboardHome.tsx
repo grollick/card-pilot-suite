@@ -22,6 +22,7 @@ import AIBusinessAssistant from "@/modules/dashboard/components/AIBusinessAssist
 import FirstLeadGuaranteeWidget from "@/modules/dashboard/components/FirstLeadGuaranteeWidget";
 import DailyNotesWidget from "@/modules/dashboard/components/DailyNotesWidget";
 import SecondSessionBanner from "@/modules/dashboard/components/SecondSessionBanner";
+import InstallAppCard from "@/components/pwa/InstallAppCard";
 import Week1RetentionWidget from "@/modules/dashboard/components/Week1RetentionWidget";
 import DashboardHeroHeader from "@/modules/dashboard/components/DashboardHeroHeader";
 import DashboardOpportunityAlert from "@/modules/dashboard/components/DashboardOpportunityAlert";
@@ -156,6 +157,7 @@ export default function DashboardHome() {
       <BookingRequestsStrip />
       <PaymentReportsStrip />
       {/* System widgets (always render, not layout-controlled) */}
+      <InstallAppCard />
       <ReferralActivationChecker />
       {showAllTools && <SecondSessionBanner />}
       {showAllTools && <Week1RetentionWidget />}
