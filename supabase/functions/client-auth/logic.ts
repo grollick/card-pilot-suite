@@ -19,3 +19,16 @@ export function inboxProven(amr: unknown, emailChangedAt: string | null | undefi
     return typeof timestamp === "number" && timestamp * 1000 > changed;
   });
 }
+
+/**
+ * A contact's saved name and phone are copied into a customer account only when the signed-in
+ * person has proven they receive mail at that address: the address was confirmed earlier, or
+ * this very session was opened from an emailed link. A password sign-up alone proves nothing.
+ */
+export function maySeeSavedDetails(
+  emailConfirmedAt: string | null | undefined,
+  amr: unknown,
+  emailChangedAt: string | null | undefined,
+): boolean {
+  return Boolean(emailConfirmedAt) || inboxProven(amr, emailChangedAt);
+}

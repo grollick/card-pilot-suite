@@ -9058,6 +9058,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      proven_customer_count: { Args: { p_user_id: string }; Returns: number }
       recalculate_trust_score: { Args: { p_user_id: string }; Returns: number }
       recalculate_verification_level: {
         Args: { p_user_id: string }

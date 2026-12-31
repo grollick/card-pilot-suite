@@ -1,6 +1,7 @@
 import { escapeHtml } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { automationRunProblem } from "../_shared/ownership.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,6 +53,17 @@ serve(async (req) => {
         continue;
       }
 
+      // Every record a run names must belong to the run's own account.
+      const problem = await automationRunProblem(supabase, run);
+      if (problem) {
+        console.warn(`Run ${run.id} skipped: ${problem}`);
+        await supabase
+          .from("automation_runs")
+          .update({ status: "skipped", executed_at: now.toISOString() })
+          .eq("id", run.id);
+        continue;
+      }
+
       const config = rule.action_config as Record<string, any>;
       const meta = run.meta_data as Record<string, any>;
       const contactName = meta?.contact_name ?? "Customer";
@@ -63,7 +75,8 @@ serve(async (req) => {
             .from("email_templates")
             .select("subject, body")
             .eq("id", config.template_id)
-            .single();
+            .eq("user_id", run.user_id)
+            .maybeSingle();
 
           if (template && meta?.contact_email) {
             // Replace template variables

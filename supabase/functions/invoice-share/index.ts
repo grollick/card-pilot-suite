@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
         client.from("invoice_line_items").select("title,description,quantity,unit_price,line_total,sort_order").eq("invoice_id", inv.id).order("sort_order"),
         client.from("invoice_payments").select("amount,payment_method,paid_at").eq("invoice_id", inv.id).order("paid_at"),
         client.from("profiles").select("company,name,handle,phone,avatar_url").eq("id", inv.user_id).single(),
-        inv.lead_id ? client.from("leads").select("name,company").eq("id", inv.lead_id).maybeSingle() : Promise.resolve({ data: null }),
+        inv.lead_id ? client.from("leads").select("name,company").eq("id", inv.lead_id).eq("user_id", inv.user_id).maybeSingle() : Promise.resolve({ data: null }),
         client.from("profiles").select("paypal_me_url,stripe_payment_link").eq("id", inv.user_id).single(),
         client.rpc("get_effective_plan", { p_user_id: inv.user_id }),
       ]);

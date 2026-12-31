@@ -67,12 +67,39 @@ serve(async (req) => {
           continue;
         }
 
+        // The contact must be the account's own.
+        if (followup.lead_id) {
+          const { data: ownLead } = await supabase
+            .from("leads").select("id").eq("id", followup.lead_id).eq("user_id", followup.user_id).maybeSingle();
+          if (!ownLead) {
+            await supabase
+              .from("scheduled_followups")
+              .update({ status: "skipped", sent_at: new Date().toISOString() })
+              .eq("id", followup.id);
+            continue;
+          }
+        }
+
         // Get step-specific template if step_id exists, else fall back to profile defaults
         let subject = profile.followup_subject || "Thanks for connecting!";
         let body = profile.followup_body || "Thanks for reaching out!";
         let selectedVariantId = null;
 
         if (followup.step_id) {
+          // A step, and the wording under it, must be the account's own.
+          const { data: ownStep } = await supabase
+            .from("followup_steps")
+            .select("id")
+            .eq("id", followup.step_id)
+            .eq("user_id", followup.user_id)
+            .maybeSingle();
+          if (!ownStep) {
+            await supabase
+              .from("scheduled_followups")
+              .update({ status: "skipped", sent_at: new Date().toISOString() })
+              .eq("id", followup.id);
+            continue;
+          }
           // First try to get variants for A/B testing
           const { data: variants } = await supabase
             .from("followup_variants")

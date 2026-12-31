@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { clientRedirectBase } from "./redirect.ts";
-import { inboxProven } from "./logic.ts";
+import { inboxProven, maySeeSavedDetails } from "./logic.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -118,33 +118,41 @@ Deno.serve(async (req) => {
       const userId = claimsData.claims.sub;
       const userEmail = claimsData.claims.email as string;
 
-      // Get name from leads
-      const { data: leadData } = await serviceClient
-        .from("leads")
-        .select("name, phone")
-        .eq("email", userEmail)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      // The address must be proven before anything saved under it is shown to this account.
+      const { data: account } = await serviceClient
+        .from("profiles").select("email_confirmed_at,email_changed_at").eq("id", userId).maybeSingle();
+      const proven = Boolean(userEmail) &&
+        maySeeSavedDetails(account?.email_confirmed_at, claimsData.claims.amr, account?.email_changed_at);
 
-      // Upsert client profile
-      const { error: profileError } = await serviceClient
-        .from("client_profiles")
-        .upsert({
-          user_id: userId,
-          email: userEmail,
-          name: leadData?.name || null,
-          phone: leadData?.phone || null,
-        }, { onConflict: "user_id" });
+      if (proven) {
+        // Get name from leads
+        const { data: leadData } = await serviceClient
+          .from("leads")
+          .select("name, phone")
+          .eq("email", userEmail)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-      if (profileError) {
-        console.error("Profile upsert error:", profileError);
+        const { error: profileError } = await serviceClient
+          .from("client_profiles")
+          .upsert({
+            user_id: userId,
+            email: userEmail,
+            name: leadData?.name || null,
+            phone: leadData?.phone || null,
+          }, { onConflict: "user_id" });
+        if (profileError) console.error("Profile upsert error:", profileError);
+      } else {
+        // Unproven address: the account gets an empty record of its own and nothing saved by any business.
+        const { error: profileError } = await serviceClient
+          .from("client_profiles")
+          .upsert({ user_id: userId, email: userEmail }, { onConflict: "user_id", ignoreDuplicates: true });
+        if (profileError) console.error("Profile upsert error:", profileError);
       }
 
       // A customer who came in through an emailed link has proven the address; record it once.
       // An address changed after that sign-in is not proven by it.
-      const { data: account } = await serviceClient
-        .from("profiles").select("email_confirmed_at,email_changed_at").eq("id", userId).maybeSingle();
       if (account && !account.email_confirmed_at && inboxProven(claimsData.claims.amr, account.email_changed_at)) {
         const { data: current } = await serviceClient.auth.admin.getUserById(userId as string);
         if ((current?.user?.email ?? "").toLowerCase() === (userEmail ?? "").toLowerCase()) {

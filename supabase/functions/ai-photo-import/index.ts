@@ -1,6 +1,6 @@
 import { boundHtml, extractImgTags, extractOgImages } from "../_shared/htmlImages.ts";
 import { checkAiAccess, aiDeniedResponse } from "../_shared/aiAccess.ts";
-import { fetchPublic, publicHttpUrl } from "../_shared/safeUrl.ts";
+import { fetchPublicImage, publicHttpUrl } from "../_shared/safeUrl.ts";
 import { cleanPromptText } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -266,30 +266,17 @@ serve(async (req) => {
     if (action === "download") {
       if (!imageUrl) throw new Error("imageUrl is required");
 
-      // Public HTTPS images only; every redirect hop is re-checked so the server never fetches an internal address.
-      const imgResp = await fetchPublic(imageUrl, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; guzzl.pro/1.0)",
-          Accept: "image/*",
-        },
-        signal: AbortSignal.timeout(15000),
-      });
-
-      if (!imgResp.ok) {
-        throw new Error(`Failed to download image (${imgResp.status})`);
+      // Public HTTPS pictures only: internal addresses are refused on every redirect hop,
+      // and the download is capped in size and time.
+      let bytes: Uint8Array, contentType: string;
+      try {
+        ({ bytes, contentType } = await fetchPublicImage(imageUrl));
+      } catch (e) {
+        return new Response(JSON.stringify({ error: (e as Error).message || "Could not download that image" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
-
-      // Verify content-type is an image
-      const contentType = imgResp.headers.get("content-type") || "";
-      if (!contentType.startsWith("image/")) {
-        throw new Error("URL did not return an image");
-      }
-
-      const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-      if (Number(imgResp.headers.get("content-length") || 0) > MAX_IMAGE_BYTES) throw new Error("Image is too large");
-      const buffer = await imgResp.arrayBuffer();
-      if (buffer.byteLength > MAX_IMAGE_BYTES) throw new Error("Image is too large");
-      const bytes = new Uint8Array(buffer);
+      const buffer = bytes;
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       const base64 = btoa(binary);

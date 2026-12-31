@@ -52,11 +52,16 @@ export function useVerificationChecklist() {
     queryFn: async () => {
       const uid = user!.id;
 
-      const [profileRes, cardRes, leadRes, bookingRes] = await Promise.all([
+      const [profileRes, cardRes, leadRes, bookingRes, provenBookingRes, customerReviewRes] = await Promise.all([
         supabase.from("profiles").select("name, profession_id, phone, avatar_url, verification_level, trust_score").eq("id", uid).single(),
         supabase.from("cards").select("id").eq("user_id", uid).eq("status", "published").limit(1),
         supabase.from("leads").select("id").eq("user_id", uid).limit(5),
         supabase.from("bookings").select("id").eq("user_id", uid).limit(3),
+        // What the badge really counts: a confirmed or completed booking with a customer who came in
+        // through the card, or a review left through the review form. The server makes the final call.
+        supabase.from("bookings").select("id, leads!inner(from_customer)").eq("user_id", uid)
+          .in("status", ["confirmed", "completed"]).eq("leads.from_customer", true).limit(1),
+        supabase.from("reviews").select("id").eq("user_id", uid).eq("from_customer", true).limit(1),
       ]);
 
       const p = profileRes.data;
@@ -71,7 +76,7 @@ export function useVerificationChecklist() {
         hasPhone: !!p?.phone,
         hasAvatar: !!p?.avatar_url,
         hasCard,
-        hasActivity: leadCount >= 1 || bookingCount >= 1,
+        hasActivity: (provenBookingRes.data?.length ?? 0) > 0 || (customerReviewRes.data?.length ?? 0) > 0,
         leadCount,
         bookingCount,
         trustScore: p?.trust_score ?? 0,

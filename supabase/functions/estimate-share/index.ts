@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
         live ? client.from("estimate_sections").select("id,name,sort_order").eq("estimate_id", est.id) : Promise.resolve({ data: [] }),
         live ? client.from("estimate_line_items").select("section_id,title,description,quantity,unit,line_total,tax_percent,is_optional,sort_order").eq("estimate_id", est.id) : Promise.resolve({ data: [] }),
         client.from("profiles").select("company,name,handle,phone,avatar_url").eq("id", est.user_id).single(),
-        est.lead_id ? client.from("leads").select("name").eq("id", est.lead_id).maybeSingle() : Promise.resolve({ data: null }),
+        est.lead_id ? client.from("leads").select("name").eq("id", est.lead_id).eq("user_id", est.user_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       return json({ estimate: buildCustomerPayload(est, sections ?? [], items ?? [], business ?? {}, (lead as any)?.name) });
     }
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
       }).eq("id", est.id).in("status", ["sent", "viewed"]).select("id").maybeSingle();
       if (error || !updated) return json({ error: "This estimate already has a response." }, 409);
 
-      const { data: lead } = est.lead_id ? await client.from("leads").select("id,name,email").eq("id", est.lead_id).maybeSingle() : { data: null };
+      const { data: lead } = est.lead_id ? await client.from("leads").select("id,name,email").eq("id", est.lead_id).eq("user_id", est.user_id).maybeSingle() : { data: null };
       const who = (name || "").trim() || lead?.name || "Your customer";
       if (lead) {
         await client.from("contact_activities").insert({

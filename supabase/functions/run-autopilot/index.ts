@@ -151,7 +151,7 @@ serve(async (req) => {
             // Get lead name
             let leadName = "there";
             if (est.lead_id) {
-              const { data: lead } = await admin.from("leads").select("name").eq("id", est.lead_id).single();
+              const { data: lead } = await admin.from("leads").select("name").eq("id", est.lead_id).eq("user_id", userId).maybeSingle();
               if (lead) leadName = lead.name;
             }
 
@@ -183,7 +183,7 @@ serve(async (req) => {
             .eq("meta_json->>job_id", job.id);
 
           if ((count ?? 0) === 0 && job.lead_id) {
-            const { data: lead } = await admin.from("leads").select("name").eq("id", job.lead_id).single();
+            const { data: lead } = await admin.from("leads").select("name").eq("id", job.lead_id).eq("user_id", userId).maybeSingle();
             actions.push({
               action_type: "review_request",
               title: `Review request for "${job.title}"`,

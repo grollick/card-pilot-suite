@@ -1,3 +1,4 @@
+import { ownIdOrNull } from "../_shared/ownership.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE, isAccountSuspended } from "../_shared/accountStatus.ts";
@@ -198,6 +199,12 @@ serve(async (req) => {
     if (action === "log_reply") {
       if (!businessId) return err("No business found");
       const { leadId, bookingId, messageType, content, wasAutoSent, wasUserEdited } = context || {};
+      // A reply can only be logged against this business's own lead and booking.
+      const [ownLead, ownBooking] = await Promise.all([
+        leadId ? supabase.from("business_leads").select("id").eq("id", leadId).eq("business_id", businessId).maybeSingle() : Promise.resolve({ data: null }),
+        bookingId ? supabase.from("business_bookings").select("id").eq("id", bookingId).eq("business_id", businessId).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      if ((leadId && !ownLead.data) || (bookingId && !ownBooking.data)) return err("Lead or booking not found", 404);
       const { error } = await supabase.from("ai_message_events").insert({
         business_id: businessId,
         lead_id: leadId || null,
@@ -528,11 +535,18 @@ Leads last 30d: ${metrics?.lead_count_30d || 0}`;
 
     // Save insights suggestions
     if (action === "insights" && Array.isArray(result) && businessId) {
+      // Ids in the model's reply are kept only when they are this business's own records.
+      const [ownLeads, ownBookings] = await Promise.all([
+        supabase.from("business_leads").select("id").eq("business_id", businessId).limit(1000),
+        supabase.from("business_bookings").select("id").eq("business_id", businessId).limit(1000),
+      ]);
+      const leadIds = (ownLeads.data ?? []).map((r: any) => r.id);
+      const bookingIds = (ownBookings.data ?? []).map((r: any) => r.id);
       const rows = result.map((s: any) => ({
         business_id: businessId, user_id: user.id,
         suggestion_type: s.type || "general", title: s.title || "Suggestion",
         description: s.description || "", priority: s.priority || "medium",
-        status: "active", lead_id: s.leadId || null, booking_id: s.bookingId || null,
+        status: "active", lead_id: ownIdOrNull(s.leadId, leadIds), booking_id: ownIdOrNull(s.bookingId, bookingIds),
         ai_response: s,
       }));
       supabase.from("ai_assistant_suggestions").insert(rows).then(() => {});

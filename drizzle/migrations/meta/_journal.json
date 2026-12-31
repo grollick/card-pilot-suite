@@ -274,6 +274,34 @@
       "when": 1798692923480,
       "tag": "0038_public_card_checks_share_list_review_marker",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798694721850,
+      "tag": "0039_cross_account_guards_server_only_history_proven_badges",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798694823680,
+      "tag": "0040_same_account_guards_estimates_invoices_portal_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798694914883,
+      "tag": "0041_housekeeping_policy_lookups_fk_indexes_duplicate_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798695057981,
+      "tag": "0042_trust_score_reads_real_trade_field",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { ownedBy } from "../_shared/ownership.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,6 +35,14 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
+
+    // The contact must belong to the account the automation runs for.
+    if (!(await ownedBy(supabase, "leads", context.contactId, userId))) {
+      return new Response(JSON.stringify({ error: "Contact not found for this account" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Fetch enabled rules for this trigger
     const { data: rules, error: rulesErr } = await supabase
@@ -128,7 +137,10 @@ serve(async (req) => {
       if (rule.action_type === "move_stage") {
         const targetStageId = config.target_stage_id;
         if (targetStageId) {
-          await supabase.from("leads").update({ stage_id: targetStageId }).eq("id", context.contactId);
+          // The stage must be one of the account's own too.
+          const { data: stage } = await supabase.from("pipeline_stages").select("id").eq("id", targetStageId).eq("user_id", userId).maybeSingle();
+          if (!stage) continue;
+          await supabase.from("leads").update({ stage_id: targetStageId }).eq("id", context.contactId).eq("user_id", userId);
           await supabase.from("contact_activities").insert({
             user_id: userId,
             lead_id: context.contactId,

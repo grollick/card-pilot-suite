@@ -41,7 +41,7 @@ export async function reportPayment(
   const { error } = await client.from("invoices").update(update).eq("id", inv.id).not("status", "in", "(paid,cancelled)");
   if (error) return { status: 400, body: { error: "Couldn't save that. Please try again." } };
 
-  const { data: lead } = inv.lead_id ? await client.from("leads").select("id,name").eq("id", inv.lead_id).maybeSingle() : { data: null };
+  const { data: lead } = inv.lead_id ? await client.from("leads").select("id,name").eq("id", inv.lead_id).eq("user_id", inv.user_id).maybeSingle() : { data: null };
   if (lead) {
     await client.from("contact_activities").insert({
       user_id: inv.user_id, lead_id: lead.id, org_id: inv.org_id, related_id: inv.id,

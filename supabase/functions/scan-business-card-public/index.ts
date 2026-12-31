@@ -1,4 +1,5 @@
 import { getUserId } from "../_shared/auth.ts";
+import { isOwnImageUrl } from "../_shared/safeUrl.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -27,6 +28,14 @@ serve(async (req) => {
     if (typeof image !== "string" || image.length > 2_800_000) {
       return new Response(JSON.stringify({ error: "Image too large. Max 2MB." }), {
         status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Only a picture sent inline, or one already stored in this app, is passed to the scanner:
+    // the server never asks another service to fetch an address the caller chose.
+    if (!isOwnImageUrl(image)) {
+      return new Response(JSON.stringify({ error: "Please upload a photo of the card (JPG, PNG, WebP or GIF)." }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
