@@ -1,6 +1,7 @@
 import { getPlanLimits } from "@/lib/plans";
 import { tierName, tierOf, tierPrice } from "@/lib/planTiers";
 import { PLAN_CONFIGS } from "./planLimits";
+import { MULTI_CARD_LABEL, planAllowsExtraCards } from "@/lib/cardLimits";
 
 type ComparisonValue = boolean | string;
 
@@ -123,6 +124,7 @@ for (const plan of PLAN_DISPLAY) {
     { key: "ai", label: "AI requests per month", bullet: `${ai} AI requests per month`, value: ai },
     { key: "team", label: "Team members", bullet: `${team} team member${team === "1" ? "" : "s"}`, value: team },
     { key: "advancedAnalytics", label: "Advanced analytics", bullet: "Advanced analytics", value: config.features.advancedAnalytics },
+    { key: "multiCards", label: MULTI_CARD_LABEL, bullet: MULTI_CARD_LABEL, value: planAllowsExtraCards(plan.key) },
     { key: "onlinePayments", label: "Online invoice payments", bullet: "Let customers pay through your own payment links", value: config.features.online_invoice_payments },
   );
 }

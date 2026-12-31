@@ -40,6 +40,7 @@ export function useSiteData(handle: string | undefined) {
           .from("cards")
           .select("sections_json, theme_json")
           .eq("user_id", profile.id)
+          .order("is_primary", { ascending: false })
           .order("updated_at", { ascending: false })
           .limit(1)
           .maybeSingle(),

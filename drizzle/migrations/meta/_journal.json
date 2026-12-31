@@ -260,6 +260,13 @@
       "when": 1798635943614,
       "tag": "0036_org_invites_require_confirmed_email",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798691795577,
+      "tag": "0037_multiple_cards_per_account",
+      "breakpoints": true
     }
   ]
 }

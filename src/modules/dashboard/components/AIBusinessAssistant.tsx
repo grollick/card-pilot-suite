@@ -313,7 +313,7 @@ export default function AIBusinessAssistant() {
           const lines = cleanContent.split("\n").filter(l => l.trim() && !l.startsWith("#") && !l.startsWith("<!--"));
           const taglineText = lines[0]?.replace(/^[*_"]+|[*_"]+$/g, "").slice(0, 120) || "";
           // Save tagline to card theme_json
-          const { data: card } = await supabase.from("cards").select("id, theme_json").eq("user_id", user.id).maybeSingle();
+          const { data: card } = await supabase.from("cards").select("id, theme_json").eq("user_id", user.id).order("is_primary", { ascending: false }).limit(1).maybeSingle();
           if (card) {
             const themeJson = typeof card.theme_json === "object" && card.theme_json ? card.theme_json : {};
             await supabase.from("cards").update({

@@ -2,8 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { useEffectivePlan } from "@/hooks/useBetaAccess";
 import { DEFAULT_SECTIONS } from "@/hooks/useCard";
 import type { Json } from "@/integrations/supabase/types";
+import { CARD_LIMIT_BY_PLAN, cardLimitFor, canAddCard, isCardPaused } from "@/lib/cardLimits";
 
 export interface MyCard {
   id: string;
@@ -16,14 +18,7 @@ export interface MyCard {
   updated_at: string;
 }
 
-/** How many cards each plan may keep. -1 = unlimited */
-export const CARD_LIMIT_BY_PLAN: Record<string, number> = {
-  starter: 1,
-  free: 1,
-  growth: 3,
-  pro: -1,
-  agency: -1,
-};
+export { CARD_LIMIT_BY_PLAN };
 
 export function slugifyCard(input: string) {
   return input
@@ -56,10 +51,18 @@ export function useMyCards() {
 /** Plan-aware helper for the multi-card feature */
 export function useCardAllowance() {
   const { planKey } = usePlanLimits();
-  const { data: cards = [] } = useMyCards();
-  const limit = CARD_LIMIT_BY_PLAN[planKey] ?? 1;
-  const canAddMore = limit === -1 || cards.length < limit;
-  return { planKey, cards, limit, canAddMore, isMultiCardPlan: limit !== 1 };
+  const { isFetched: planFetched } = useEffectivePlan();
+  const { data: cards = [], isFetched: cardsFetched } = useMyCards();
+  // Until the plan has loaded nothing is treated as paused, so a paid account is never bounced off its card.
+  const planReady = planFetched;
+  const limit = cardLimitFor(planKey);
+  return {
+    planKey, cards, limit, planReady, cardsReady: cardsFetched,
+    canAddMore: canAddCard(planKey, cards.length),
+    isMultiCardPlan: limit !== 1,
+    /** Extra cards the current plan no longer covers: kept, hidden from the public. */
+    isPaused: (card: { is_primary: boolean }) => planReady && isCardPaused(card, planKey),
+  };
 }
 
 export function useProfessionOptions() {
@@ -103,6 +106,7 @@ export function useCreateCard() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-cards"] });
       qc.invalidateQueries({ queryKey: ["cards"] });
+      qc.invalidateQueries({ queryKey: ["public-card"] });
     },
   });
 }
@@ -125,11 +129,10 @@ export function useUpdateCardMeta() {
 
 export function useSetPrimaryCard() {
   const qc = useQueryClient();
-  const { user } = useAuth();
   return useMutation({
     mutationFn: async (cardId: string) => {
-      await supabase.from("cards").update({ is_primary: false } as any).eq("user_id", user!.id);
-      const { error } = await supabase.from("cards").update({ is_primary: true } as any).eq("id", cardId);
+      // One step on the server: the old main card moves to its own address, the chosen card takes over.
+      const { error } = await supabase.rpc("set_primary_card" as any, { p_card_id: cardId } as any);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -144,12 +147,14 @@ export function useDeleteCard() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (cardId: string) => {
-      const { error } = await supabase.from("cards").delete().eq("id", cardId);
+      // The main card is never deleted from here; only an extra card can go.
+      const { error } = await supabase.from("cards").delete().eq("id", cardId).eq("is_primary", false);
       if (error) throw error;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-cards"] });
       qc.invalidateQueries({ queryKey: ["cards"] });
+      qc.invalidateQueries({ queryKey: ["public-card"] });
     },
   });
 }

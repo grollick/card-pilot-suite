@@ -8703,6 +8703,7 @@ export type Database = {
       }
     }
     Functions: {
+      account_card_limit: { Args: { p_user_id: string }; Returns: number }
       account_is_free_tier: { Args: { p_user_id: string }; Returns: boolean }
       capture_lead: {
         Args: {
@@ -8719,6 +8720,7 @@ export type Database = {
         }
         Returns: Json
       }
+      card_limit_for_plan: { Args: { p_plan: string }; Returns: number }
       check_and_increment_ai_usage: {
         Args: { p_limit: number; p_user_id: string }
         Returns: Json
@@ -9097,6 +9099,7 @@ export type Database = {
         Args: { p_message: string; p_token: string }
         Returns: undefined
       }
+      set_primary_card: { Args: { p_card_id: string }; Returns: undefined }
       update_sms_delivery_status: {
         Args: {
           p_delivery_status: string

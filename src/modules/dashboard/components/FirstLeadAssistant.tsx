@@ -54,7 +54,7 @@ export default function FirstLeadAssistant() {
       const uid = user!.id;
 
       const [cardRes, serviceRes, leadRes, bookingRes] = await Promise.all([
-        supabase.from("cards").select("id, status").eq("user_id", uid).limit(1).maybeSingle(),
+        supabase.from("cards").select("id, status").eq("user_id", uid).order("is_primary", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("booking_services").select("id").eq("user_id", uid).eq("active", true).limit(1),
         supabase.from("leads").select("id").eq("user_id", uid).limit(1),
         supabase.from("bookings").select("id").eq("user_id", uid).limit(1),

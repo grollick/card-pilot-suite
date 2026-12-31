@@ -1,4 +1,5 @@
 import { capServices } from "@/modules/onboarding/lib/serviceCap";
+import { saveMainCard } from "@/lib/mainCard";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
@@ -366,8 +367,7 @@ export default function Onboarding() {
 
       // Running setup again never replaces the look of a card that already exists.
       const { data: savedCard } = await supabase.from("cards").select("theme_json").eq("user_id", user.id).order("is_primary", { ascending: false }).limit(1).maybeSingle();
-      const { error: cardErr } = await supabase.from("cards").upsert({
-        user_id: user.id,
+      const { error: cardErr } = await saveMainCard(user.id, {
         theme_json: keepSavedLook(savedCard?.theme_json as Record<string, any> | null, {
           style_pack: packKey,
           primary_cta: aiSetup?.cta_text || profDefaults.ctaPriority[0] || "call",
@@ -380,7 +380,7 @@ export default function Onboarding() {
         sections_json: finalSections,
         status: "published",
         published_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
+      });
       if (cardErr) throw cardErr;
 
       // Safe to repeat: skip inserts when this user already has rows in the table.

@@ -13,7 +13,7 @@ const cardsApi = vi.hoisted(() => ({ create: vi.fn(), cards: [{ id: "c1", is_pri
 vi.mock("@/hooks/useCards", () => ({
   useMyCards: () => ({ data: cardsApi.cards }),
   useProfessionOptions: () => ({ data: [] }),
-  useCardAllowance: () => ({ limit: 3, canAddMore: true, isMultiCardPlan: true }),
+  useCardAllowance: () => ({ limit: -1, canAddMore: true, isMultiCardPlan: true, isPaused: () => false, planReady: true, cardsReady: true }),
   useCreateCard: () => ({ mutateAsync: cardsApi.create, isPending: false }),
   useDeleteCard: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useSetPrimaryCard: () => ({ mutateAsync: vi.fn(), isPending: false }),

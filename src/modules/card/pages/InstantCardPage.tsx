@@ -1,4 +1,5 @@
 import { keepSavedLook } from "@/lib/cardLook";
+import { saveMainCard } from "@/lib/mainCard";
 import { useState } from "react";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
 import { useNavigate } from "react-router-dom";
@@ -78,8 +79,7 @@ export default function InstantCardPage() {
       // Save card
       // An account that already has a card keeps that card's look.
       const { data: savedCard } = await supabase.from("cards").select("theme_json").eq("user_id", user.id).order("is_primary", { ascending: false }).limit(1).maybeSingle();
-      await supabase.from("cards").upsert({
-        user_id: user.id,
+      await saveMainCard(user.id, {
         theme_json: keepSavedLook(savedCard?.theme_json as Record<string, any> | null, {
           style_pack: packKey,
           primary_cta: card.cta_text || "call",
@@ -91,7 +91,7 @@ export default function InstantCardPage() {
         }),
         sections_json: sectionsJson,
         status: "draft",
-      }, { onConflict: "user_id" });
+      });
 
       // Save services
       if (card.services?.length) {

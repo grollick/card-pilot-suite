@@ -126,7 +126,7 @@ serve(async (req) => {
       supabase.from("daily_metrics").select("metric_date, leads_count, bookings_count, card_views, revenue")
         .eq("user_id", user.id).gte("metric_date", sixtyDaysAgo).order("metric_date", { ascending: false }),
       supabase.from("cards").select("sections_json, status, updated_at")
-        .eq("user_id", user.id).limit(1).single(),
+        .eq("user_id", user.id).order("is_primary", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("automation_rules").select("id, trigger_type, action_type, enabled")
         .eq("user_id", user.id),
     ]);

@@ -1,5 +1,6 @@
 import { tierOf, tierName, tierPrice } from "./planTiers";
 import { PLAN_CONFIGS } from "@/modules/billing/config/planLimits";
+import { cardLimitFor, MULTI_CARD_LABEL } from "./cardLimits";
 // ── guzzl.pro Pricing Tiers ──
 // Stored keys remain starter → growth → pro → agency; resolve aliases through tierOf.
 
@@ -24,7 +25,7 @@ export const PLAN_TIERS = [
     ],
     limits: {
       contacts: PLAN_CONFIGS.free.limits.contacts,
-      cards: 1,
+      cards: cardLimitFor("starter"),
       estimates: 3,
       invoices: 3,
       social_posts: 5,
@@ -86,7 +87,7 @@ export const PLAN_TIERS = [
     ],
     limits: {
       contacts: -1,
-      cards: 2,
+      cards: cardLimitFor("growth"),
       estimates: -1,
       invoices: -1,
       social_posts: -1,
@@ -133,6 +134,7 @@ export const PLAN_TIERS = [
     popular: false,
     features: [
       "Everything in Pro, plus:",
+      MULTI_CARD_LABEL,
       "Accept online payments",
       "AI-powered business assistant",
       "Revenue forecasting & insights",
@@ -145,7 +147,7 @@ export const PLAN_TIERS = [
     ],
     limits: {
       contacts: -1,
-      cards: -1,
+      cards: cardLimitFor("pro"),
       estimates: -1,
       invoices: -1,
       social_posts: -1,
@@ -204,7 +206,7 @@ export const PLAN_TIERS = [
     ],
     limits: {
       contacts: -1,
-      cards: -1,
+      cards: cardLimitFor("agency"),
       estimates: -1,
       invoices: -1,
       social_posts: -1,

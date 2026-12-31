@@ -27,7 +27,7 @@ serve(async (req) => {
 
     // Fetch card + profile + analytics
     const [{ data: card }, { data: profile }, { count: views }, { count: leads }] = await Promise.all([
-      supabase.from("cards").select("sections_json, theme_json, status").eq("user_id", user.id).limit(1).single(),
+      supabase.from("cards").select("sections_json, theme_json, status").eq("user_id", user.id).order("is_primary", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("profiles").select("name, company, professions(name), avatar_url, bio").eq("id", user.id).single(),
       supabase.from("analytics_events").select("*", { count: "exact", head: true })
         .eq("user_id", user.id).eq("event_type", "card_view"),

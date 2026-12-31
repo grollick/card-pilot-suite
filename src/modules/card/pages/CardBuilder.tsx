@@ -34,6 +34,7 @@ import CardFrameSetting from "@/modules/card/components/CardFrameSetting";
 import { SECTION_LABELS, activeWholeTemplateId as wornWholeTemplateId, getWholeTemplate as wholeTemplateById } from "@/lib/cardTemplates";
 import CardBuilderHeader from "@/modules/card/components/CardBuilderHeader";
 import CardSwitcher from "@/modules/card/components/CardSwitcher";
+import { cardPath } from "@/lib/cardLimits";
 
 import CardBuilderIdentity from "@/modules/card/components/CardBuilderIdentity";
 import CardBuilderPreview from "@/modules/card/components/CardBuilderPreview";
@@ -1405,7 +1406,7 @@ export default function CardBuilder() {
         globalSaveState={s.globalSaveState}
         published={s.published}
         onPublishToggle={s.handlePublishToggle}
-        handle={s.profile?.handle}
+        handle={cardPath(s.profile?.handle, s.card as any)}
         name={s.profile?.name}
         onAskAssistant={() => setAssistantOpen(true)}
         onDesignAssistant={() => setAiAssistantOpen(true)}
