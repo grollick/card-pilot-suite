@@ -8,6 +8,7 @@ import { INV_FIELDS, reportPayment } from "../_shared/invoice-share/report.ts";
 import { buildPayOnline } from "../_shared/paymentLinks.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 import { EMAIL_UNCONFIRMED_CODE, EMAIL_UNCONFIRMED_MESSAGE, isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
+import { isAccountSuspended, ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE } from "../_shared/accountStatus.ts";
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
       const user = authData?.user;
       if (!user) return json({ error: "Please sign in again." }, 401);
 
+      if (await isAccountSuspended(client, user.id)) return json({ error: ACCOUNT_SUSPENDED_MESSAGE, code: ACCOUNT_SUSPENDED_CODE }, 403);
       if (await isEmailUnconfirmed(client, user.id)) return json({ error: EMAIL_UNCONFIRMED_MESSAGE, code: EMAIL_UNCONFIRMED_CODE }, 403);
 
       const { invoiceId, channel } = parsed.data;

@@ -158,7 +158,9 @@ serve(async (req) => {
       });
       const bg = runInBackground([() => notifyLeadOwner(client, result.lead_id, crypto.randomUUID(), input.activityTitle, input.activityDescription)]);
       if (!(globalThis as any).EdgeRuntime?.waitUntil) await bg;
-      return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      // Only the owner learns whether the contact was already saved; a visitor gets the id their own
+      // follow-up details attach to and nothing about the business's contact list.
+      return json(callerIsOwner ? result : { lead_id: result.lead_id });
     }
     const {
       handle,
@@ -255,6 +257,10 @@ serve(async (req) => {
 
     const userId = profile.id;
 
+    // Only a card the public can see takes bookings, so a hidden or paused business cannot be booked or probed.
+    const { data: live } = await supabase.rpc("account_has_public_card", { p_user_id: userId });
+    if (live !== true) return json({ error: "Profile not found" }, 404);
+
     // ── Validate service_id belongs to this user (if provided) ──
     if (service_id) {
       const { data: svc } = await supabase
@@ -302,6 +308,8 @@ serve(async (req) => {
         start_datetime: startDt.toISOString(),
         end_datetime: endDt.toISOString(),
         status: "requested",
+        // Server-set: this booking came from a customer through the booking form.
+        from_customer: true,
         timezone: bookingTimezone,
       })
       .select("id, start_datetime, end_datetime")

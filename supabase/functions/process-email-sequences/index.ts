@@ -2,6 +2,7 @@ import { BUSINESS_CONTACT_EMAIL } from "../_shared/contact.ts";
 import { tierAtLeast } from "../_shared/planTiers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isActiveAdmin } from "../_shared/adminAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,14 +33,8 @@ serve(async (req) => {
 
     if (authErr || !user) return jsonRes({ error: "Unauthorized" }, 401);
 
-    const { data: roleRow } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (!roleRow) return jsonRes({ error: "Admin access required" }, 403);
+    // A suspended admin keeps their sign-in, so the role alone is not enough.
+    if (!(await isActiveAdmin(supabase, user.id))) return jsonRes({ error: "Admin access required" }, 403);
 
     const action = (await req.json().catch(() => ({})))?.action ?? "process";
 

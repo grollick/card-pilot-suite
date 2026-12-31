@@ -1412,6 +1412,7 @@ export type Database = {
           customer_name: string
           customer_phone: string | null
           end_datetime: string
+          from_customer: boolean
           id: string
           internal_notes: string | null
           lead_id: string | null
@@ -1431,6 +1432,7 @@ export type Database = {
           customer_name: string
           customer_phone?: string | null
           end_datetime: string
+          from_customer?: boolean
           id?: string
           internal_notes?: string | null
           lead_id?: string | null
@@ -1449,6 +1451,7 @@ export type Database = {
           customer_name?: string
           customer_phone?: string | null
           end_datetime?: string
+          from_customer?: boolean
           id?: string
           internal_notes?: string | null
           lead_id?: string | null
@@ -8759,6 +8762,7 @@ export type Database = {
         Returns: number
       }
       expire_beta_access: { Args: Record<PropertyKey, never>; Returns: number }
+      extra_card_is_public: { Args: { p_card_id: string }; Returns: boolean }
       find_user_for_org_invite: {
         Args: { p_email: string; p_org_id: string }
         Returns: string

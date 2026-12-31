@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isActiveAdmin } from "../_shared/adminAccess.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,10 +39,8 @@ Deno.serve(async (req) => {
     );
 
     // Admin check
-    const { data: roleRow } = await sc
-      .from("user_roles").select("role")
-      .eq("user_id", userId).eq("role", "admin").maybeSingle();
-    if (!roleRow) return jsonRes({ error: "Forbidden" }, 403);
+    // A suspended admin keeps their sign-in, so the role alone is not enough.
+    if (!(await isActiveAdmin(sc, userId))) return jsonRes({ error: "Forbidden" }, 403);
 
     const now = new Date();
     const d7 = new Date(now.getTime() - 7 * 86400000).toISOString();

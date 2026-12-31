@@ -7,6 +7,7 @@ import { tierName } from "../_shared/planTiers.ts";
 import { trackSubscriptionStarted } from "../_shared/heycatchAnalytics.ts";
 import { ADMIN_ALERT_FALLBACK_TO_ACCOUNT_EMAIL, adminAlertRecipients } from "../_shared/adminAlerts.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
+import { isActiveAdmin } from "../_shared/adminAccess.ts";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -25,8 +26,8 @@ async function spotsLeft(db: SupabaseClient): Promise<number> {
 }
 
 async function isAdmin(db: SupabaseClient, userId: string): Promise<boolean> {
-  const { data } = await db.from("user_roles").select("role").eq("user_id", userId).in("role", ["admin", "founder"]).limit(1);
-  return !!data?.length;
+  // A suspended admin keeps their sign-in, so the role alone is not enough.
+  return isActiveAdmin(db, userId, ["admin", "founder"]);
 }
 
 async function sendEmail(db: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>) {

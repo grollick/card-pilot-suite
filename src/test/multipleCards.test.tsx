@@ -130,7 +130,10 @@ describe("database rules for several cards", () => {
 
   it("hides published extra cards from the public while the plan covers one card", () => {
     const policy = allSql().split('ALTER POLICY "Public can view published cards"').pop() ?? "";
-    expect(policy).toMatch(/status = 'published'::card_status AND \(is_primary OR public\.account_card_limit\(user_id\) <> 1\)/);
+    expect(policy).toMatch(/status = 'published'::card_status AND \(is_primary OR public\.extra_card_is_public\(id\)\)/);
+    // the allowance itself is not a public lookup; the public rule asks about one card
+    expect(latestDefinition("extra_card_is_public")).toContain("public.account_card_limit(c.user_id) <> 1");
+    expect(allSql()).toContain("REVOKE EXECUTE ON FUNCTION public.account_card_limit(uuid) FROM PUBLIC, anon, authenticated;");
   });
 
   it("no screen still saves a card by matching on the account alone", () => {
