@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cleanEmailHtml } from "./sanitize.ts";
 import {
   isEmail, limitRefusal, limitsFor, MARKETING_EMAIL_CODE, MARKETING_EMAIL_MESSAGE, MARKETING_EMAIL_TYPES,
-  recipientsOf, senderNameFor,
+  NOT_A_CUSTOMER_CODE, NOT_A_CUSTOMER_MESSAGE, reachedOutFirst, recipientsOf, senderNameFor,
 } from "./limits.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 import { EmailAPIError } from "npm:@lovable.dev/email-js@0.17.0";
@@ -87,15 +87,18 @@ serve(async (req) => {
       if (profile.is_suspended) return json({ error: ACCOUNT_SUSPENDED_MESSAGE, code: ACCOUNT_SUSPENDED_CODE }, 403);
       if (!profile.email_confirmed_at) return json({ error: EMAIL_UNCONFIRMED_MESSAGE, code: EMAIL_UNCONFIRMED_CODE }, 403);
 
-      // Admins can email anyone; everyone else only people in their own contacts.
+      // Admins can email anyone; everyone else only their own contacts who got in touch first.
       const { data: adminRole } = await svcClient
         .from("user_roles").select("id").eq("user_id", userId).eq("role", "admin").maybeSingle();
 
       if (!adminRole) {
         for (const recipient of recipients) {
-          const { data: lead } = await svcClient
-            .from("leads").select("id").eq("user_id", userId).ilike("email", recipient.replace(/([%_\\])/g, "\\$1")).limit(1).maybeSingle();
-          if (!lead) return json({ error: "Recipient not found in your contacts" }, 403);
+          const { data: matches } = await svcClient
+            .from("leads").select("id, source, from_customer").eq("user_id", userId)
+            .ilike("email", recipient.replace(/([%_\\])/g, "\\$1")).limit(50);
+          if (!matches?.length) return json({ error: "Recipient not found in your contacts" }, 403);
+          // A typed-in contact is not enough: the person must have reached out first (the server records that).
+          if (!matches.some(reachedOutFirst)) return json({ error: NOT_A_CUSTOMER_MESSAGE, code: NOT_A_CUSTOMER_CODE }, 403);
         }
       }
 

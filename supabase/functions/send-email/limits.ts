@@ -58,3 +58,20 @@ export function senderNameFor(profile: { name?: string | null; company?: string 
   const name = (profile?.company || profile?.name || "").replace(/\s+/g, " ").trim().slice(0, 40);
   return name ? `${name} via guzzl.pro` : "guzzl.pro";
 }
+
+/** A pro's own message only goes to someone who got in touch first. */
+export const NOT_A_CUSTOMER_CODE = "recipient_not_a_customer";
+export const NOT_A_CUSTOMER_MESSAGE =
+  "You can email people who contacted you through your card, booking page or the marketplace. This contact was added by hand, so email them from your own inbox.";
+
+const CUSTOMER_SOURCES: ReadonlySet<string> = new Set(["card_form", "booking", "marketplace"]);
+
+/**
+ * True when the server recorded that this contact reached out to the pro (`leads.from_customer`,
+ * which a browser can never set). Older rows have no marker, so their source decides.
+ */
+export function reachedOutFirst(lead: { from_customer?: boolean | null; source?: string | null } | null | undefined): boolean {
+  if (!lead) return false;
+  if (typeof lead.from_customer === "boolean") return lead.from_customer;
+  return CUSTOMER_SOURCES.has(lead.source ?? "");
+}

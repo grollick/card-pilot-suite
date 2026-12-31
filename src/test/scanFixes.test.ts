@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { isActiveAdmin } from "../../supabase/functions/_shared/adminAccess";
+import { reachedOutFirst } from "../../supabase/functions/send-email/limits";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const fn = (p: string) => read(`supabase/functions/${p}`);
@@ -108,5 +109,25 @@ describe("badges and ranking count only what the server saw", () => {
   it("AI usage can only be recorded against the caller's own business", () => {
     const policy = sql.split('ALTER POLICY "Users can record own usage events"')[1] ?? "";
     expect(policy.slice(0, 400)).toMatch(/business_id IS NULL OR business_id IN \(\s*SELECT b\.id FROM public\.businesses b WHERE b\.owner_user_id = \(SELECT auth\.uid\(\)\)/);
+  });
+});
+
+describe("a pro's own email only goes to someone who got in touch first", () => {
+  it("counts only what the server recorded, never a contact typed in by hand", () => {
+    expect(reachedOutFirst({ from_customer: true, source: "manual" })).toBe(true);
+    expect(reachedOutFirst({ from_customer: false, source: "card_form" })).toBe(false);
+    expect(reachedOutFirst({ from_customer: null, source: "booking" })).toBe(true);
+    for (const source of ["manual", "import", "business_card", "referral", "other", null]) {
+      expect(reachedOutFirst({ from_customer: null, source })).toBe(false);
+    }
+    expect(reachedOutFirst(null)).toBe(false);
+  });
+
+  it("is checked for every recipient before anything is sent", () => {
+    const src = fn("send-email/index.ts");
+    const check = src.indexOf("if (!matches.some(reachedOutFirst))");
+    expect(check).toBeGreaterThan(-1);
+    expect(check).toBeLessThan(src.indexOf("sendManagedTemplateEmail("));
+    expect(src).toContain('.select("id, source, from_customer").eq("user_id", userId)');
   });
 });
