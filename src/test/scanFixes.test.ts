@@ -85,7 +85,7 @@ describe("bookings and contacts on a public card", () => {
 describe("badges and ranking count only what the server saw", () => {
   it("a booking is proof only when it came through the booking form", () => {
     expect(body("proven_customer_count")).toMatch(/b\.from_customer\s+AND b\.status IN \('confirmed', 'completed'\)/);
-    expect(fn("create-booking/index.ts")).toContain("from_customer: true,");
+    expect(fn("create-booking/index.ts")).toContain("from_customer: !selfBooked");
     const guard = body("guard_booking_provenance");
     expect(guard).toContain("NEW.from_customer := false;");
     expect(guard).toContain("NEW.from_customer := OLD.from_customer;");

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { publicIp } from "./ip.ts";
+import { cleanVisitorMeta } from "./meta.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 
 const corsHeaders = {
@@ -16,9 +17,11 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { handle, meta } = body;
+    const handle = body?.handle;
+    // Only the known visitor details are kept; anything else in the request is dropped.
+    const meta = cleanVisitorMeta(body?.meta);
 
-    if (!handle) {
+    if (!handle || typeof handle !== "string" || handle.length > 100) {
       return new Response(
         JSON.stringify({ error: "Missing handle" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -54,7 +57,7 @@ serve(async (req) => {
     }
 
     // Parse device info from user agent
-    const ua = (meta?.user_agent || "").toLowerCase();
+    const ua = (meta.user_agent || "").toLowerCase();
     let device_type = "Desktop";
     let os = "Unknown";
     let browser = "Unknown";

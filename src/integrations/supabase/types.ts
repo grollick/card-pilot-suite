@@ -6588,6 +6588,7 @@ export type Database = {
           delivered_at: string | null
           devices_failed: number
           devices_sent: number
+          dispatch_ticket: string | null
           id: string
           image_url: string | null
           link: string
@@ -6615,6 +6616,7 @@ export type Database = {
           delivered_at?: string | null
           devices_failed?: number
           devices_sent?: number
+          dispatch_ticket?: string | null
           id?: string
           image_url?: string | null
           link?: string
@@ -6641,6 +6643,7 @@ export type Database = {
           delivered_at?: string | null
           devices_failed?: number
           devices_sent?: number
+          dispatch_ticket?: string | null
           id?: string
           image_url?: string | null
           link?: string
@@ -9191,6 +9194,7 @@ export type Database = {
           delivered_at: string | null
           devices_failed: number
           devices_sent: number
+          dispatch_ticket: string | null
           id: string
           image_url: string | null
           link: string
@@ -9270,6 +9274,29 @@ export type Database = {
         Returns: string
       }
       founders_spots_left: { Args: Record<PropertyKey, never>; Returns: number }
+      get_ab_variant_stats: {
+        Args: { p_test_id: string }
+        Returns: {
+          clicks: number
+          created_at: string
+          cta_text: string | null
+          headline: string | null
+          hero_visual_url: string | null
+          id: string
+          signups: number
+          subheadline: string | null
+          test_id: string
+          variant_key: string
+          views: number
+          weight: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "ab_test_variants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       get_active_boosts: {
         Args: Record<PropertyKey, never>
         Returns: {

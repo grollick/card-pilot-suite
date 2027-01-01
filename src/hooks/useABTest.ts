@@ -11,10 +11,15 @@ interface ABTestVariant {
   cta_text: string | null;
   hero_visual_url: string | null;
   weight: number;
-  views: number;
-  clicks: number;
-  signups: number;
+  /** Admin results only; a visitor's copy never has these. */
+  views?: number;
+  clicks?: number;
+  signups?: number;
 }
+
+// What a visitor's browser may read. The view, click and signup counts are for admins only
+// and are not readable through this table at all.
+export const AB_VARIANT_PUBLIC_COLUMNS = "id, test_id, variant_key, headline, subheadline, cta_text, hero_visual_url, weight";
 
 interface ABTest {
   id: string;
@@ -69,7 +74,7 @@ export function useABTest(section: string = "hero") {
 
       const { data: variants } = await (supabase as any)
         .from("ab_test_variants")
-        .select("*")
+        .select(AB_VARIANT_PUBLIC_COLUMNS)
         .eq("test_id", tests.id);
 
       return { test: tests as ABTest, variants: (variants || []) as ABTestVariant[] };
@@ -169,11 +174,8 @@ export function useABTestVariants(testId: string | undefined) {
     queryKey: ["ab-test-variants", testId],
     enabled: !!testId,
     queryFn: async () => {
-      const { data, error } = await (supabase as any)
-        .from("ab_test_variants")
-        .select("*")
-        .eq("test_id", testId)
-        .order("created_at");
+      // Results come from an admin-only database function, checked on the server.
+      const { data, error } = await (supabase as any).rpc("get_ab_variant_stats", { p_test_id: testId });
       if (error) throw error;
       return (data || []) as ABTestVariant[];
     },

@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { z } from 'npm:zod@3.23.8'
 import { sendManagedTemplateEmail } from '../_shared/transactional-email-templates/send-managed.ts'
+import { isActiveAdmin } from '../_shared/adminAccess.ts'
 
 const Body = z.object({
   recipientEmail: z.string().trim().email().max(255),
@@ -31,9 +32,10 @@ Deno.serve(async (req) => {
     const { data: authData } = token ? await client.auth.getUser(token) : { data: { user: null } }
     if (!authData.user) return json(401, { error: 'Please sign in again.' })
 
-    const { data: roles } = await client.from('user_roles').select('role')
-      .eq('user_id', authData.user.id).in('role', ['admin', 'founder']).limit(1)
-    if (!roles?.length) return json(403, { error: 'Only admins can do that.' })
+    // A suspended admin keeps their sign-in until it runs out, so the role alone is never enough.
+    if (!(await isActiveAdmin(client, authData.user.id, ['admin', 'founder']))) {
+      return json(403, { error: 'Only admins can do that.' })
+    }
 
     const parsed = Body.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return json(400, { error: 'Please check the invite details.', fields: parsed.error.flatten().fieldErrors })

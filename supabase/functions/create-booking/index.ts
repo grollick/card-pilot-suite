@@ -259,6 +259,11 @@ serve(async (req) => {
 
     const userId = profile.id;
 
+    // A pro booking their own card is saved, but never counts as a booking from a customer.
+    const bookerJwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data: booker } = isUserToken(bookerJwt) ? await supabase.auth.getUser(bookerJwt) : { data: { user: null } };
+    const selfBooked = booker?.user?.id === userId;
+
     // Only a card the public can see takes bookings, so a hidden or paused business cannot be booked or probed.
     const { data: live } = await supabase.rpc("account_has_public_card", { p_user_id: userId });
     if (live !== true) return json({ error: "Profile not found" }, 404);
@@ -311,7 +316,7 @@ serve(async (req) => {
         end_datetime: endDt.toISOString(),
         status: "requested",
         // Server-set: this booking came from a customer through the booking form.
-        from_customer: true,
+        from_customer: !selfBooked,
         timezone: bookingTimezone,
       })
       .select("id, start_datetime, end_datetime")

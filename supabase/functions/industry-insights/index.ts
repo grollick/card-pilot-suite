@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { MIN_BUSINESSES, enoughBusinesses, sharedServices } from "./privacy.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,15 +53,15 @@ serve(async (req) => {
     const { data: peerProfiles } = await admin
       .from("profiles")
       .select("id")
-      .eq("profession_id", profile.profession_id);
+      .eq("profession_id", profile.profession_id)
+      .not("is_demo", "is", true)
+      .not("is_suspended", "is", true);
 
     const peerIds = (peerProfiles ?? []).map(p => p.id);
     const peerCount = peerIds.length;
 
     // Averages are only shown when enough businesses are in the group that no single one can be worked out.
-    const MIN_PEERS = 5;
-    if (peerCount < MIN_PEERS) {
-      return new Response(JSON.stringify({
+    const notEnough = () => new Response(JSON.stringify({
         insights: {
           professionName: profession?.name ?? "Your Industry",
           peerCount,
@@ -71,7 +72,7 @@ serve(async (req) => {
           userComparison: null,
         },
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    if (peerCount < MIN_BUSINESSES) return notEnough();
 
     // ── Aggregate job data across peers ──
     const { data: allJobs } = await admin
@@ -125,19 +126,21 @@ serve(async (req) => {
 
     // ── Pricing benchmarks ──
     const approvedEstimates = estimates.filter(e => e.status === "approved" || e.status === "sent");
-    const totals = approvedEstimates.map(e => Number(e.grand_total)).filter(t => t > 0);
+    const pricedEstimates = approvedEstimates.filter(e => Number(e.grand_total) > 0);
+    // Counting accounts is not enough: the numbers must come from at least five different businesses
+    // that actually have prices, contacts and bookings in the period, or one business could be worked out.
+    if (!enoughBusinesses(pricedEstimates) || !enoughBusinesses(leads) || !enoughBusinesses(bookings)) return notEnough();
+    const totals = pricedEstimates.map(e => Number(e.grand_total));
     totals.sort((a, b) => a - b);
     const avgJobValue = totals.length > 0 ? Math.round(totals.reduce((a, b) => a + b, 0) / totals.length) : 0;
     const p25 = totals.length > 3 ? totals[Math.floor(totals.length * 0.25)] : (totals[0] ?? 0);
     const p75 = totals.length > 3 ? totals[Math.floor(totals.length * 0.75)] : (totals[totals.length - 1] ?? 0);
 
     // ── Trending services ──
-    const serviceCounts: Record<string, number> = {};
-    services.forEach(s => { serviceCounts[s.name] = (serviceCounts[s.name] || 0) + 1; });
-    const trendingServices = Object.entries(serviceCounts)
-      .sort((a, b) => b[1] - a[1])
+    // A service name only one or two businesses use would point straight at them.
+    const trendingServices = sharedServices(services)
       .slice(0, 6)
-      .map(([name, count]) => ({ name, popularity: Math.round((count / peerCount) * 100) }));
+      .map(({ name, count }) => ({ name, popularity: Math.round((count / peerCount) * 100) }));
 
     // ── Best booking times ──
     const hourCounts: Record<number, number> = {};
@@ -161,7 +164,8 @@ serve(async (req) => {
 
     // ── Marketing: best day to post ──
     const clicksByDay: Record<number, number> = {};
-    events.filter(e => e.event_type === "button_click").forEach(e => {
+    const clickEvents = events.filter(e => e.event_type === "button_click");
+    (enoughBusinesses(clickEvents) ? clickEvents : []).forEach(e => {
       const d = new Date(e.created_at).getDay();
       clicksByDay[d] = (clicksByDay[d] || 0) + 1;
     });
