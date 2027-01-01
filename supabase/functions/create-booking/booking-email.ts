@@ -45,7 +45,9 @@ export async function queueCustomerEmail(
   idempotencyKey: string,
   templateData: Record<string, unknown>,
 ): Promise<boolean> {
-  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData);
+  // The pro the booking is with, read from the booking itself, so their logo heads the email.
+  const { data: owner } = await client.from("bookings").select("user_id").eq("id", bookingId).maybeSingle();
+  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData, { proUserId: (owner as { user_id?: string } | null)?.user_id ?? null });
   if (outcome.status === "failed") {
     console.error("Booking email failed", { bookingId, templateName, error: outcome.error });
     return false;

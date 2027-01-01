@@ -442,6 +442,34 @@
       "when": 1798842354683,
       "tag": "0062_trust_tile_details",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1798842855602,
+      "tag": "0063_brand_logos",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1798843607698,
+      "tag": "0064_brand_logo_share_list_and_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1798844527933,
+      "tag": "0065_brand_logos_no_signed_out_table_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798845041728,
+      "tag": "0066_brand_logo_sync_skips_demo_listings",
+      "breakpoints": true
     }
   ]
 }

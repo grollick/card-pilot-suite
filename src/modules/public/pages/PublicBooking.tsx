@@ -2,6 +2,8 @@ import PushOptIn from "@/modules/notifications/components/PushOptIn";
 import type { RequestProof } from "@/lib/push";
 import { useState, useMemo, useEffect, useRef } from "react";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
+import { useBrandLogo } from "@/hooks/useBrandLogo";
+import { pickLogoOnPlate } from "@/lib/brandLogoPick";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { ArrowLeft, Clock, Check, Calendar, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,9 @@ function generateICS(
 export default function PublicBooking() {
   const { handle } = useParams();
   const { data, isLoading, isError, refetch } = usePublicBookingData(handle);
+  // The pro's brand logo on a small backing it reads on: white, or dark for a pale logo with no dark copy.
+  const { data: brandLogo } = useBrandLogo((data as any)?.profile?.id);
+  const bookingLogo = pickLogoOnPlate(brandLogo);
 
   const [notificationRequest, setNotificationRequest] = useState<RequestProof | null>(null);
   const [step, setStep] = useState(1);
@@ -269,6 +274,7 @@ export default function PublicBooking() {
                 <ArrowLeft className="h-4 w-4" />
               </button>
             )}
+            {bookingLogo && <img src={bookingLogo.url} alt={`${data.businessName} logo`} data-brand-logo data-logo-plate={bookingLogo.plate} style={{ backgroundColor: bookingLogo.plate }} className="h-10 w-auto max-w-[110px] flex-none rounded-md object-contain p-1" />}
             <div className="flex-1">
               <h1 className="font-bold">Book an Appointment</h1>
               <p className="text-xs text-muted-foreground">with {data.businessName}</p>

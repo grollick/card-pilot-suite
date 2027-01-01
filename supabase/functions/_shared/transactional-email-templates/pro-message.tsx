@@ -2,9 +2,14 @@
 import * as React from 'npm:react@18.3.1'
 import { Body, Container, Head, Hr, Html, Link, Preview, Section, Text } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+import { ProLogo } from './pro-logo.tsx'
 import { htmlToReact, htmlToText } from './html-to-react.ts'
 
 interface ProMessageProps {
+  /** The pro's logo, chosen on the server. */
+  proLogoUrl?: string
+  /** The backing the logo reads on, chosen on the server. */
+  proLogoPlate?: string
   /** Subject line, written by the sender. */
   subject?: string
   /** The message body as simple HTML; rebuilt as safe elements, never inserted raw. */
@@ -15,12 +20,13 @@ interface ProMessageProps {
 
 // One message from a pro (or from guzzl.pro) to one person: a reply to a contact, a follow-up
 // on their own request, a notice about their own account. Never a newsletter or a bulk send.
-const ProMessageEmail = ({ html, senderName }: ProMessageProps) => (
+const ProMessageEmail = ({ html, senderName, proLogoUrl, proLogoPlate }: ProMessageProps) => (
   <Html lang="en" dir="ltr">
     <Head />
     <Preview>{htmlToText(html) || (senderName ? `A message from ${senderName}` : 'You have a new message')}</Preview>
     <Body style={main}>
       <Container style={container}>
+        <ProLogo url={proLogoUrl} plate={proLogoPlate} name={senderName} />
         <Section style={bodyStyle}>{htmlToReact(html)}</Section>
         <Hr style={hr} />
         <Text style={footer}>

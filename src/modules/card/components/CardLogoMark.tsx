@@ -1,5 +1,6 @@
 import React from "react";
 import { ImagePlus } from "lucide-react";
+import { LogoImg } from "./BrandLogoContext";
 import { DEFAULT_LOGO, LOGO_SCALE, type CardLogoSettings, type LogoSpot } from "@/lib/cardLogo";
 
 /**
@@ -53,7 +54,8 @@ export default function CardLogoMark({ url, settings, base, spot, alt = "Logo", 
         boxShadow: [cfg.frosted ? "0 2px 10px rgba(5,11,26,0.18)" : "", cfg.glow ? `0 0 0 2px ${glowColor}73, 0 0 18px ${glowColor}8C` : ""].filter(Boolean).join(", ") || undefined,
         opacity: cfg.opacity / 100, cursor: onEdit ? "pointer" : undefined, ...style,
       }}>
-      <img src={url} alt={alt} style={{ display: "block", height: "100%", width: "auto", maxWidth: "100%", objectFit: "contain" }} />
+      {/* On its white backing the logo is judged against white; without it, against what the text colour here says is behind it. */}
+      <LogoImg saved={url} background={cfg.frosted ? "#ffffff" : /^#f/i.test(ink) ? "#0b1220" : "#ffffff"} alt={alt} style={{ display: "block", height: "100%", width: "auto", maxWidth: "100%", objectFit: "contain" }} />
     </span>
   );
 }

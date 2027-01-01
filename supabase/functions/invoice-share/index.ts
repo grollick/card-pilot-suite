@@ -8,6 +8,7 @@ import { INV_FIELDS, reportPayment } from "../_shared/invoice-share/report.ts";
 import { buildPayOnline } from "../_shared/paymentLinks.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 import { EMAIL_UNCONFIRMED_CODE, EMAIL_UNCONFIRMED_MESSAGE, isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
+import { proLogoOnPlate } from "../_shared/brandLogoServer.ts";
 import { isAccountSuspended, ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE } from "../_shared/accountStatus.ts";
 
 const json = (data: unknown, status = 200) =>
@@ -73,6 +74,7 @@ Deno.serve(async (req) => {
         const outcome = await sendManagedTemplateEmail(
           client, "invoice-sent", customerEmail, `invoice-sent-${inv.id}-${Date.now()}`,
           buildInvoiceEmailData(inv, business, lead),
+          { proUserId: user.id },
         );
         if (outcome.status === "failed") {
           console.error("Invoice email failed", outcome.error);
@@ -106,16 +108,17 @@ Deno.serve(async (req) => {
         await client.from("invoices").update({ status: next, viewed_at: new Date().toISOString() }).eq("id", inv.id).eq("status", "sent");
         inv.status = next;
       }
-      const [{ data: items }, { data: payments }, { data: business }, { data: lead }, { data: payPro }, { data: plan }] = await Promise.all([
+      const [{ data: items }, { data: payments }, { data: business }, { data: lead }, { data: payPro }, { data: plan }, { data: logo }] = await Promise.all([
         client.from("invoice_line_items").select("title,description,quantity,unit_price,line_total,sort_order").eq("invoice_id", inv.id).order("sort_order"),
         client.from("invoice_payments").select("amount,payment_method,paid_at").eq("invoice_id", inv.id).order("paid_at"),
         client.from("profiles").select("company,name,handle,phone,avatar_url").eq("id", inv.user_id).single(),
         inv.lead_id ? client.from("leads").select("name,company").eq("id", inv.lead_id).eq("user_id", inv.user_id).maybeSingle() : Promise.resolve({ data: null }),
         client.from("profiles").select("paypal_me_url,stripe_payment_link").eq("id", inv.user_id).single(),
         client.rpc("get_effective_plan", { p_user_id: inv.user_id }),
+        proLogoOnPlate(client, inv.user_id).then((data) => ({ data })),
       ]);
       (inv as any).pay_online = buildPayOnline(inv, payPro ?? {}, (plan as any)?.plan);
-      return json({ invoice: buildInvoicePayload(inv, items ?? [], payments ?? [], business ?? {}, lead as any) });
+      return json({ invoice: buildInvoicePayload(inv, items ?? [], payments ?? [], { ...(business ?? {}), logo_url: logo?.url ?? null, logo_plate: logo?.plate ?? null }, lead as any) });
     }
 
     if (body.action === "report_payment") {

@@ -78,19 +78,37 @@ export async function prepareLogoFile(file: File): Promise<{ blob: Blob; ext: st
   return { blob: out, ext: out.type === "image/webp" ? "webp" : "png" };
 }
 
-/** Checks, converts if needed and stores the logo in the pro's own folder; returns the address to save on the card. */
-export async function uploadCardLogo(file: File, userId: string): Promise<string> {
+const storeError = (error: { message?: string }): Error => {
+  const msg = String(error.message ?? "");
+  if (/too large|exceeded|maximum/i.test(msg)) return new Error("That file is too big. Logos can be up to 25 MB.");
+  if (/mime|type|row-level|policy/i.test(msg)) return new Error(`That file type can't be stored. Pick a ${LOGO_TYPES_TEXT} file.`);
+  return new Error("The logo didn't upload. Check your connection and try again.");
+};
+
+/** A file name inside the pro's folder: letters, numbers, dashes and one folder level only. */
+const safeName = (name: string) => (/^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(name) ? name : "logo");
+
+/**
+ * Checks, converts if needed and stores the logo in the pro's own folder; returns the address to save.
+ * `name` is the file's name there without its ending: "logo" for the card's own slot (replaced on each
+ * upload), or a dated name under "brand/" for a brand logo, so the original is always kept.
+ */
+export async function uploadCardLogo(file: File, userId: string, name = "logo"): Promise<string> {
   const problem = logoFileProblem(file);
   if (problem) throw new Error(problem);
   const { blob, ext } = await prepareLogoFile(file);
-  const path = `${userId}/logo.${ext}`;
+  const path = `${userId}/${safeName(name)}.${ext}`;
   const { error } = await supabase.storage.from("card-assets").upload(path, blob, { upsert: true, contentType: CONTENT_TYPE[ext] ?? blob.type });
-  if (error) {
-    const msg = String(error.message ?? "");
-    if (/too large|exceeded|maximum/i.test(msg)) throw new Error("That file is too big. Logos can be up to 25 MB.");
-    if (/mime|type|row-level|policy/i.test(msg)) throw new Error(`That file type can't be stored. Pick a ${LOGO_TYPES_TEXT} file.`);
-    throw new Error("The logo didn't upload. Check your connection and try again.");
-  }
+  if (error) throw storeError(error);
   const { data } = supabase.storage.from("card-assets").getPublicUrl(path);
   return `${data.publicUrl}?t=${Date.now()}`;
+}
+
+/** Stores a copy the app made of a logo (cleaned, white or dark), always a PNG, beside the original. */
+export async function uploadLogoVersion(png: Blob, userId: string, name: string): Promise<string> {
+  if (png.size > LOGO_MAX_BYTES) throw new Error("That file is too big. Logos can be up to 25 MB.");
+  const path = `${userId}/${safeName(name)}.png`;
+  const { error } = await supabase.storage.from("card-assets").upload(path, png, { upsert: true, contentType: "image/png" });
+  if (error) throw storeError(error);
+  return supabase.storage.from("card-assets").getPublicUrl(path).data.publicUrl;
 }

@@ -56,7 +56,7 @@ export function buildInvoicePayload(
   inv: Record<string, any>,
   items: Array<Record<string, any>>,
   payments: Array<Record<string, any>>,
-  business: { company?: string | null; name?: string | null; handle?: string | null; phone?: string | null; avatar_url?: string | null },
+  business: { company?: string | null; name?: string | null; handle?: string | null; phone?: string | null; avatar_url?: string | null; logo_url?: string | null; logo_plate?: string | null },
   customer: { name?: string | null; company?: string | null } | null,
 ) {
   return {
@@ -82,7 +82,11 @@ export function buildInvoicePayload(
       name: (business.company || "").trim() || (business.name || "").trim() || "Your pro",
       phone: business.phone ?? null,
       handle: business.handle ?? null,
-      logo_url: business.avatar_url ?? null,
+      // The pro's brand logo (the copy that reads on a white page), else their photo as before.
+      logo_url: business.logo_url ?? business.avatar_url ?? null,
+      logo_is_brand: !!business.logo_url,
+      // The backing the logo reads on: white, or dark for a pale logo with no dark copy.
+      logo_plate: business.logo_url ? business.logo_plate ?? null : null,
     },
     line_items: items.map((li) => ({
       title: li.title, description: li.description ?? null,

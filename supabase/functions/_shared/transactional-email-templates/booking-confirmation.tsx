@@ -16,10 +16,15 @@ import {
   Hr,
 } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+import { ProLogo } from './pro-logo.tsx'
 
 const SITE_NAME = 'guzzl.pro'
 
 interface BookingConfirmationProps {
+  /** The pro's logo, chosen on the server. */
+  proLogoUrl?: string
+  /** The backing the logo reads on, chosen on the server. */
+  proLogoPlate?: string
   customerName?: string
   serviceName?: string
   date?: string
@@ -37,7 +42,7 @@ const BookingConfirmationEmail = ({
   time,
   providerName,
   handle,
-  confirmUrl,
+  confirmUrl, proLogoUrl, proLogoPlate
 }: BookingConfirmationProps) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -46,6 +51,7 @@ const BookingConfirmationEmail = ({
     </Preview>
     <Body style={main}>
       <Container style={container}>
+        <ProLogo url={proLogoUrl} plate={proLogoPlate} name={providerName} />
         <Text style={brand}>
           <span style={brandBold}>guzzl</span>
           <span style={brandDot}>.pro</span>

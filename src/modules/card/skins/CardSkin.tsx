@@ -10,6 +10,7 @@ import type { TrustTile } from "@/lib/trust";
 import { formatServicePrice } from "@/lib/serviceDisplay";
 import { serviceIcon } from "@/lib/serviceIcons";
 import { skinMotion } from "./skinMotion";
+import { LogoImg } from "../components/BrandLogoContext";
 import TrustDetailsSheet from "./TrustDetailsSheet";
 import { templateForLayout } from "@/lib/cardTemplates";
 import type { CardAction } from "../components/CardTemplateHero";
@@ -35,6 +36,8 @@ export interface CardSkinProps {
   theme: ResolvedCardTheme;
   name: string;
   company?: string | null;
+  /** The card's logo, drawn small above the sign-off (the brand logo copy that reads on this design). */
+  logoUrl?: string | null;
   city?: string | null;
   verified?: boolean;
   sections: Array<{ id: string; label?: string; enabled?: boolean; content?: any }>;
@@ -565,6 +568,7 @@ export default function CardSkin(p: CardSkinProps) {
       )}
       <footer className="sk-foot" data-skin-section="footer">
         <div className="sk-rule" aria-hidden><i /><b /><i /></div>
+        {p.logoUrl && /^#[0-9a-f]{6}$/i.test(look.bg) && <LogoImg saved={p.logoUrl} background={look.bg} alt={company ? `${company} logo` : "Logo"} className="sk-foot-logo" loading="lazy" />}
         <p className="sk-sign sk-foil sk-grad">{signName}</p>
         {signSub.filter(Boolean).length > 0 && <p className="sk-foot-sub">{signSub.filter(Boolean).join(" · ")}</p>}
         <p className="sk-powered" data-card-powered>

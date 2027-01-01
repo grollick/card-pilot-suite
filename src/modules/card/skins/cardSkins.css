@@ -743,3 +743,6 @@
 .sk-sheet[data-tone="dark"] .sk-sheet-link { color: #93c5fd; }
 @keyframes sk-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sk-sheet { animation: none; } }
+
+/* The logo above the sign-off. */
+.sk-foot-logo { display: block; height: 40px; width: auto; max-width: 160px; margin: 0 auto 14px; object-fit: contain; }

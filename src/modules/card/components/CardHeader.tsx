@@ -1,4 +1,5 @@
 import { cardInkOf, inkOn } from "@/lib/cardInk";
+import { LogoImg } from "./BrandLogoContext";
 import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React, { useRef } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
@@ -361,7 +362,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
         ...(logoHandleProps?.style ?? {}),
       }}
     >
-      <img src={logoUrl} alt="logo" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
+      <LogoImg saved={logoUrl} background={logoFrostedBg ? "#ffffff" : /^#[0-9a-f]{6}$/i.test(palette.background ?? "") ? palette.background : "#ffffff"} alt="logo" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
     </motion.div>
   ) : null;
 
@@ -394,7 +395,7 @@ function CardHeaderRaw({ theme, name, boldLastName, uppercaseName, nameLetterSpa
         flexShrink: 0,
       }}
     >
-      <img src={logoUrl} alt="logo" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
+      <LogoImg saved={logoUrl} background={logoFrostedBg ? "#ffffff" : /^#[0-9a-f]{6}$/i.test(palette.background ?? "") ? palette.background : "#ffffff"} alt="logo" style={{ maxHeight: "100%", maxWidth: "100%", objectFit: "contain" }} />
     </motion.div>
   ) : null;
 

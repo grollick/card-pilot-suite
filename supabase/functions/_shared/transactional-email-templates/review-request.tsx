@@ -15,10 +15,15 @@ import {
   Hr,
 } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
+import { ProLogo } from './pro-logo.tsx'
 
 const SITE_NAME = 'guzzl.pro'
 
 interface ReviewRequestProps {
+  /** The pro's logo, chosen on the server. */
+  proLogoUrl?: string
+  /** The backing the logo reads on, chosen on the server. */
+  proLogoPlate?: string
   customerName?: string
   providerName?: string
   serviceName?: string
@@ -29,7 +34,7 @@ const ReviewRequestEmail = ({
   customerName,
   providerName,
   serviceName,
-  handle,
+  handle, proLogoUrl, proLogoPlate
 }: ReviewRequestProps) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -38,6 +43,7 @@ const ReviewRequestEmail = ({
     </Preview>
     <Body style={main}>
       <Container style={container}>
+        <ProLogo url={proLogoUrl} plate={proLogoPlate} name={providerName} />
         <Text style={brand}>
           <span style={brandBold}>guzzl</span>
           <span style={brandDot}>.pro</span>

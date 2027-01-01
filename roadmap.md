@@ -128,10 +128,11 @@
 - [ ] Cards have no FAQ section; the owner decides whether to add one (extra notes cover it for now).
 
 # Card fix pack (2027-01-01)
-- [ ] 1. Trust panel and other late sections always become visible; test.
-- [ ] 2. Trust tiles open a details sheet.
-- [ ] 3. Service icons: whole-word matches, neutral default, per-service pick; tests.
-- [ ] 4. Admin screenshot button off public cards.
-- [ ] 5. One brand logo per pro used everywhere, columns kept in sync.
-- [ ] 6. Automatic logo clean-up on paid plans (transparent, white, dark, contrast pick, undo).
-- [ ] Checks: Gary's card at 375px, three sample logos with an example.com account, all tests.
+- [x] 1. Trust panel and other late sections always become visible; test.
+- [x] 2. Trust tiles open a details sheet.
+- [x] 3. Service icons: whole-word matches, neutral default, per-service pick; tests.
+- [x] 4. Admin screenshot button off public cards.
+- [x] 5. One brand logo per pro used everywhere, columns kept in sync.
+- [x] 6. Automatic logo clean-up on paid plans (transparent, white, dark, contrast pick, undo).
+- [x] Checks: Gary's card at 375px, three sample logos with an example.com account, all tests.
+- [ ] Not checked: a real email carrying the logo, a live invoice or estimate page, Gary's own admin view. Old unused brand-kit logo file left in storage; Gary's logo has no cleaned copies until he runs the clean-up.

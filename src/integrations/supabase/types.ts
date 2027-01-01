@@ -1545,6 +1545,68 @@ export type Database = {
           },
         ]
       }
+      brand_logos: {
+        Row: {
+          clean_url: string | null
+          created_at: string
+          dark_url: string | null
+          has_background: boolean
+          ink: string | null
+          original_url: string
+          updated_at: string
+          use_clean: boolean
+          use_dark: boolean
+          use_white: boolean
+          user_id: string
+          white_url: string | null
+          brand_logo_main: string | null
+        }
+        ComputedFields: "brand_logo_main"
+        Insert: {
+          clean_url?: string | null
+          created_at?: string
+          dark_url?: string | null
+          has_background?: boolean
+          ink?: string | null
+          original_url: string
+          updated_at?: string
+          use_clean?: boolean
+          use_dark?: boolean
+          use_white?: boolean
+          user_id: string
+          white_url?: string | null
+        }
+        Update: {
+          clean_url?: string | null
+          created_at?: string
+          dark_url?: string | null
+          has_background?: boolean
+          ink?: string | null
+          original_url?: string
+          updated_at?: string
+          use_clean?: boolean
+          use_dark?: boolean
+          use_white?: boolean
+          user_id?: string
+          white_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_logos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "client_safe_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brand_logos_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bug_issues: {
         Row: {
           created_at: string
@@ -9262,6 +9324,19 @@ export type Database = {
       account_card_limit: { Args: { p_user_id: string }; Returns: number }
       account_has_public_card: { Args: { p_user_id: string }; Returns: boolean }
       account_is_free_tier: { Args: { p_user_id: string }; Returns: boolean }
+      brand_logo_main: {
+        Args: {
+          b: Omit<
+            Database["public"]["Tables"]["brand_logos"]["Row"],
+            Database["public"]["Tables"]["brand_logos"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      brand_logo_url_ok: {
+        Args: { p_url: string; p_user_id: string }
+        Returns: boolean
+      }
       capture_lead: {
         Args: {
           p_activity_description?: string
@@ -9419,6 +9494,7 @@ export type Database = {
           start_time: string
         }[]
       }
+      get_brand_logo: { Args: { p_user_id: string }; Returns: Json }
       get_busy_times_by_user: {
         Args: { p_user_id: string }
         Returns: {
@@ -9452,6 +9528,7 @@ export type Database = {
           handle: string
           job_title: string
           listed: boolean
+          logo_url: string
           name: string
           photo_url: string
           slug: string

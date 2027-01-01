@@ -6,6 +6,7 @@ import {
   statusAfterSend, statusAfterView, type EstimateStatus,
 } from "./logic.ts";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
+import { proLogoOnPlate } from "../_shared/brandLogoServer.ts";
 import { ACCOUNT_SUSPENDED_CODE, ACCOUNT_SUSPENDED_MESSAGE, isAccountSuspended } from "../_shared/accountStatus.ts";
 import { EMAIL_UNCONFIRMED_CODE, EMAIL_UNCONFIRMED_MESSAGE, isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
 
@@ -26,8 +27,8 @@ function newToken() {
   return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
-async function queueEmail(client: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>, customerEmail?: string | null) {
-  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData, { customerEmail });
+async function queueEmail(client: SupabaseClient, templateName: string, recipientEmail: string, idempotencyKey: string, templateData: Record<string, unknown>, customerEmail?: string | null, proUserId?: string | null) {
+  const outcome = await sendManagedTemplateEmail(client, templateName, recipientEmail, idempotencyKey, templateData, { customerEmail, proUserId });
   if (outcome.status === "failed") {
     console.error("Estimate email failed", { templateName, error: outcome.error });
     return false;
@@ -101,7 +102,7 @@ Deno.serve(async (req) => {
             ? new Date(`${est.expiry_date}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
             : undefined,
           viewUrl: link,
-        });
+        }, undefined, user.id);
       }
 
       const next = statusAfterSend(est.status as EstimateStatus);
@@ -133,13 +134,14 @@ Deno.serve(async (req) => {
       }
       // An expired estimate only says who it was from and when it ran out; its contents are not loaded.
       const live = !isExpiredForCustomer(est as any);
-      const [{ data: sections }, { data: items }, { data: business }, { data: lead }] = await Promise.all([
+      const [{ data: sections }, { data: items }, { data: business }, { data: logo }, { data: lead }] = await Promise.all([
         live ? client.from("estimate_sections").select("id,name,sort_order").eq("estimate_id", est.id) : Promise.resolve({ data: [] }),
         live ? client.from("estimate_line_items").select("section_id,title,description,quantity,unit,line_total,tax_percent,is_optional,sort_order").eq("estimate_id", est.id) : Promise.resolve({ data: [] }),
         client.from("profiles").select("company,name,handle,phone,avatar_url").eq("id", est.user_id).single(),
+        proLogoOnPlate(client, est.user_id).then((data) => ({ data })),
         est.lead_id ? client.from("leads").select("name").eq("id", est.lead_id).eq("user_id", est.user_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
-      return json({ estimate: buildCustomerPayload(est, sections ?? [], items ?? [], business ?? {}, (lead as any)?.name) });
+      return json({ estimate: buildCustomerPayload(est, sections ?? [], items ?? [], { ...(business ?? {}), logo_url: logo?.url ?? null, logo_plate: logo?.plate ?? null }, (lead as any)?.name) });
     }
 
     // ── Customer approves or declines ──

@@ -421,6 +421,8 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
   const handleCoverFlipXChange = makeThemeHandler("cover_flip_x", setCoverFlipX);
   const handleCoverHeightChange = makeThemeHandler("cover_height", setCoverHeight);
   const handleLogoChange = makeThemeHandler("logo_url", setLogoUrl);
+  /** This card carries its own logo instead of following the brand logo. */
+  const handleLogoOwnChange = (own: boolean) => saveThemeField({ logo_own: own });
   const handleLogoFrostedBgChange = makeThemeHandler("logo_frosted_bg", setLogoFrostedBg);
   const handleLogoGlowChange = makeThemeHandler("logo_glow", setLogoGlow);
   const handleLogoOpacityChange = makeThemeHandler("logo_opacity", setLogoOpacity);
@@ -594,7 +596,7 @@ export function useCardBuilderState({ hasPro = true }: { hasPro?: boolean } = {}
     logoUrl, logoFrostedBg, logoGlow, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap, logoVerticalAlign, logoCustomPosition,
     handleAvatarChange, handleCoverChange,
     handleAvatarBgColorChange, handleAvatarRotationChange, handleCoverOffsetYChange, handleCoverFlipXChange, handleCoverHeightChange,
-    handleLogoChange, handleLogoFrostedBgChange, handleLogoGlowChange,
+    handleLogoChange, handleLogoOwnChange, handleLogoFrostedBgChange, handleLogoGlowChange,
     handleLogoOpacityChange, handleLogoPaddingChange, handleLogoPositionChange, handleLogoSizeChange, handleLogoNameGapChange, handleLogoVerticalAlignChange, handleLogoCustomPositionChange,
     // CTA & Social
     ctaConfig, ctaIconsOnly, setCtaIconsOnly,

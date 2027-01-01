@@ -183,6 +183,7 @@ serve(async (req) => {
           {
             fromName: senderName ? `${senderName.slice(0, 40)} via guzzl.pro` : undefined,
             replyTo: profile.email ? customerReplyTo(profile.email) : BUSINESS_CONTACT_EMAIL,
+            proUserId: followup.user_id,
             metadata: { user_id: followup.user_id, email_type: "follow_up", followup_id: followup.id },
           },
         );

@@ -86,6 +86,9 @@ import CardSkin from "@/modules/card/skins/CardSkin";
 import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
 import { ownDocumentUrl, useCardTrust, trustApi } from "@/hooks/useTrust";
 import { TRUST_SETTINGS_PATH } from "@/lib/trust";
+import { useBrandLogo } from "@/hooks/useBrandLogo";
+import { BrandLogoProvider } from "@/modules/card/components/BrandLogoContext";
+import { logoReadsOn, LOGO_PLACE_BG } from "@/lib/brandLogoPick";
 import { TrustDocumentViewer } from "@/modules/trust/components/TrustSettings";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { Helmet } from "react-helmet-async";
@@ -266,6 +269,9 @@ export default function PublicCard() {
   // Live template: the postal code or ZIP a visitor typed under "Am I covered?", handed to the quote request.
   const [coveredCode, setCoveredCode] = useState<string | null>(null);
   // Premium templates: the skin that draws everything under the top of the card, and the real open times it shows.
+// The pro's one brand logo. A card with a logo of its own draws that instead.
+  const { data: brandLogo } = useBrandLogo(data?.profile?.id);
+  const cardBrand = (cardThemeJson as any)?.logo_own === true ? null : brandLogo ?? null;
   const skin = useMemo(() => skinLook(theme), [theme]);
   const picks = useBookingPicks(handle, !!skin && !!data?.hasAvailability, (data as any)?.availability, 5);
   // Trust panel: only on a Premium design, and only what the server says is true today for a paid account.
@@ -352,6 +358,8 @@ export default function PublicCard() {
 
   const { card, services, recentViewCount } = data!;
   const isOwner = user?.id === profile.id;
+  // The logo in the middle of the QR code: the brand logo copy that reads on white (none when no copy would), or this card's own logo.
+  const qrLogo = cardBrand ? logoReadsOn(cardBrand, LOGO_PLACE_BG.qr) : ((cardThemeJson as any)?.logo_url as string) || null;
   const isUnpublished = !card || card.status !== "published";
 
   // Non-owners cannot see unpublished cards
@@ -588,7 +596,7 @@ export default function PublicCard() {
 
   if (isModernLayout) {
     return (
-      <ExampleCardContext.Provider value={isDemo}>
+      <ExampleCardContext.Provider value={isDemo}><BrandLogoProvider brand={cardBrand}>
         {isDemo && <ExampleCardBanner />}
         {offlineCopy && <OfflineCardNote />}
         {cardMetadata}
@@ -663,12 +671,12 @@ export default function PublicCard() {
           onCtaClick={handleCtaClick}
           isOwner={isOwner}
         />
-      </ExampleCardContext.Provider>
+      </BrandLogoProvider></ExampleCardContext.Provider>
     );
   }
 
   return (
-    <ExampleCardContext.Provider value={isDemo}>
+    <ExampleCardContext.Provider value={isDemo}><BrandLogoProvider brand={cardBrand}>
     {isDemo && <ExampleCardBanner />}
     {offlineCopy && <OfflineCardNote />}
     <div
@@ -1038,6 +1046,7 @@ export default function PublicCard() {
             <div style={{ position: "relative", zIndex: 2 }}>
               <CardSkin
                 theme={theme}
+                logoUrl={(themeJson.logo_url as string) || null}
                 name={profile.name || "Your Name"}
                 company={themeJson.show_company !== false ? ((card as any)?.company || profile.company) : null}
                 city={profile.city}
@@ -1107,7 +1116,7 @@ export default function PublicCard() {
                   </div>
                 }
               />
-              <QRShareDialog url={cardUrl} name={profile.name || "Contact"} open={qrOpen} onOpenChange={setQrOpen} hideTrigger />
+              <QRShareDialog url={cardUrl} name={profile.name || "Contact"} logoUrl={qrLogo} open={qrOpen} onOpenChange={setQrOpen} hideTrigger />
               <TrustDocumentViewer document={trustDocument} onClose={() => setTrustDocument(null)} publicCopy={trustDocument?.publicCopy ?? true} />
             </div>
           );
@@ -1129,7 +1138,7 @@ export default function PublicCard() {
 
           {/* ── Sharing Tools ── */}
           <div style={{ display: "grid", gridTemplateColumns: `repeat(${walletPassesReady() ? 3 : 2}, 1fr)`, gap: 10 }}>
-            <QRShareDialog url={cardUrl} name={profile.name || "Contact"} />
+            <QRShareDialog url={cardUrl} name={profile.name || "Contact"} logoUrl={qrLogo} />
             <NFCShareDialog url={cardUrl} name={profile.name || "Contact"} />
             <WalletPassDialog handle={handle!} name={profile.name || "Contact"} />
           </div>
@@ -2007,6 +2016,6 @@ export default function PublicCard() {
         isOwner={isOwner}
       />)}
     </div>
-    </ExampleCardContext.Provider>
+    </BrandLogoProvider></ExampleCardContext.Provider>
   );
 }

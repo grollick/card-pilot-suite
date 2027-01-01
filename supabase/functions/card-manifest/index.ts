@@ -1,6 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { proLogoFor } from "../_shared/brandLogoServer.ts";
+import { LOGO_PLACE_BG } from "../_shared/brandLogoPick.ts";
 
 // App details for ONE public card, so a customer can keep that card on their home screen: the icon
 // opens guzzl.pro/handle (or /handle/slug) with the pro's name and photo. Public, read-only, and it
@@ -16,12 +18,12 @@ const Query = z.object({
 });
 
 const STORAGE_MARKER = "/storage/v1/object/public/";
-function squareIcon(photo: unknown, size: number): string | null {
+function squareIcon(photo: unknown, size: number, fit: "cover" | "contain" = "cover"): string | null {
   const value = typeof photo === "string" ? photo.trim() : "";
   const at = value.indexOf(STORAGE_MARKER);
   if (!/^https:\/\//i.test(value) || at === -1) return null;
   const path = value.slice(at + STORAGE_MARKER.length).split("?")[0];
-  return `${value.slice(0, at)}/storage/v1/render/image/public/${path}?width=${size}&height=${size}&resize=cover&quality=80`;
+  return `${value.slice(0, at)}/storage/v1/render/image/public/${path}?width=${size}&height=${size}&resize=${fit}&quality=80`;
 }
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -63,7 +65,9 @@ Deno.serve(async (req) => {
     const path = slug ? `/${handle}/${slug}` : `/${handle}`;
     const name = clean(profile.name, 45) || clean(card.company, 45) || clean(profile.company, 45) || "guzzl.pro";
     const short = (clean(profile.name, 40).split(" ")[0] || name).slice(0, 12);
-    const photoIcons = [192, 512].map((size) => ({ src: squareIcon(profile.avatar_url, size), sizes: `${size}x${size}` })).filter((i) => i.src);
+    // The pro's brand logo is the icon when they have one (the copy that reads on white, fitted whole into the square); else their photo.
+    const logo = await proLogoFor(db, profile.id as string, { background: LOGO_PLACE_BG.listing, raster: true, mustRead: true });
+    const photoIcons = [192, 512].map((size) => ({ src: logo ? squareIcon(logo, size, "contain") : squareIcon(profile.avatar_url, size), sizes: `${size}x${size}` })).filter((i) => i.src);
     const icons = photoIcons.length
       ? photoIcons.map((i) => ({ ...i, purpose: "any" }))
       : [

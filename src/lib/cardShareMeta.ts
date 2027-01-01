@@ -21,6 +21,8 @@ export interface CardShareRow {
   tagline?: string | null;
   photo_url?: string | null;
   cover_url?: string | null;
+  /** The pro's logo as uploaded: the preview picture when the card has no cover or profile photo. */
+  logo_url?: string | null;
   listed?: boolean | null;
   updated_at?: string | null;
 }
@@ -51,9 +53,11 @@ export function cardSharePath(handle: unknown, slug?: unknown): string | null {
  * A stored picture, cropped by the file service to the 1200 x 630 box previews expect
  * (a picture smaller than that is sent as it is). Any other https picture is used unchanged.
  */
-export function shareImageUrl(url: unknown): string | null {
+export function shareImageUrl(url: unknown, /** "contain" shows a logo whole instead of cropping it. */ fit: "cover" | "contain" = "cover"): string | null {
   const value = typeof url === "string" ? url.trim() : "";
   if (!/^https:\/\//i.test(value)) return null;
+  // Preview robots do not draw vector pictures.
+  if (fit === "contain" && /\.svg(\?|$)/i.test(value)) return null;
   const marker = "/storage/v1/object/public/";
   const at = value.indexOf(marker);
   if (at === -1) return value;
@@ -62,7 +66,7 @@ export function shareImageUrl(url: unknown): string | null {
   const params = new URLSearchParams({
     width: String(SHARE_IMAGE_WIDTH),
     height: String(SHARE_IMAGE_HEIGHT),
-    resize: "cover",
+    resize: fit,
     quality: "80",
   });
   if (version) params.set("t", version);
@@ -100,7 +104,7 @@ export function cardShareMeta(row: CardShareRow): CardShareMeta | null {
     title,
     shareTitle,
     description,
-    image: shareImageUrl(row.cover_url) ?? shareImageUrl(row.photo_url) ?? DEFAULT_SHARE_IMAGE,
+    image: shareImageUrl(row.cover_url) ?? shareImageUrl(row.photo_url) ?? shareImageUrl(row.logo_url, "contain") ?? DEFAULT_SHARE_IMAGE,
     imageAlt: [who, whatWhere].filter(Boolean).join(", "),
   };
 }

@@ -10,6 +10,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { CardTextProvider, cardTextOf, nameStyleOf, scaleSize, scaleTextTree } from "@/lib/cardText";
 import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, type BrandShapeId } from "@/lib/cardTemplates";
 import { DEFAULT_LOGO, LOGO_SCALE, TEMPLATE_LOGO, logoSpotFor, type CardLogoSettings } from "@/lib/cardLogo";
+import { LogoImg } from "./BrandLogoContext";
 import GalleryLightbox from "./GalleryLightbox";
 import { WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
@@ -280,7 +281,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
           boxShadow: [plate ? "0 2px 10px rgba(5,11,26,0.18)" : "", logoCfg.glow ? `0 0 0 2px ${rgba(brand, 0.45)}, 0 0 18px ${rgba(brand, 0.55)}` : ""].filter(Boolean).join(", ") || undefined,
           opacity: logoCfg.opacity / 100, cursor: logoEdit ? "pointer" : undefined, ...o.style,
         }}>
-        <img src={p.logoUrl} alt={company ? `${company} logo` : "Logo"} style={{ display: "block", height: "100%", width: "auto", maxWidth: "100%", objectFit: "contain" }} />
+        {/* The copy of the brand logo that reads here: on its white plate, or straight on the template. */}
+        <LogoImg saved={p.logoUrl} background={plate ? "#ffffff" : dark ? "#0b1220" : "#ffffff"} alt={company ? `${company} logo` : "Logo"} style={{ display: "block", height: "100%", width: "auto", maxWidth: "100%", objectFit: "contain" }} />
       </span>
     );
   };

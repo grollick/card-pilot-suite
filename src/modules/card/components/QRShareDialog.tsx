@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { QrCode, Download, Copy, Check, Share2 } from "lucide-react";
 import { useState, useRef, useCallback } from "react";
 import { toast } from "sonner";
+import { useBrandLogoContext } from "./BrandLogoContext";
+import { LOGO_PLACE_BG, logoReadsOn } from "@/lib/brandLogoPick";
 
 interface QRShareDialogProps {
   url: string;
@@ -14,9 +16,14 @@ interface QRShareDialogProps {
   onOpenChange?: (open: boolean) => void;
   /** Hide the built-in button when another control opens the dialog. */
   hideTrigger?: boolean;
+  /** The logo in the middle of the code. Left out, the pro's brand logo is used where the page provides it. */
+  logoUrl?: string | null;
 }
 
-export default function QRShareDialog({ url, name = "Card", size = 200, open, onOpenChange, hideTrigger }: QRShareDialogProps) {
+export default function QRShareDialog({ url, name = "Card", size = 200, open, onOpenChange, hideTrigger, logoUrl: givenLogo }: QRShareDialogProps) {
+  const brand = useBrandLogoContext();
+  // The copy of the logo that reads on the code's white background; none when no copy would be seen there.
+  const logoUrl = givenLogo !== undefined ? givenLogo : logoReadsOn(brand, LOGO_PLACE_BG.qr);
   const [copied, setCopied] = useState(false);
   const svgRef = useRef<HTMLDivElement>(null);
 
@@ -36,15 +43,31 @@ export default function QRShareDialog({ url, name = "Card", size = 200, open, on
     const img = new Image();
     canvas.width = size * 2;
     canvas.height = size * 2;
-    img.onload = () => {
-      ctx?.drawImage(img, 0, 0, size * 2, size * 2);
+    const save = () => {
       const link = document.createElement("a");
       link.download = `${name.replace(/\s+/g, "-").toLowerCase()}-qr.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     };
+    img.onload = () => {
+      ctx?.drawImage(img, 0, 0, size * 2, size * 2);
+      if (!logoUrl || !ctx) return save();
+      // A picture inside the code's drawing is not carried into the saved file, so the logo is drawn onto it here.
+      const mark = new Image();
+      mark.crossOrigin = "anonymous";
+      mark.onload = () => {
+        const box = size * 2 * 0.22, k = Math.min(box / mark.width, box / mark.height);
+        const w = mark.width * k, h = mark.height * k;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(size - box / 2, size - box / 2, box, box);
+        ctx.drawImage(mark, size - w / 2, size - h / 2, w, h);
+        save();
+      };
+      mark.onerror = save;
+      mark.src = logoUrl;
+    };
     img.src = "data:image/svg+xml;base64," + btoa(svgData);
-  }, [name, size]);
+  }, [name, size, logoUrl]);
 
   const handleNativeShare = useCallback(async () => {
     if (navigator.share) {
@@ -73,8 +96,9 @@ export default function QRShareDialog({ url, name = "Card", size = 200, open, on
               size={size}
               bgColor="#ffffff"
               fgColor="#000000"
-              level="M"
+              level={logoUrl ? "H" : "M"}
               includeMargin={false}
+              imageSettings={logoUrl ? { src: logoUrl, height: Math.round(size * 0.22), width: Math.round(size * 0.22), excavate: true, crossOrigin: "anonymous" } : undefined}
             />
           </div>
           <p className="text-xs text-muted-foreground text-center break-all max-w-[200px]">{url}</p>

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { sendTemplateEmail } from './send-email.ts'
 import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from '../contact.ts'
+import { proLogoOnPlate } from '../brandLogoServer.ts'
 
 /**
  * Emails guzzl.pro itself writes (account, plan and activity notices). Replies go to the
@@ -35,6 +36,8 @@ export interface ManagedEmailOptions {
   replyTo?: string | null
   /** Display name before the sending address, e.g. "Mike's Plumbing via guzzl.pro". */
   fromName?: string | null
+  /** The pro this email is sent for: their brand logo (the copy that reads on white) goes at the top. Never for system notices. */
+  proUserId?: string | null
   /** Saved with the audit row (who sent it and why), so per-account limits can be counted. */
   metadata?: Record<string, unknown>
 }
@@ -76,9 +79,14 @@ export async function sendManagedTemplateEmail(
   const messageId = crypto.randomUUID()
   const meta = options.metadata ? { metadata: options.metadata } : {}
   try {
+    // The logo is looked up here, from the pro's own record; a caller cannot supply an address.
+    const { proLogoUrl: _ignored, proLogoPlate: _ignoredPlate, ...safeData } = templateData as Record<string, unknown> & { proLogoUrl?: unknown; proLogoPlate?: unknown }
+    const proLogo = options.proUserId && !SYSTEM_REPLY_TEMPLATES.has(templateName)
+      ? await proLogoOnPlate(client as never, options.proUserId, { raster: true })
+      : null
     const result = await sendTemplateEmail(templateName, recipientEmail, {
       idempotencyKey,
-      templateData,
+      templateData: proLogo ? { ...safeData, proLogoUrl: proLogo.url, proLogoPlate: proLogo.plate } : safeData,
       ...(options.essential ? { essential: true } : {}),
       ...(options.fromName ? { fromName: options.fromName } : {}),
       replyTo: CUSTOMER_REPLY_TEMPLATES.has(templateName)

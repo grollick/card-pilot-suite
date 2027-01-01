@@ -17,7 +17,7 @@ interface CustomerEstimate {
   subtotal: number; discount: number; tax_total: number; grand_total: number; deposit: number | null;
   sections: { title: string; items: Item[] }[];
   customer_first_name: string;
-  business: { name: string; handle: string | null; phone: string | null; avatar_url: string | null };
+  business: { name: string; handle: string | null; phone: string | null; avatar_url: string | null; logo_url?: string | null; logo_plate?: string | null };
 }
 
 const money = (n: number) => `$${Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -97,10 +97,15 @@ export default function PublicEstimatePage() {
       <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
         <header className="p-5 sm:p-6 border-b border-border">
           <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12">
-              {est.business.avatar_url && <AvatarImage src={est.business.avatar_url} alt={biz} />}
-              <AvatarFallback>{biz.charAt(0)}</AvatarFallback>
-            </Avatar>
+            {/* The pro's brand logo, whole, on the small backing the server picked for it to read on (white, or dark for a pale logo); else their photo. */}
+            {est.business.logo_url
+              ? <img src={est.business.logo_url} alt={`${biz} logo`} data-brand-logo style={{ backgroundColor: est.business.logo_plate || "#ffffff" }} className="h-12 w-auto max-w-[140px] rounded-md object-contain p-1" />
+              : (
+                <Avatar className="h-12 w-12">
+                  {est.business.avatar_url && <AvatarImage src={est.business.avatar_url} alt={biz} />}
+                  <AvatarFallback>{biz.charAt(0)}</AvatarFallback>
+                </Avatar>
+              )}
             <p className="font-semibold text-foreground">{biz}</p>
           </div>
           <h1 className="mt-4 text-2xl font-bold text-foreground">Estimate {est.estimate_number}</h1>

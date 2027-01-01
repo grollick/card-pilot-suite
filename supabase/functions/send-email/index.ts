@@ -144,6 +144,7 @@ serve(async (req) => {
         {
           replyTo,
           fromName,
+          proUserId: userId || null,
           metadata: {
             email_type: emailType,
             ...(userId ? { user_id: userId, first_contact: firstContact.has(recipient) } : { system: true }),

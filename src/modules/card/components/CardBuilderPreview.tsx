@@ -22,6 +22,8 @@ import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
 import CardButton from "./CardButton";
 import CardSkin from "../skins/CardSkin";
+import { BrandLogoProvider } from "./BrandLogoContext";
+import type { BrandLogo } from "@/lib/brandLogoPick";
 import { skinLook } from "@/lib/cardSkins";
 import { useCardTrust } from "@/hooks/useTrust";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
@@ -30,6 +32,8 @@ import CardHeader, { clampAvatarOffset } from "./CardHeader";
 import type { MetallicEffect } from "./CardThemeEditor";
 
 interface Props {
+  /** The pro's brand logo (null when this card has its own): each logo spot draws the copy that reads there. */
+  brandLogo?: BrandLogo | null;
   profile: any;
   previewTheme: ResolvedCardTheme;
   currentThemeOverrides: CardThemeOverrides;
@@ -343,6 +347,7 @@ function ThemedSectionPreview({ section, theme, metallicEffect, index, socialIco
 export const isVerifiedLevel = (level: unknown): boolean => level === "verified" || level === "pro_verified";
 
 export default function CardBuilderPreview({
+  brandLogo = null,
   profile, previewTheme, currentThemeOverrides, sections,
   coverUrl, coverOffsetY, coverFlipX, coverHeight, avatarUrl, avatarBgColor, avatarRotation,
   logoUrl, logoFrostedBg, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap = 8, logoVerticalAlign = "center", logoGlow = false, onEditLogo, onOpenTrust,
@@ -533,7 +538,7 @@ export default function CardBuilderPreview({
   };
 
   return (
-    <>
+    <BrandLogoProvider brand={brandLogo}>
       {/* Toolbar — hidden when parent controls device */}
       {!hideToolbar && !frameless && (
         <div className="flex items-center justify-between">
@@ -794,6 +799,7 @@ export default function CardBuilderPreview({
                     <div className="relative z-[2]">
                       <CardSkin
                         key={`${previewTheme.header.layout}:${lookN}`}
+                        logoUrl={logoUrl}
                         theme={previewTheme}
                         name={(editName ?? profile?.name) || "Your Name"}
                         company={showCompany ? (editCompany ?? profile?.company) : null}
@@ -916,6 +922,6 @@ export default function CardBuilderPreview({
           </div>
         </div>
       </div>
-    </>
+    </BrandLogoProvider>
   );
 }

@@ -2,6 +2,7 @@ import { cardTextOf, scaleTextTree } from "@/lib/cardText";
 import React from "react";
 import CardLogoMark from "./CardLogoMark";
 import { logoSpotFor, type CardLogoSettings } from "@/lib/cardLogo";
+import { LogoImg } from "./BrandLogoContext";
 import { Phone, MessageSquare, Mail, Calendar, FileText, Download, Globe, MapPin, ImagePlus, Clock, Instagram, Facebook, Linkedin, Twitter, Youtube } from "lucide-react";
 import {
   type ResolvedCardTheme,
@@ -407,7 +408,7 @@ function CardTemplateHeroRaw(p: CardTemplateHeroProps) {
         <div data-template-hero="banner" style={{ ...tile, background: bg, padding: "28px 20px 22px" }}>
           {logoUrl ? (
             <div style={{ width: 84, height: 84, borderRadius: 16, background: "#FFFFFF", padding: 8, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 18 }}>
-              <img src={logoUrl} alt="Logo" loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+              <LogoImg saved={logoUrl} background="#ffffff" alt="Logo" loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
             </div>
           ) : p.editor ? (
             hint(<ImagePlus size={16} aria-hidden />, "Add your logo", { marginBottom: 18, width: 160 }, on)

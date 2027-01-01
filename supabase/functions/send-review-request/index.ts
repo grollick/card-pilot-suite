@@ -152,6 +152,7 @@ serve(async (req) => {
       {
         fromName: ownerName ? `${ownerName.slice(0, 40)} via guzzl.pro` : undefined,
         replyTo: profile?.email ? customerReplyTo(profile.email) : BUSINESS_CONTACT_EMAIL,
+        proUserId: booking.user_id,
         metadata: { user_id: booking.user_id, booking_id: booking.id, email_type: "review_request" },
       },
     );

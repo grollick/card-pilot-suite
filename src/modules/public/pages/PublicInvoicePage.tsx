@@ -79,7 +79,10 @@ export default function PublicInvoicePage() {
         <div className="max-w-2xl mx-auto px-4 py-5 space-y-3">
           <div className="flex items-center gap-3">
             {inv.business.logo_url && (
-              <img src={inv.business.logo_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+              // A brand logo is shown whole on the small backing the server picked for it to read on (white, or dark for a pale logo); a photo stays a round crop.
+              (inv.business as { logo_is_brand?: boolean }).logo_is_brand
+                ? <img src={inv.business.logo_url} alt="" data-brand-logo style={{ backgroundColor: (inv.business as { logo_plate?: string | null }).logo_plate || "#ffffff" }} className="h-10 w-auto max-w-[120px] rounded-md object-contain p-1" />
+                : <img src={inv.business.logo_url} alt="" className="h-10 w-10 rounded-full object-cover" />
             )}
             <p className="font-semibold text-base">{biz}</p>
           </div>

@@ -10,6 +10,8 @@ import PhotoSizeHint from "@/components/PhotoSizeHint";
 import { imageSizeOf } from "@/lib/photoSizes";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import BrandLogoTools from "./BrandLogoTools";
+import { removeBrandLogo, saveBrandLogo } from "@/lib/brandLogo";
 
 export type LogoPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right" | "beside-name" | "beside-name-right";
 export type LogoSize = "small" | "medium" | "large" | "xl" | "xxl";
@@ -40,6 +42,21 @@ interface LogoUploaderProps {
   focusKey?: number;
   /** Inside "Your Details": no divider line above. */
   bare?: boolean;
+  /**
+   * Card editor: the upload becomes the pro's one brand logo (used on every card without its own logo, their
+   * listing, invoices, estimates, emails and QR codes), with automatic clean-up on paid plans. Without this the
+   * logo is saved on the card only, as before.
+   */
+  brand?: {
+    planKey?: string | null;
+    /** Plans with more than one card: this card may carry a logo of its own instead. */
+    canOwn?: boolean;
+    own?: boolean;
+    onOwnChange?: (own: boolean) => void;
+    cardId?: string | null;
+    /** The brand logo to go back to when "a different logo on this card" is switched off. */
+    brandUrl?: string | null;
+  };
 }
 
 const TEMPLATE_POSITION_LABEL: Partial<Record<LogoPosition, string>> = { "top-left": "Top left", "top-right": "Top right", "beside-name": "By the name" };
@@ -83,6 +100,7 @@ export default function LogoUploader({
   templateId = null,
   focusKey,
   bare = false,
+  brand,
 }: LogoUploaderProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -102,6 +120,9 @@ export default function LogoUploader({
   // The size of the logo uploaded in this visit, for the gentle "a bit small" note (an SVG is sharp at any size).
   const [logoPx, setLogoPx] = useState<{ w: number; h: number } | null>(null);
   const [logoVector, setLogoVector] = useState(false);
+  // The file picked a moment ago, handed to the automatic clean-up once it is saved.
+  const [fresh, setFresh] = useState<File | null>(null);
+  const asBrand = !!brand && !brand.own;
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -109,7 +130,10 @@ export default function LogoUploader({
     setUploading(true);
     try {
       // Checks the type and size, and turns phone formats (HEIC, AVIF) into one every browser shows.
-      const url = await uploadCardLogo(file, user.id);
+      // The brand logo keeps every upload under its own dated name; a card's own logo has one slot per card.
+      const ownName = brand?.own && brand.cardId ? `logo-card-${String(brand.cardId).toLowerCase().replace(/[^a-z0-9-]/g, "")}` : "logo";
+      const url = asBrand ? (await saveBrandLogo(file, user.id)).url : await uploadCardLogo(file, user.id, ownName);
+      if (asBrand) setFresh(file);
       setLogoVector(/\.svg$/i.test(file.name) || file.type === "image/svg+xml");
       setLogoPx(await imageSizeOf(file));
       onLogoChange(url);
@@ -137,12 +161,23 @@ export default function LogoUploader({
               <Button variant="outline" size="sm" className="min-h-[44px]" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
                 {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Change"}
               </Button>
-              <Button variant="ghost" size="sm" className="min-h-[44px]" aria-label="Remove logo" title="Remove logo" onClick={() => onLogoChange(null)}>
+              <Button variant="ghost" size="sm" className="min-h-[44px]" aria-label="Remove logo" title="Remove logo" onClick={() => { if (asBrand && user) removeBrandLogo(user.id).catch(() => {}); onLogoChange(null); }}>
                 <X className="h-3.5 w-3.5 mr-1" /> Remove
               </Button>
             </div>
           </div>
           <PhotoSizeHint spot="logo" size={logoPx} vector={logoVector} />
+          {asBrand && user && (
+            <BrandLogoTools userId={user.id} planKey={brand!.planKey} fresh={fresh} onFreshDone={() => setFresh(null)} onMainChange={(url) => { if (url && url !== logoUrl) onLogoChange(url); }} />
+          )}
+          {brand?.canOwn && brand.onOwnChange && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">A different logo on this card</span>
+              <Switch aria-label="A different logo on this card" checked={!!brand.own}
+                onCheckedChange={(v) => { brand.onOwnChange!(v); if (!v && brand.brandUrl) onLogoChange(brand.brandUrl); }} />
+            </div>
+          )}
+          {asBrand && <p className="text-[11px] leading-snug text-muted-foreground">This is your brand logo: it also shows on your listing, invoices, estimates, emails and QR code.</p>}
 
           {/* Position selector */}
           {templatePositions && templatePositions.length === 0 && (

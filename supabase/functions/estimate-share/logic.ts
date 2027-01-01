@@ -57,7 +57,7 @@ export function buildCustomerPayload(
   est: Record<string, any>,
   sections: Array<Record<string, any>>,
   items: Array<Record<string, any>>,
-  business: { company?: string | null; name?: string | null; handle?: string | null; phone?: string | null; avatar_url?: string | null },
+  business: { company?: string | null; name?: string | null; handle?: string | null; phone?: string | null; avatar_url?: string | null; logo_url?: string | null; logo_plate?: string | null },
   customerName: string | null | undefined,
 ) {
   const subtotal = num(est.subtotal);
@@ -87,6 +87,10 @@ export function buildCustomerPayload(
     handle: business.handle ?? null,
     phone: business.phone ?? null,
     avatar_url: business.avatar_url ?? null,
+    // The pro's brand logo (the copy that reads on a white page); the page falls back to their photo.
+    logo_url: business.logo_url ?? null,
+    // The backing the logo reads on: white, or dark for a pale logo with no dark copy.
+    logo_plate: business.logo_url ? business.logo_plate ?? null : null,
   };
   // An expired estimate keeps its number, dates and who to call. Prices, lines, address and notes are left out.
   if (isExpiredForCustomer(est as any)) {

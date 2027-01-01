@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { saveBrandLogo } from "@/lib/brandLogo";
 import { Palette, Upload, Loader2, X, Type } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,20 +84,12 @@ export default function BrandKitSettings() {
     if (!user) return;
     setUploading(true);
     try {
-      const ext = file.name.split(".").pop();
-      const path = `${user.id}/brand-logo-${Date.now()}.${ext}`;
-      const { error: uploadErr } = await supabase.storage
-        .from("card-assets")
-        .upload(path, file, { upsert: true });
-      if (uploadErr) throw uploadErr;
-
-      const { data: urlData } = supabase.storage
-        .from("card-assets")
-        .getPublicUrl(path);
+      // The brand kit's logo is the pro's one brand logo: the same picture their cards, listing, invoices and emails use.
+      const { url } = await saveBrandLogo(file, user.id);
 
       setLogoVector(/\.svg$/i.test(file.name) || file.type === "image/svg+xml");
       setLogoPx(await imageSizeOf(file));
-      setLogoUrl(urlData.publicUrl);
+      setLogoUrl(url);
       toast.success("Logo uploaded");
     } catch (err: any) {
       toast.error(err.message || "Upload failed");

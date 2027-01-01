@@ -64,6 +64,10 @@ import { Switch } from "@/components/ui/switch";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { motion, MotionConfig } from "framer-motion";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
+import { useBrandLogo, useBrandLogoRow } from "@/hooks/useBrandLogo";
+import { rowMainLogo } from "@/lib/brandLogo";
+import { BrandLogoProvider } from "@/modules/card/components/BrandLogoContext";
+import { cardLimitFor } from "@/lib/cardLimits";
 import CtaEditor from "@/modules/card/components/CtaEditor";
 import AskForMoreRoom, { BETA_UPGRADE_MESSAGE } from "@/components/beta/AskForMoreRoom";
 
@@ -123,6 +127,9 @@ export default function CardBuilder() {
   const s = useCardBuilderState({ hasPro: isPro || !DOWNGRADE_FALLBACK_LIVE });
   const navigate = useNavigate();
   const { user } = useAuth();
+  // The pro's one brand logo: the preview draws the copy that reads in each spot, unless this card has its own logo.
+  const { data: brandLogo } = useBrandLogo(user?.id);
+  const { data: brandRow } = useBrandLogoRow(user?.id);
   const isCompact = useIsCompact();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
   const [showTemplateChooser, setShowTemplateChooser] = useState(false);
@@ -802,7 +809,9 @@ export default function CardBuilder() {
   const frameZoom = previewAreaWidth ? Math.min(1, Math.max(0.5, (previewAreaWidth - 32) / frameWidth)) : 1;
 
   // ── Shared preview props ──
+  const logoOwn = (s.themeJson as any)?.logo_own === true;
   const previewProps = {
+    brandLogo: logoOwn ? null : brandLogo ?? null,
     profile: s.profile, previewTheme: s.previewTheme,
     currentThemeOverrides: s.currentThemeOverrides, sections: s.sections,
     coverUrl: s.coverUrl, coverOffsetY: s.coverOffsetY, coverFlipX: s.coverFlipX, coverHeight: s.coverHeight,
@@ -984,6 +993,7 @@ export default function CardBuilder() {
   const logoEl = (
     <LogoUploader
       bare focusKey={logoFocus} templateId={logoTemplateId}
+      brand={{ planKey, canOwn: cardLimitFor(planKey) !== 1, own: logoOwn, onOwnChange: s.handleLogoOwnChange, cardId: (s.card as any)?.id, brandUrl: rowMainLogo(brandRow) }}
       logoUrl={s.logoUrl} onLogoChange={s.handleLogoChange}
       logoFrostedBg={s.logoFrostedBg} onLogoFrostedBgChange={s.handleLogoFrostedBgChange}
       logoGlow={s.logoGlow} onLogoGlowChange={s.handleLogoGlowChange}
@@ -1439,6 +1449,7 @@ export default function CardBuilder() {
     : sheetView === "improve" ? () => setPanel("sections") : sheetView === "templates" ? () => setPanel("style") : undefined;
   return (
     <MotionConfig reducedMotion="user">
+    <BrandLogoProvider brand={logoOwn ? null : brandLogo ?? null}>
     <div
       ref={setRootEl}
       data-card-editor-root
@@ -1866,6 +1877,7 @@ export default function CardBuilder() {
 
       <CardCompleteCelebration fire={completeFire} />
     </div>
+    </BrandLogoProvider>
     </MotionConfig>
   );
 }

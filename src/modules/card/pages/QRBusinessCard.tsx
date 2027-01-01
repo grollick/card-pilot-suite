@@ -2,6 +2,8 @@ import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useProfile } from "@/hooks/useCard";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBrandLogo } from "@/hooks/useBrandLogo";
+import { logoReadsOn } from "@/lib/brandLogoPick";
 import { markCardShared } from "@/lib/cardShared";
 import { useQRCampaigns, useQRCampaignStats } from "@/hooks/useQRCampaigns";
 import { Button } from "@/components/ui/button";
@@ -60,7 +62,9 @@ export default function QRBusinessCard() {
 
   const handle = profile?.handle;
   const cardUrl = handle ? `${window.location.origin}/${handle}` : "";
-  const logoUrl = profile?.avatar_url || undefined;
+  // The pro's brand logo (the copy that reads on the code's background) sits in the middle; their photo when they have no logo.
+  const { data: brandLogo } = useBrandLogo(user?.id);
+  const logoUrl = logoReadsOn(brandLogo, bgColor) || profile?.avatar_url || undefined;
 
   // ── Download helpers ──
   const getSvgElement = () => qrRef.current?.querySelector("svg");
