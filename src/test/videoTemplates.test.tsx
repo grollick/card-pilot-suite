@@ -73,6 +73,34 @@ beforeEach(() => { cleanup(); Watcher.all = []; vi.stubGlobal("IntersectionObser
 afterEach(() => { Object.defineProperty(navigator, "connection", { value: undefined, configurable: true }); });
 
 describe("the video templates", () => {
+  it.each(["reel", "video-split", "video-showcase"])("%s can keep gallery photos out of the top", (id) => {
+    const initial = draw(id, { cover: COVER, clips: [] });
+    const gallerySrc = CONTENT.gallery.images[0].url;
+    if (id === "reel") fireEvent.click(screen.getByRole("button", { name: "Slide 2 of 3" }));
+    expect(initial.querySelector(`[data-v2-top] img[src="${gallerySrc}"]`)).not.toBeNull();
+    cleanup();
+    const hidden = draw(id, { cover: COVER, clips: [], showGalleryPhotos: false });
+    expect(hidden.querySelector(`[data-v2-top] img[src="${gallerySrc}"]`)).toBeNull();
+    expect(hidden.querySelector('[data-v2-top] video')!.getAttribute("src")).toBe(COVER.url);
+    if (id === "reel") expect(hidden.querySelector("[data-v2v-bars]")).toBeNull();
+  });
+  it.each(["video-split", "video-showcase"])("%s still shows extra video clips when gallery photos are switched off", (id) => {
+    const root = draw(id, { cover: COVER, clips: CLIPS, showGalleryPhotos: false });
+    if (id === "video-split") {
+      fireEvent.click(screen.getByRole("button", { name: "Play Rough-in" }));
+      expect(root.querySelector('[data-v2v-frame="lead"] video')!.getAttribute("src")).toBe(CLIPS[0].url);
+    } else {
+      expect(root.querySelectorAll("[data-v2v-frame]")).toHaveLength(3);
+      expect(root.querySelector("[data-v2-top]")!.textContent).toContain("▶ Rough-in");
+    }
+  });
+  it("keeps the gallery-top choice through the saved video read and later video edits", () => {
+    const json = { video: { cover: COVER, clips: CLIPS, showGalleryPhotos: false } };
+    expect(cardVideoOf(json).showGalleryPhotos).toBe(false);
+    expect(templateSettingsFor(json, "video-showcase").video.showGalleryPhotos).toBe(false);
+    expect(withCardVideo(json, { cover: null }).showGalleryPhotos).toBe(false);
+    expect(cardVideoOf({ video: { showGalleryPhotos: true } }).showGalleryPhotos).toBe(true);
+  });
   it.each([...VIDEO_TEMPLATE_IDS])("%s respects whole-upload fit for its cover and clips", (id) => {
     const root = draw(id, { cover: { ...COVER, fit: "contain" }, clips: CLIPS.map((clip) => ({ ...clip, fit: "contain" })) });
     expect(playing(root).length).toBeGreaterThan(0);
@@ -344,6 +372,20 @@ describe("video settings in the editor", () => {
     render(<CardVideoPanel template={tplOf(id)} video={video} onChange={onChange} onBrowseVideo={onBrowseVideo} />);
     return { onChange, onBrowseVideo };
   };
+  it.each(["reel", "video-split", "video-showcase"])("%s offers the gallery-top choice and preserves all videos", (id) => {
+    const video = { cover: COVER, clips: CLIPS };
+    const { onChange } = panel(id, video);
+    const toggle = screen.getByRole("switch", { name: "Show gallery photos at the top" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith({ ...video, showGalleryPhotos: false });
+    cleanup();
+    const changed = panel(id, { ...video, showGalleryPhotos: false });
+    const off = screen.getByRole("switch", { name: "Show gallery photos at the top" });
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(off);
+    expect(changed.onChange).toHaveBeenCalledWith({ ...video, showGalleryPhotos: true });
+  });
 
   it.each([...VIDEO_TEMPLATE_IDS])("%s shows the cover video upload with its size tip", (id) => {
     panel(id);

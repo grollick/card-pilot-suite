@@ -1344,7 +1344,7 @@ export const videoLengthText = (seconds: number = COVER_VIDEO_LIMITS.maxSeconds)
 /** The most extra clips a card keeps. Split Screen shows three, Showcase Wall two. */
 export const MAX_EXTRA_CLIPS = 3;
 export interface CardVideoClip { url: string; /** The pro's own name for the clip. */ label: string; /** Its real length, read when it was uploaded. */ seconds: number | null; fit?: "cover" | "contain" }
-export interface CardVideo { cover: CardVideoClip | null; clips: CardVideoClip[] }
+export interface CardVideo { cover: CardVideoClip | null; clips: CardVideoClip[]; /** Gallery photos may fill the top's empty clip spots; existing cards keep this on. */ showGalleryPhotos?: boolean }
 
 const clipOf = (raw: any): CardVideoClip | null => {
   const url = typeof raw?.url === "string" ? raw.url.trim() : "";
@@ -1362,7 +1362,7 @@ export function cardVideoOf(themeJson: Record<string, any> | null | undefined): 
   const legacy = themeJson?.template_settings?.cinematic?.video_url;
   const cover = v && "cover" in v ? clipOf(v.cover) : clipOf({ url: legacy });
   const clips = (Array.isArray(v?.clips) ? v.clips : []).map(clipOf).filter(Boolean).slice(0, MAX_EXTRA_CLIPS) as CardVideoClip[];
-  return { cover, clips };
+  return { cover, clips, ...(typeof v?.showGalleryPhotos === "boolean" ? { showGalleryPhotos: v.showGalleryPhotos } : {}) };
 }
 
 /** theme_json.video with the cover or the clips changed. */

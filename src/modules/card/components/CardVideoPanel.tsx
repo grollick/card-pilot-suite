@@ -3,6 +3,7 @@ import { Loader2, Play, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import PhotoSizeHint from "@/components/PhotoSizeHint";
@@ -144,6 +145,15 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
 
   return (
     <div data-video-settings={template!.id} className="space-y-3">
+      {["reel", "video-split", "video-showcase"].includes(template!.id) && (
+        <div className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
+          <div className="space-y-1">
+            <label htmlFor={`top-gallery-${template!.id}`} className="text-sm font-medium">Show gallery photos at the top</label>
+            <p className="text-xs leading-snug text-muted-foreground">Use gallery photos alongside your cover video when there is no extra clip. Turn this off to keep photos in the Gallery section only.</p>
+          </div>
+          <Switch id={`top-gallery-${template!.id}`} aria-label="Show gallery photos at the top" checked={video.showGalleryPhotos !== false} onCheckedChange={(showGalleryPhotos) => onChange({ ...video, showGalleryPhotos })} />
+        </div>
+      )}
       <div className="space-y-2">
         <p className="text-xs font-medium text-foreground">{mainLabel}</p>
         <p className="text-xs leading-snug text-muted-foreground">
@@ -171,7 +181,7 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
         <div data-video-clips className="space-y-2 border-t border-border/60 pt-3">
           <p className="text-xs font-medium text-foreground">Extra clips <span className="font-normal text-muted-foreground">({video.clips.length} of {MAX_EXTRA_CLIPS})</span></p>
           <p className="text-xs leading-snug text-muted-foreground">
-            {template!.id === "video-showcase" ? "The first two play beside your cover video." : "Visitors tap one to play it in the player."} A spot with no clip shows a gallery photo.
+            {template!.id === "video-showcase" ? "The first two play beside your cover video." : "Visitors tap one to play it in the player."} {video.showGalleryPhotos !== false ? "A spot with no clip shows a gallery photo." : "Gallery photos stay in the Gallery section only."}
           </p>
           {video.clips.map((clip, i) => (
             <div key={clip.url} data-video-clip className="space-y-2"><div className="flex items-center gap-2">

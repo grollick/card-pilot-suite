@@ -365,6 +365,7 @@ export function drawVideoTemplate(x: VideoCtx): JSX.Element {
   const { p, id, bus, exact, example, top, h1, para, btn, avatar, hint, part, logoOr, txt, on, dot, c, F1, F2, name, company, city, aboutText, services, gallery, acts } = x;
   const ref = <T,>(reference: T, own: T): T => (exact ? reference : own);
   const video: CardVideo = p.settings?.video ?? { cover: null, clips: [] };
+  const topGallery = video.showGalleryPhotos === false ? [] : gallery;
   const words = name.trim().split(/\s+/);
   const first = words[0] ?? "";
   const main = acts[0];
@@ -377,7 +378,7 @@ export function drawVideoTemplate(x: VideoCtx): JSX.Element {
   };
   /** Extra clips, each falling back to the gallery photo in the same place. */
   const extras = (n: number): VideoMedia[] => Array.from({ length: n }, (_, i): VideoMedia | null => {
-    const clip = video.clips[i], photo = gallery[i];
+    const clip = video.clips[i], photo = topGallery[i];
     if (clip) return { video: clip.url, fit: clip.fit, label: clip.label, seconds: clip.seconds };
     return photo ? { photo: photo.url, label: photo.caption } : null;
   }).filter(Boolean) as VideoMedia[];
@@ -398,7 +399,7 @@ export function drawVideoTemplate(x: VideoCtx): JSX.Element {
   switch (id) {
     // ─── Reel: the video fills the screen; buttons down the right, name and caption bottom left ───
     case "reel": {
-      const slides = [cover, ...gallery.slice(0, 2).map((g): VideoMedia => ({ photo: g.url, label: g.caption }))];
+      const slides = [cover, ...topGallery.slice(0, 2).map((g): VideoMedia => ({ photo: g.url, label: g.caption }))];
       const rail = ["call", "text", "book"].map((k) => acts.find((a) => a.id === k)).filter(Boolean) as CardAction[];
       const bottom = [acts.find((a) => a.id === "book"), acts.find((a) => a.id === "quote")].filter(Boolean) as CardAction[];
       const two = bottom.length ? bottom : acts.slice(0, 2);
@@ -492,7 +493,7 @@ export function drawVideoTemplate(x: VideoCtx): JSX.Element {
                 {para({ marginTop: 16, fontSize: 12, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase", color: ref("#c2410c", c.accInk) }, heading)}
                 <ClipRow bus={bus} media={media} />
               </>
-            : hint("Add extra clips or gallery photos and they show here", ref("#1e3a8a", c.brandInk), { marginTop: 16 })}
+            : hint(video.showGalleryPhotos === false ? "Add extra clips and they show here" : "Add extra clips or gallery photos and they show here", ref("#1e3a8a", c.brandInk), { marginTop: 16 })}
         </div>
       </>);
     }
