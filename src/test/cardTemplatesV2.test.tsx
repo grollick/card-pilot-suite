@@ -7,7 +7,7 @@ import { HelmetProvider } from "react-helmet-async";
 import {
   CARD_TEMPLATES_V2, WHOLE_CARD_TEMPLATES, buildTemplateLook, applyTemplateSections, pickTemplateLookFields,
   activeWholeTemplateId, getWholeTemplate, hasCustomColours, isProTemplate, suggestedTemplateIdsV2, themeForPlan,
-  templateTextOf, withTemplateText, templateSettingsOf, withTemplateSettings, storySlidesOf, walletButtonsFor,
+  templateTextOf, withTemplateText, templateSettingsOf, templateSettingsFor, withTemplateSettings, storySlidesOf, walletButtonsFor,
   BRAND_FONT_PAIRS, BRAND_SHAPES, COVER_VIDEO_LIMITS, STORY_MAX_SLIDES, WALLET_PASS_SUPPORT, MOTION_TEMPLATE_IDS, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { MOTION_LIMITS, particleCount } from "@/modules/card/components/CardMotionCanvas";
@@ -128,7 +128,7 @@ function renderPreview(tpl: WholeCardTemplate, o: Opts = {}) {
         editName={null} editCompany={null} displayJobTitle="Plumber"
         onAvatarChange={vi.fn()} setEditingSection={vi.fn()}
         templateText={templateTextOf(theme_json, tpl.id)}
-        templateSettings={templateSettingsOf(theme_json, tpl.id)}
+        templateSettings={templateSettingsFor(theme_json, tpl.id)}
         socialIconsOnly={(theme_json as any).social_icons_only !== false}
         socialBtnColor={(theme_json as any).social_btn_color ?? ""}
         socialBtnStyle={(theme_json as any).social_btn_style ?? "auto"}
@@ -154,7 +154,7 @@ const tplOf = (id: string) => getWholeTemplate(id)!;
 const ALL_TEMPLATES = [...CARD_TEMPLATES_V2, ...WHOLE_CARD_TEMPLATES];
 
 describe("template set two", () => {
-  it("has the eight free, twelve Pro and twelve Motion templates, each with its own layout", () => {
+  it("has the eight free, seventeen Pro and twelve Motion templates, each with its own layout", () => {
     const names = (pro: boolean) => CARD_TEMPLATES_V2.filter((t) => isProTemplate(t) === pro && t.kind !== "motion").map((t) => t.name);
     const motion = CARD_TEMPLATES_V2.filter((t) => t.kind === "motion");
     expect(motion.map((t) => t.name)).toEqual(["Water", "Kinetic", "Tape", "Blob", "Stack", "Snow", "Spark", "Pipeline", "Terminal", "Holo", "Lava Lamp", "Radar"]);
@@ -162,8 +162,8 @@ describe("template set two", () => {
     // Every Motion template is Pro.
     expect(motion.every(isProTemplate)).toBe(true);
     expect(names(false)).toEqual(["Horizon", "Panel", "Float", "Backdrop", "Ledger", "Storefront", "Work Truck", "Portfolio"]);
-    expect(names(true)).toEqual(["Luxe", "Aurora", "Magazine", "Bento", "Blueprint", "Neon", "Cinematic", "Before and After", "Brand Studio", "Live", "Story", "Wallet Pass"]);
-    expect(new Set(CARD_TEMPLATES_V2.map((t) => t.tokens.header.layout)).size).toBe(32);
+    expect(names(true)).toEqual(["Luxe", "Aurora", "Magazine", "Bento", "Blueprint", "Neon", "Cinematic", "Reel", "Split Screen", "Video Bubble", "Letterbox", "Showcase Wall", "Before and After", "Brand Studio", "Live", "Story", "Wallet Pass"]);
+    expect(new Set(CARD_TEMPLATES_V2.map((t) => t.tokens.header.layout)).size).toBe(37);
     for (const t of CARD_TEMPLATES_V2) {
       expect(t.tokens.header.layout).toBe(`v2_${t.id}`);
       // Every Pro template names the free template a card falls back to.
@@ -194,7 +194,7 @@ describe("the public card matches the editor preview", () => {
   beforeEach(() => cleanup());
 
   // The pro has filled in the two fields that are prompts in the editor only (covered by their own tests below).
-  const WORDING = { themeJson: { template_text: { work_truck: { tagline: "Thunder Bay and area" }, blueprint: { license: "TEST-0001" } }, template_settings: { cinematic: { video_url: "https://example.com/clip.mp4" } } } };
+  const WORDING = { themeJson: { template_text: { work_truck: { tagline: "Thunder Bay and area" }, blueprint: { license: "TEST-0001" } }, template_settings: { cinematic: { video_url: "https://example.com/clip.mp4" } }, video: { cover: { url: "https://example.com/clip.mp4", label: "Sink swap", seconds: 18 }, clips: [] } } };
 
   it.each(named(CARD_TEMPLATES_V2))("%s", (_n, tpl) => {
     const pub = renderPublic(tpl, WORDING);
@@ -213,7 +213,8 @@ describe("the public card matches the editor preview", () => {
     // The mockups' labels and made-up details never reach a real card.
     expect(pubText).not.toMatch(/Example|\bPRO\b|Dan Ortiz|555|since 20|Est\. |No guzzl\.pro badge|across town|Google/);
     expect(pubText).not.toMatch(/No\. 001|Seasonal|Winter ready|Fast response|Licensed|insured|Groovy|40 km|half a day|free quotes/i);
-    expect(pubText).toContain("Test Pro");
+    // Video Bubble greets by first name, as its reference does; every other template prints the whole name.
+    expect(pubText).toContain(tpl.id === "video-bubble" ? "Hi, I'm Test." : "Test Pro");
 
     // Buttons are at least 44px tall.
     for (const b of pub.querySelectorAll<HTMLElement>("[data-v2-top] button")) {
@@ -243,7 +244,8 @@ describe("a card with nothing filled in yet", () => {
     const top = pub.querySelector("[data-v2-top]")!;
     expect(top).not.toBeNull();
     expect(pub.querySelector("[data-editor-hint]")).toBeNull();
-    expect(pub.querySelector("h1")?.textContent).toContain("Test Pro");
+    // Video Bubble greets by first name; every other template prints the whole name.
+    expect(pub.querySelector("h1")?.textContent).toContain(tpl.id === "video-bubble" ? "Hi, I'm Test." : "Test Pro");
     // No empty section, no empty heading, no placeholder wording.
     expect(top.querySelector("[data-card-section]")).toBeNull();
     expect(top.textContent).not.toMatch(/Add your|Add a |Add photos|Set your|license/i);
@@ -281,7 +283,7 @@ describe("section state and Social links", () => {
     expect(pre.querySelector("[data-editor-hint]")?.textContent || "").not.toContain("Add social links");
   });
 
-  it("keeps every unlisted section's on/off state and content, for all 40 templates", () => {
+  it("keeps every unlisted section's on/off state and content, for all 45 templates", () => {
     for (const tpl of ALL_TEMPLATES) {
       for (const id of ["social", "projects", "quote_calculator", "quote_request"]) {
         for (const enabled of [true, false]) {
@@ -530,7 +532,7 @@ function renderTop(id: string, props: Record<string, any> = {}, o: Opts = {}) {
       name="Test Pro" profession="Plumber" company="Test Plumbing Co" city="Thunder Bay"
       avatarUrl="https://example.com/me.jpg" coverUrl="https://example.com/cover.jpg"
       actions={CTAS} sections={sections}
-      text={templateTextOf(theme_json, id)} settings={templateSettingsOf(theme_json, id)}
+      text={templateTextOf(theme_json, id)} settings={templateSettingsFor(theme_json, id)}
       {...props}
     />,
   ).container;
@@ -1005,8 +1007,9 @@ describe("templates v2 polish", () => {
         avatarUrl={PROFILE.avatar_url} coverUrl={BASE_THEME_JSON.cover_url} actions={CTAS as any} sections={sections} text={templateTextOf(theme_json, tpl.id)} />,
     ).container;
     const h1 = root.querySelector<HTMLElement>("h1")!;
-    expect(h1.textContent!.replace(/\s+/g, " ")).toContain(tpl.id === "story" ? "Alexandria" : LONG.replace(/\s+/g, " "));
+    expect(h1.textContent!.replace(/\s+/g, " ")).toContain(tpl.id === "story" || tpl.id === "video-bubble" ? "Alexandria" : LONG.replace(/\s+/g, " "));
     if (tpl.id === "story") return; // Story's bar is one small line that ends in "…"; the name is not a display heading there.
+    if (tpl.id === "video-bubble") return; // Video Bubble's heading is the greeting ("Hi, I'm Alexandria."), by first name.
     // Every word, and each side of a hyphen, is its own box that cannot break.
     const boxes = [...h1.querySelectorAll<HTMLElement>("[data-v2-word]")];
     expect(boxes.map((b) => b.textContent!.replace(/\.$/, ""))).toEqual(["Alexandria", "Montgomery-", "Fitzgerald"]);
@@ -1096,12 +1099,12 @@ describe("templates v2 polish", () => {
 
     it("shows a count instead of dots when there are more than eight templates", () => {
       show();
-      expect(document.querySelector("[data-template-count]")!.textContent).toMatch(/^\d+ of 32$/);
+      expect(document.querySelector("[data-template-count]")!.textContent).toMatch(/^\d+ of 37$/);
       expect(screen.queryByRole("group", { name: "Choose a template" })).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: "Next template" }));
       const n = Number(document.querySelector("[data-template-count]")!.textContent!.split(" ")[0]);
       fireEvent.click(screen.getByRole("button", { name: "Next template" }));
-      expect(document.querySelector("[data-template-count]")!.textContent).toBe(`${n + 1} of 32`);
+      expect(document.querySelector("[data-template-count]")!.textContent).toBe(`${n + 1} of 37`);
       // Eight or fewer: dots again.
       fireEvent.click(screen.getByRole("button", { name: "Free" }));
       expect(document.querySelector("[data-template-count]")).toBeNull();
@@ -1179,7 +1182,7 @@ describe("text settings", () => {
   beforeEach(() => cleanup());
   /** The part of the card a template draws: the v2 top, or the whole card for the first set. */
   // The same wording the parity tests use, so no editor-only prompt shows.
-  const WORDING = { themeJson: { template_text: { work_truck: { tagline: "Thunder Bay and area" }, blueprint: { license: "TEST-0001" } }, template_settings: { cinematic: { video_url: "https://example.com/clip.mp4" } } } };
+  const WORDING = { themeJson: { template_text: { work_truck: { tagline: "Thunder Bay and area" }, blueprint: { license: "TEST-0001" } }, template_settings: { cinematic: { video_url: "https://example.com/clip.mp4" } }, video: { cover: { url: "https://example.com/clip.mp4", label: "Sink swap", seconds: 18 }, clips: [] } } };
   // The first set has no single top: compare every element's own styling and the words (ids differ from one render to the next).
   const drawn = (root: HTMLElement) => topMarkup(root) ?? [...root.querySelectorAll<HTMLElement>("[style]")].map((n) => n.getAttribute("style")).join("|") + root.textContent;
   const nameOf = (root: HTMLElement) => root.querySelector<HTMLElement>('[data-v2-name], [data-text-kind="name"]') ?? root.querySelector<HTMLElement>("h1")!;

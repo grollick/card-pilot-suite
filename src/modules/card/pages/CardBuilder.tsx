@@ -4,7 +4,7 @@ import { activeStylePresetId, paletteFields, pickPresetFields, stylePresetFields
 import {
   Palette, Pencil, Camera, Globe, Layers, Sliders, LayoutTemplate,
   Sparkles, Loader2, MousePointerClick, Crown, Plus, Eye, Smartphone,
-  Trash2, Type, ChevronDown, ChevronRight, ChevronLeft, Settings2, Download, Share2, Move, Tablet, X, RotateCcw,
+  Trash2, Type, ChevronDown, ChevronRight, ChevronLeft, Settings2, Download, Share2, Move, Tablet, X, RotateCcw, Video,
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { shouldOfferCardScan } from "@/lib/cardScanOffer";
@@ -51,10 +51,11 @@ import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import type { ImperativePanelHandle } from "react-resizable-panels";
 import {
   getTemplate, getWholeTemplate, activeWholeTemplateId, hasCustomColours, buildTemplateLook,
-  applyTemplateSections, applyLegacyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText, templateSettingsOf, withTemplateSettings,
+  applyTemplateSections, applyLegacyTemplateSections, pickTemplateLookFields, suggestedTemplateIdsV2, isProTemplate, DOWNGRADE_FALLBACK_LIVE, templateForLayout, templateTextOf, templateStartingText, templateSettingsFor, withTemplateSettings, cardVideoOf, withCardVideo, isVideoTemplate,
 } from "@/lib/cardTemplates";
 import { isTemplateHeaderLayout, isV2HeaderLayout } from "@/lib/cardTokens";
 import TemplateSettingsPanel, { hasTemplateSettings } from "@/modules/card/components/TemplateSettingsPanel";
+import CardVideoPanel from "@/modules/card/components/CardVideoPanel";
 import { useCardBuilderState } from "@/hooks/useCardBuilderState";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -135,6 +136,8 @@ export default function CardBuilder() {
   const [textUndoCount, setTextUndoCount] = useState(0);
   // Desktop: the left column shows either the sections list or the Templates panel.
   const [leftView, setLeftView] = useState<"sections" | "templates">("sections");
+  // Set by "Try a Video template": the picker opens on that filter.
+  const [templateShow, setTemplateShow] = useState<{ filter: "video"; n: number } | null>(null);
   // The template under the mouse, shown on the card without saving.
   const [hoverTemplateId, setHoverTemplateId] = useState<string | null>(null);
   const hoverTimer = useRef<number>();
@@ -618,7 +621,7 @@ export default function CardBuilder() {
   ) : null;
 
   // ── Settings that belong to the worn template (saved in theme_json.template_settings) ──
-  const templateSettings = shownTemplate ? templateSettingsOf(s.themeJson, shownTemplate.id) : {};
+  const templateSettings = shownTemplate ? templateSettingsFor(s.themeJson, shownTemplate.id) : {};
   const templateSettingsEl = wornTemplate && hasTemplateSettings(wornTemplate.id) ? (
     <TemplateSettingsPanel
       template={wornTemplate}
@@ -630,7 +633,25 @@ export default function CardBuilder() {
     />
   ) : null;
 
+  // ── The card's videos (theme_json.video): the cover video on any video template, extra clips where the template shows them ──
+  const browseVideoTemplates = () => {
+    setTemplateShow({ filter: "video", n: Date.now() });
+    setLeftView("templates");
+    // On a phone the Templates sheet replaces the section sheet.
+    if (isCompact) { s.setEditingSection(null); setPanel("templates"); }
+  };
+  const cardVideoEl = (
+    <CardVideoPanel
+      template={wornTemplate}
+      video={cardVideoOf(s.themeJson)}
+      onChange={(next) => s.saveThemeField({ video: withCardVideo(s.themeJson, next) })}
+      onBrowseVideo={browseVideoTemplates}
+    />
+  );
+  const videoPanelTitle = isVideoTemplate(wornTemplate) ? "Video" : "Cover video";
+
   const templatePickerProps = {
+    show: templateShow,
     data: templateData,
     activeId: activeTemplateId,
     suggestedIds: suggestedTemplateIds,
@@ -1311,6 +1332,7 @@ export default function CardBuilder() {
         {!editingKnown && (
           <>
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            <PanelSection title={videoPanelTitle} icon={Video} defaultOpen>{cardVideoEl}</PanelSection>
             {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
@@ -1327,6 +1349,7 @@ export default function CardBuilder() {
           <>
             {canReposition && repositionEl}
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            <PanelSection title={videoPanelTitle} icon={Video} defaultOpen>{cardVideoEl}</PanelSection>
             {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
@@ -1721,6 +1744,7 @@ export default function CardBuilder() {
               <div className="space-y-3">
                 {canReposition && repositionEl}
                 <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
+            <PanelSection title={videoPanelTitle} icon={Video} defaultOpen>{cardVideoEl}</PanelSection>
             {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
                 <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>

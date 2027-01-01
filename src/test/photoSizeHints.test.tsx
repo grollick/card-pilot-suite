@@ -34,6 +34,7 @@ vi.mock("@/hooks/useCard", async (orig) => ({ ...(await orig<any>()), useCard: (
 import PhotoSizeHint from "@/components/PhotoSizeHint";
 import CardPhotoTools from "@/modules/card/components/CardPhotoTools";
 import LogoUploader from "@/modules/card/components/LogoUploader";
+import CardVideoPanel from "@/modules/card/components/CardVideoPanel";
 import TemplateSettingsPanel from "@/modules/card/components/TemplateSettingsPanel";
 import SectionEditor from "@/modules/card/components/SectionEditor";
 import StepPhoto from "@/modules/onboarding/components/StepPhoto";
@@ -53,7 +54,7 @@ const pick = (input: Element, name: string, type = "image/png") => fireEvent.cha
 
 describe("picture size advice", () => {
   it("every template keeps its measured picture boxes beside its definition", () => {
-    expect(ALL).toHaveLength(40);
+    expect(ALL).toHaveLength(45);
     for (const t of ALL) {
       expect(t.photo, t.id).toBeTruthy();
       expect(t.photo!.gallery, `${t.id} gallery`).toBeTruthy();
@@ -176,8 +177,16 @@ describe("picture size hints on screen", () => {
 
   it("cover video, Brand Studio pattern and Story slides each show their hint", () => {
     const base = { settings: {}, fonts: {}, onSettings: () => {}, onFonts: () => {} };
-    render(<TemplateSettingsPanel template={getWholeTemplate("cinematic")!} hasLogo={false} {...base} />);
+    const noVideo = { cover: null, clips: [] };
+    render(<CardVideoPanel template={getWholeTemplate("cinematic")!} video={noVideo} onChange={() => {}} />);
     expect(hint("coverVideo")).toBe("Best: 720 × 1280 px (tall 9:16), MP4 or WebM, up to 30 seconds and 25 MB.");
+    cleanup();
+    // The round video on Video Bubble is square; the band on Letterbox is wide.
+    render(<CardVideoPanel template={getWholeTemplate("video-bubble")!} video={noVideo} onChange={() => {}} />);
+    expect(hint("coverVideo")).toBe("Best: 1080 × 1080 px (square), MP4 or WebM, up to 30 seconds and 25 MB.");
+    cleanup();
+    render(<CardVideoPanel template={getWholeTemplate("letterbox")!} video={noVideo} onChange={() => {}} />);
+    expect(hint("coverVideo")).toBe("Best: 1280 × 720 px (wide 16:9), MP4 or WebM, up to 30 seconds and 25 MB.");
     cleanup();
     render(<TemplateSettingsPanel template={getWholeTemplate("brand_studio")!} hasLogo={false} {...base} />);
     expect(hint("logo")).toBe(LOGO_TEXT);

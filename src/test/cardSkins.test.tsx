@@ -126,9 +126,9 @@ describe("which template wears which skin", () => {
   it("follows the owner's map", () => {
     const of = (skin: string) => Object.entries(SKIN_OF_TEMPLATE).filter(([, s]) => s === skin).map(([id]) => id).sort();
     expect(of("luxe")).toEqual(["luxe"]);
-    expect(of("glass")).toEqual(["aurora", "blob", "holo", "lava", "snow", "water"]);
-    expect(of("editorial")).toEqual(["cinematic", "kinetic", "magazine", "story", "tape"]);
-    expect(of("tiles")).toEqual(["before_after", "bento", "live", "stack", "wallet_pass"]);
+    expect(of("glass")).toEqual(["aurora", "blob", "holo", "lava", "reel", "snow", "video-showcase", "water"]);
+    expect(of("editorial")).toEqual(["cinematic", "kinetic", "letterbox", "magazine", "story", "tape", "video-bubble"]);
+    expect(of("tiles")).toEqual(["before_after", "bento", "live", "stack", "video-split", "wallet_pass"]);
     expect(of("technical")).toEqual(["blueprint", "pipeline", "radar", "terminal"]);
     expect(of("neon")).toEqual(["brand_studio", "neon", "spark"]);
   });

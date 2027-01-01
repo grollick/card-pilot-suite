@@ -33,6 +33,8 @@ export const SKIN_OF_TEMPLATE: Record<string, SkinId> = {
   bento: "tiles", live: "tiles", wallet_pass: "tiles", stack: "tiles", before_after: "tiles",
   blueprint: "technical", terminal: "technical", pipeline: "technical", radar: "technical",
   neon: "neon", spark: "neon", brand_studio: "neon",
+  // Video heroes: the dark ones wear a dark skin, the light ones a light one (a skin follows the card's background).
+  reel: "glass", "video-showcase": "glass", letterbox: "editorial", "video-bubble": "editorial", "video-split": "tiles",
 };
 
 export const skinForTemplate = (templateId: string | null | undefined): SkinId | null => (templateId && SKIN_OF_TEMPLATE[templateId]) || null;
@@ -158,6 +160,12 @@ export const SKIN_FONT_URL: Partial<Record<SkinId, string>> = {
   luxe: "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Pinyon+Script&family=Inter:wght@400;500;600;700&display=swap",
   glass: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap",
 };
+
+/** True while a card wears its template's own colours, so a template drawn from a reference design shows the reference colours untouched. */
+export function wearsTemplateColours(theme: ResolvedCardTheme): boolean {
+  const tpl = templateForLayout(theme.header.layout);
+  return !!tpl && [tpl.palette, ...(FORMER_TEMPLATE_PALETTES[tpl.id] ?? [])].some((p) => samePalette(theme.palette, nudged(p)));
+}
 
 export interface SkinLook {
   skin: SkinId;

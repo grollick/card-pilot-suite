@@ -638,7 +638,7 @@ export function getTemplate(id: string): CardTemplate | undefined {
 type Palette = { primary: string; secondary: string; accent: string; background: string };
 
 export type PhotoBox = [number, number];
-export interface TemplatePhotoBoxes { avatar?: PhotoBox; cover?: PhotoBox; gallery?: PhotoBox; compare?: PhotoBox }
+export interface TemplatePhotoBoxes { avatar?: PhotoBox; cover?: PhotoBox; gallery?: PhotoBox; compare?: PhotoBox; /** The box the cover video plays in, when it is not the cover photo's box. */ video?: PhotoBox }
 
 /** The same measurement for a card wearing no template: the four original header layouts and the full-width "modern" layout. */
 export const ORIGINAL_PHOTO_BOXES: TemplatePhotoBoxes = { avatar: [74, 74], cover: [310, 120], gallery: [151, 120] };
@@ -687,6 +687,8 @@ export interface WholeCardTemplate {
    * out from these, so re-measure when a template's layout changes.
    */
   photo?: TemplatePhotoBoxes;
+  /** A video template: the top of the card is built round the pro's cover video. `clips` is how many extra clips it shows. */
+  video?: { clips?: number; /** What the editor calls the main video on this template. */ label?: string };
   /** What the template shows from the pro's booking hours. */
   needs?: { slots?: boolean; hours?: boolean; /** Several open times on the same day, instead of one per day. */ slotsSameDay?: boolean };
 }
@@ -1020,7 +1022,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   // ── Pro, each with a feature of its own ──
   v2({
     id: "cinematic", name: "Cinematic", tier: "pro", fallbackId: "backdrop", description: "Best for pros with a great photo or a short video of the work",
-    photo: { cover: [358, 529], gallery: [186, 274] },
+    photo: { cover: [358, 529], gallery: [186, 274] }, video: {},
     sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about"], dark: true,
     palette: { primary: BRAND_BLUE, secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#05080F" }, surface: "#0E1422",
     fonts: { primary: "Sora", secondary: "Sora" },
@@ -1029,6 +1031,61 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
       { key: "watchTitle", label: "Video row title", fallback: "Watch the video", max: 40 },
       { key: "watchNote", label: "Video row note", fallback: "Plays right on the card", max: 50 },
     ],
+  }),
+  // ── Pro, video heroes: the top of the card is the pro's cover video (their cover photo until they add one) ──
+  v2({
+    id: "reel", name: "Reel", tier: "pro", fallbackId: "backdrop", description: "Best for pros who film their work: a full-screen vertical video",
+    photo: { avatar: [44, 44], cover: [390, 844], gallery: [250, 190] }, video: {},
+    sectionOrder: ["about", "services", "gallery", "testimonials", "booking", "contact"], owns: ["about"], dark: true,
+    palette: { primary: "#2563EB", secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#000000" }, surface: "#0E1422",
+    fonts: { primary: "Inter", secondary: "Inter" },
+    radius: [18, 16], cardStyle: "plain", headingStyle: "bold",
+  }),
+  v2({
+    id: "video-split", name: "Split Screen", tier: "pro", fallbackId: "float", description: "Best for pros with a few clips: one video up top, more to tap under it",
+    photo: { avatar: [56, 56], cover: [390, 470], gallery: [176, 252] }, video: { clips: 3 },
+    sectionOrder: ["services", "gallery", "testimonials", "about", "booking", "contact"], owns: [],
+    palette: { primary: "#1D4ED8", secondary: "#475569", accent: BRAND_ORANGE, background: "#F4F6FB" }, surface: "#FFFFFF",
+    fonts: { primary: "Space Grotesk", secondary: "Inter" },
+    radius: [26, 14], cardStyle: "solid", headingStyle: "plain", shadow: "subtle",
+    textFields: [
+      { key: "nowPlaying", label: "Words before your video's name", fallback: "Now playing", max: 24 },
+      { key: "moreHeading", label: "Heading above your other clips", placeholder: "More videos", max: 30 },
+    ],
+  }),
+  v2({
+    id: "video-bubble", name: "Video Bubble", tier: "pro", fallbackId: "horizon", description: "Best for a friendly hello: you, talking, in a round video",
+    photo: { avatar: [222, 222], gallery: [186, 274], video: [222, 222] }, video: { label: "Intro video" },
+    sectionOrder: ["about", "services", "testimonials", "gallery", "booking", "contact"], owns: ["about"],
+    palette: { primary: "#1C1917", secondary: "#57534E", accent: BRAND_ORANGE, background: "#FFFAF5" }, surface: "#FFFFFF",
+    fonts: { primary: "Fraunces", secondary: "Inter" },
+    radius: [22, 999], cardStyle: "solid", headingStyle: "plain", buttonShape: "pill",
+    textFields: [
+      { key: "hello", label: "Line above your greeting", placeholder: "Leave empty to show your video's real length", max: 40 },
+      { key: "greeting", label: "Greeting", from: "hiName", max: 30 },
+    ],
+  }),
+  v2({
+    id: "letterbox", name: "Letterbox", tier: "pro", fallbackId: "backdrop", description: "Best for a big name: a widescreen video band and film credits",
+    photo: { cover: [390, 164], gallery: [186, 274] }, video: {},
+    sectionOrder: ["about", "services", "gallery", "testimonials", "booking", "contact"], owns: ["about"], dark: true,
+    palette: { primary: "#F5F5F4", secondary: "#D6D3D1", accent: "#A8A29E", background: "#0A0A0A" }, surface: "#0A0A0A",
+    fonts: { primary: "Bebas Neue", secondary: "Inter" }, extraFont: "Cormorant Garamond",
+    radius: [0, 0], cardStyle: "plain", headingStyle: "caps", needs: { hours: true },
+    textFields: [
+      { key: "presents", label: "Word after your business name", fallback: "presents", max: 16 },
+      HEADING("starringLabel", "Starring", "First credit label"),
+      HEADING("locationLabel", "Location", "Second credit label"),
+      HEADING("showingLabel", "Now showing", "Third credit label"),
+    ],
+  }),
+  v2({
+    id: "video-showcase", name: "Showcase Wall", tier: "pro", fallbackId: "portfolio", description: "Best for busy job sites: a wall of three clips playing at once",
+    photo: { avatar: [60, 60], cover: [186, 336], gallery: [250, 190] }, video: { clips: 3 },
+    sectionOrder: ["about", "services", "gallery", "testimonials", "booking", "contact"], owns: ["about"], dark: true,
+    palette: { primary: "#2563EB", secondary: "#CBD5E1", accent: "#7C3AED", background: "#0B1020" }, surface: "#141A2E",
+    fonts: { primary: "Space Grotesk", secondary: "Inter" },
+    radius: [18, 16], cardStyle: "solid", headingStyle: "plain",
   }),
   v2({
     id: "before_after", name: "Before and After", tier: "pro", fallbackId: "portfolio", description: "Best for renovators, detailers, cleaners and landscapers",
@@ -1210,6 +1267,10 @@ export function getWholeTemplate(id: string | null | undefined): WholeCardTempla
 
 export const isProTemplate = (tpl: WholeCardTemplate | undefined | null): boolean => tpl?.tier === "pro";
 
+/** The video templates, in the picker's order: Cinematic and the five video heroes. */
+export const VIDEO_TEMPLATE_IDS = ["cinematic", "reel", "video-split", "video-bubble", "letterbox", "video-showcase"] as const;
+export const isVideoTemplate = (tpl: WholeCardTemplate | undefined | null): boolean => !!tpl?.video;
+
 /** The template a v2 layout token ("v2_horizon") belongs to. */
 export function templateForLayout(layout: string | null | undefined): WholeCardTemplate | undefined {
   return typeof layout === "string" && layout.startsWith("v2_") ? CARD_TEMPLATES_V2.find((t) => t.id === layout.slice(3)) : undefined;
@@ -1259,14 +1320,63 @@ export function templateSettingsOf(themeJson: Record<string, any> | null | undef
   return mine && typeof mine === "object" ? mine : {};
 }
 
+/** What a template is handed to draw with: its own settings and, on a video template, the card's videos. */
+export function templateSettingsFor(themeJson: Record<string, any> | null | undefined, id: string): Record<string, any> {
+  const own = templateSettingsOf(themeJson, id);
+  return isVideoTemplate(getWholeTemplate(id)) ? { ...own, video: cardVideoOf(themeJson) } : own;
+}
+
 /** theme_json.template_settings with some settings of one template changed. Other templates' settings are kept. */
 export function withTemplateSettings(themeJson: Record<string, any> | null | undefined, id: string, patch: Record<string, any>): Record<string, Record<string, any>> {
   const all = themeJson?.template_settings && typeof themeJson.template_settings === "object" ? themeJson.template_settings : {};
   return { ...all, [id]: { ...(all[id] ?? {}), ...patch } };
 }
 
-/** Cinematic's cover video: what the editor accepts. The storage bucket refuses anything larger. */
+/** A card video (the cover video and each extra clip): what the editor accepts. The storage bucket refuses anything larger. */
 export const COVER_VIDEO_LIMITS = { maxBytes: 25 * 1024 * 1024, maxSeconds: 30, types: ["video/mp4", "video/webm"] } as const;
+
+// ── Card videos (theme_json.video): one cover video and up to three extra clips, shared by every video template ──
+
+/** The most extra clips a card keeps. Split Screen shows three, Showcase Wall two. */
+export const MAX_EXTRA_CLIPS = 3;
+export interface CardVideoClip { url: string; /** The pro's own name for the clip. */ label: string; /** Its real length, read when it was uploaded. */ seconds: number | null }
+export interface CardVideo { cover: CardVideoClip | null; clips: CardVideoClip[] }
+
+const clipOf = (raw: any): CardVideoClip | null => {
+  const url = typeof raw?.url === "string" ? raw.url.trim() : "";
+  if (!url) return null;
+  const seconds = Number(raw.seconds);
+  return { url, label: typeof raw.label === "string" ? raw.label.trim().slice(0, 40) : "", seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : null };
+};
+
+/**
+ * The card's videos. A cover video saved on Cinematic before the other video templates existed
+ * (template_settings.cinematic.video_url) still counts until the pro changes it.
+ */
+export function cardVideoOf(themeJson: Record<string, any> | null | undefined): CardVideo {
+  const v = themeJson?.video && typeof themeJson.video === "object" ? themeJson.video : null;
+  const legacy = themeJson?.template_settings?.cinematic?.video_url;
+  const cover = v && "cover" in v ? clipOf(v.cover) : clipOf({ url: legacy });
+  const clips = (Array.isArray(v?.clips) ? v.clips : []).map(clipOf).filter(Boolean).slice(0, MAX_EXTRA_CLIPS) as CardVideoClip[];
+  return { cover, clips };
+}
+
+/** theme_json.video with the cover or the clips changed. */
+export function withCardVideo(themeJson: Record<string, any> | null | undefined, patch: Partial<CardVideo>): CardVideo {
+  return { ...cardVideoOf(themeJson), ...patch };
+}
+
+/** Why another clip cannot be added, or null when it can. */
+export const clipLimitProblem = (count: number): string | null =>
+  count >= MAX_EXTRA_CLIPS ? `You can add up to ${MAX_EXTRA_CLIPS} extra clips. Remove one to add another.` : null;
+
+/** "0:22" for a clip's length or a player's clock. */
+export function clipTime(seconds: number | null | undefined): string {
+  const n = seconds == null ? NaN : Number(seconds);
+  if (!Number.isFinite(n) || n < 0) return "";
+  const whole = Math.floor(n);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
 
 /** Brand Studio: the pattern shape used when the pro has no logo. */
 export const BRAND_SHAPES = [

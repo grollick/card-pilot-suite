@@ -89,7 +89,7 @@ export function FitName({ style, label, watch, children }: { style: React.CSSPro
 // Anything drawn inside the name follows the name's size setting.
 FitName.textKind = "name";
 
-/** A cover video plays only when it is welcome: not with reduced motion, not on Save-Data or a 2G connection. */
+/** A card video plays only when it is welcome: not with reduced motion, not on Save-Data or a 2G connection. */
 export function canPlayCoverVideo(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -99,19 +99,6 @@ export function canPlayCoverVideo(): boolean {
     if (typeof c?.effectiveType === "string" && /2g/.test(c.effectiveType)) return false;
   } catch { /* play it */ }
   return true;
-}
-
-/** Cinematic: the pro's short video over the cover photo, silent and looping. Draws nothing when it should not play. */
-export function CoverVideo({ src, poster, still }: { src: string; poster?: string | null; still?: boolean }) {
-  const [ok] = useState(canPlayCoverVideo);
-  if (!ok || still) return null;
-  return (
-    <video
-      data-v2-video src={src} poster={poster || undefined} autoPlay loop muted playsInline preload="metadata" aria-hidden tabIndex={-1}
-      ref={(el) => { if (el) el.muted = true; }}
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-    />
-  );
 }
 
 /** Cinematic: the row that opens the video full screen, with sound and controls. */

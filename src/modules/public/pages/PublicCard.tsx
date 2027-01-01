@@ -78,7 +78,7 @@ import { cardPageLook } from "@/lib/cardFrame";
 import CardTemplateV2, { v2PageBackground } from "@/modules/card/components/CardTemplateV2";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import { cardFontsOf } from "@/lib/cardText";
-import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, walletButtonsFor, walletPassesReady } from "@/lib/cardTemplates";
+import { templateForLayout, templateTextOf, templateSettingsFor, themeForPlan, walletButtonsFor, walletPassesReady } from "@/lib/cardTemplates";
 import { tierAtLeast } from "@/lib/planTiers";
 import CardSkin from "@/modules/card/skins/CardSkin";
 import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
@@ -695,7 +695,7 @@ export default function PublicCard() {
                   onBook={() => navigate(`/book/${handle}`)}
                   hours={hoursLine}
                   text={templateTextOf(themeJson, v2.id)}
-                  settings={templateSettingsOf(themeJson, v2.id)}
+                  settings={templateSettingsFor(themeJson, v2.id)}
                   logoUrl={(themeJson.logo_url as string) || null}
                   logo={logoSettingsOf(themeJson)}
                   cardUrl={`${window.location.origin}/${handle}`}

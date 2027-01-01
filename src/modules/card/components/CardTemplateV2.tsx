@@ -11,11 +11,13 @@ import { CardTextProvider, cardTextOf, nameStyleOf, scaleSize, scaleTextTree } f
 import { templateForLayout, templateStartingText, storySlidesOf, brandShapeOf, type BrandShapeId } from "@/lib/cardTemplates";
 import { DEFAULT_LOGO, LOGO_SCALE, TEMPLATE_LOGO, logoSpotFor, type CardLogoSettings } from "@/lib/cardLogo";
 import GalleryLightbox from "./GalleryLightbox";
-import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
+import { WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, nameWords, type ComparePair, type StorySlide } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 import { useMotionGate } from "./CardMotionCanvas";
 import { drawMotionTemplate, stageMix } from "./CardTemplateV2Motion";
-import { SKIN_HERO_TEMPLATES, skinFacts, skinLook, type BookingPick } from "@/lib/cardSkins";
+import { SKIN_HERO_TEMPLATES, skinFacts, skinLook, wearsTemplateColours, type BookingPick } from "@/lib/cardSkins";
+import { ExampleCardContext } from "@/lib/exampleCard";
+import { drawVideoTemplate, useVideoBus, VideoFrame, SoundPill } from "./CardTemplateV2Video";
 import { SkinBackdrop, SkinFacts } from "../skins/CardSkin";
 
 /**
@@ -140,6 +142,10 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   // Short labels in small boxes are shrunk rather than broken in the middle of a word.
   const whole = useWholeWords();
   const motion = tpl?.kind === "motion";
+  // Video templates: the player's parts (frame, sound button, progress) share one small store.
+  const videoBus = useVideoBus();
+  // An example card (a demo account) keeps the reference's "Example" label.
+  const example = React.useContext(ExampleCardContext);
   const skinHero = SKIN_HERO_TEMPLATES.includes(id);
   const topRef = React.useCallback((el: HTMLDivElement | null) => { if (motion || skinHero) gate(el); whole(el); }, [motion, skinHero, gate, whole]);
   const owns = tpl?.owns ?? [];
@@ -361,6 +367,14 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       p, id, top, h1, para, btn, avatar, hint, part, photos, icon, txt, on, callLabel, dot, rgba,
       c: { bg, brand, acc, surface, strong, text, muted, line, brandInk, tint, tintInk, accInk, deep },
       F1, F2, name, company, profession, city, aboutText, services, gallery, acts, callAct, quoteAct,
+    });
+  }
+
+  if (tpl?.video && id !== "cinematic") {
+    return drawVideoTemplate({
+      p, id, bus: videoBus, exact: wearsTemplateColours(theme), example, top, h1, para, btn, avatar, hint, part, logoOr, txt, on, dot,
+      c: { bg, brand, acc, surface, strong, text, muted, line, brandInk, tint, tintInk, accInk, deep },
+      F1, F2, name, company, profession, city, aboutText, services, gallery, acts,
     });
   }
 
@@ -1010,17 +1024,20 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
 
     // ─── Cinematic: tall cover with a slow zoom (or the pro's short video), big name over it, a sweep of light on Call ───
     case "cinematic": {
-      const video = typeof p.settings?.video_url === "string" ? p.settings.video_url.trim() : "";
+      // The card's cover video; one saved on Cinematic before the other video templates existed still counts.
+      const video = (p.settings?.video?.cover?.url as string | undefined) || (typeof p.settings?.video_url === "string" ? p.settings.video_url.trim() : "");
       const three = acts.filter((a) => a !== callAct);
       const glass: React.CSSProperties = { background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", color: "#FFFFFF" };
       const sky = mixHex(brand, "#FFFFFF", 0.6);
       return top({ color: "#FFFFFF", overflow: "hidden" }, <>
         <div style={{ position: "relative", overflow: "hidden" }}>
           <div className="v2-kb" style={{ position: "absolute", inset: 0 }}>{cover({ width: "100%", height: "100%" })}</div>
-          {video && <CoverVideo src={video} poster={p.coverUrl} still={p.still} />}
+          {video && <VideoFrame bus={videoBus} media={[{ video, photo: p.coverUrl || null, position: `center ${p.coverOffsetY ?? 0}%`, flip: !!p.coverFlipX }]} lead bare still={p.still} blank="transparent" />}
           <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 0, height: 120, background: `linear-gradient(180deg, ${rgba(bg, 0.55)}, ${rgba(bg, 0)})` }} />
           <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
-            <div aria-hidden style={{ height: "min(300px, 77cqw)" }} />
+            <div style={{ height: "min(300px, 77cqw)", position: "relative" }}>
+              {video && <SoundPill bus={videoBus} style={{ position: "absolute", top: 14, [logoSpot === "left" ? "right" : "left"]: 14, zIndex: 5 }} />}
+            </div>
             {/* Text starts below the first 72px of this fade, where it is already at least 88% dark: white reads at AA on any photo or video. */}
             <div data-photo-fade className="v2-rise" style={{ background: `linear-gradient(180deg, ${rgba(bg, 0)} 0px, ${rgba(bg, 0.88)} 72px, ${bg} 100%)`, padding: "84px 24px 0" }}>
               {company && para({ fontSize: 13, fontWeight: 600, letterSpacing: "0.2em", textTransform: "uppercase", color: sky }, company)}
@@ -1049,7 +1066,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
           )}
           {video
             ? <WatchRow src={video} thumb={gallery[0]?.url || p.coverUrl} title={txt("watchTitle")} note={txt("watchNote")} disabled={p.editor || p.still} ink="#FFFFFF" muted={muted} bg="rgba(255,255,255,0.06)" />
-            : note("Add a short video in Template settings and a Watch row shows here", "#FFFFFF")}
+            : note("Add a cover video in your card's details and a Watch row shows here", "#FFFFFF")}
         </div>
       </>);
     }

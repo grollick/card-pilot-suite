@@ -86,8 +86,8 @@ export function photoAdvice(spot: PhotoSpot, templateId?: string | null): PhotoA
   if (spot === "logo") return { spot, w: LOGO_MIN_PX, h: LOGO_MIN_PX, shape: "square or wide", ratio: 1, box: [LOGO_MIN_PX / 2, LOGO_MIN_PX / 2], shown: true, crops: false };
   const boxes = photoBoxesFor(templateId);
   if (spot === "coverVideo") {
-    const box = boxes.cover ?? ORIGINAL_PHOTO_BOXES.cover!;
-    return { spot, ...fit(box, VIDEO_SHAPES, MIN_LONG.coverVideo), box, shown: !!boxes.cover, crops: true };
+    const box = boxes.video ?? boxes.cover ?? ORIGINAL_PHOTO_BOXES.cover!;
+    return { spot, ...fit(box, VIDEO_SHAPES, MIN_LONG.coverVideo), box, shown: !!(boxes.video ?? boxes.cover), crops: true };
   }
   if (spot === "compare") {
     // The slider on the project's own page, or the template's own slider when that is bigger.
@@ -137,8 +137,9 @@ export function photoCheck(advice: PhotoAdvice, size: { w: number; h: number } |
 export const smallPhotoText = (advice: PhotoAdvice): string =>
   advice.spot === "logo"
     ? `This logo is a bit small and may look blurry. Best is at least ${LOGO_MIN_PX} px.`
-    : `This picture is a bit small and may look blurry. Best is at least ${advice.w} × ${advice.h} px.`;
+    : `This ${advice.spot === "coverVideo" ? "video" : "picture"} is a bit small and may look blurry. Best is at least ${advice.w} × ${advice.h} px.`;
 export const CROP_TEXT = "This picture will be cropped to fit.";
+export const cropText = (spot: PhotoSpot): string => (spot === "coverVideo" ? "This video will be cropped to fit." : CROP_TEXT);
 export const CROP_REPOSITION_TEXT = "Use Reposition to choose what shows.";
 
 /** A picked or cropped picture's size in px, or null when this browser cannot read it (the upload still goes ahead). */

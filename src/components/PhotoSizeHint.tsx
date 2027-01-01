@@ -1,6 +1,6 @@
 import { Info } from "lucide-react";
 import {
-  CROP_REPOSITION_TEXT, CROP_TEXT, photoAdvice, photoCheck, photoHintText, smallPhotoText, type PhotoSpot,
+  CROP_REPOSITION_TEXT, cropText, photoAdvice, photoCheck, photoHintText, smallPhotoText, type PhotoSpot,
 } from "@/lib/photoSizes";
 
 /**
@@ -37,7 +37,7 @@ export default function PhotoSizeHint({ spot, templateId, size, vector = false, 
         <p role="status" data-photo-warning="crop" className={note}>
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           <span>
-            {CROP_TEXT}
+            {cropText(spot)}
             {onReposition && (
               <>
                 {" "}{CROP_REPOSITION_TEXT}{" "}

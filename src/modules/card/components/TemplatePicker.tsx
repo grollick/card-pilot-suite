@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AskForMoreRoom from "@/components/beta/AskForMoreRoom";
 import {
-  CARD_TEMPLATES_V2, applyTemplateSections, buildTemplateLook, isProTemplate, templateTextOf, templateSettingsOf, walletButtonsFor,
+  CARD_TEMPLATES_V2, applyTemplateSections, buildTemplateLook, isProTemplate, templateTextOf, templateSettingsFor, walletButtonsFor, isVideoTemplate,
   type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { resolveThemeFromJson, getGoogleFontsUrl, type ResolvedCardTheme } from "@/lib/cardTokens";
@@ -100,7 +100,7 @@ export function TemplateSlide({ template, data, keepColours, width, height, movi
           slots={data.slots}
           hours={data.hours}
           text={templateTextOf(data.themeJson, template.id)}
-          settings={templateSettingsOf(data.themeJson, template.id)}
+          settings={templateSettingsFor(data.themeJson, template.id)}
           logoUrl={data.logoUrl}
           logo={logoSettingsOf(data.themeJson)}
           cardUrl={data.handle ? `${window.location.origin}/${data.handle}` : null}
@@ -111,7 +111,13 @@ export function TemplateSlide({ template, data, keepColours, width, height, movi
   );
 }
 
-type Filter = "all" | "free" | "pro" | "motion";
+export type TemplateFilter = "all" | "free" | "pro" | "video" | "motion";
+type Filter = TemplateFilter;
+/** The last "show this filter" request a carousel acted on, so a picker opened later starts on All again. */
+let lastShown = 0;
+/** Which templates a filter chip shows. Video lists Cinematic and the video heroes; they are Pro, so the Pro chip lists them too. */
+export const templateInFilter = (t: WholeCardTemplate, filter: TemplateFilter): boolean =>
+  filter === "all" ? true : filter === "video" ? isVideoTemplate(t) : filter === "motion" ? t.kind === "motion" : filter === "pro" ? isProTemplate(t) && t.kind !== "motion" : !isProTemplate(t);
 const TOUCHED_KEY = "guzzl:template-carousel-touched";
 const wasTouched = () => { try { return localStorage.getItem(TOUCHED_KEY) === "1"; } catch { return false; } };
 
@@ -132,20 +138,24 @@ export interface TemplateCarouselProps {
   maxSlideHeight?: number;
   /** The desktop Templates panel: arrows sit beside the slides, not on them, and the name and button stay in view at the bottom. */
   roomy?: boolean;
+  /** Jump to a filter from outside (the "Try a Video template" hint). A new `n` shows it again. */
+  show?: { filter: TemplateFilter; n: number } | null;
 }
 
 /**
  * The Templates picker: a carousel where the slide in the middle is in focus and also
  * shows on the big card. Swipe or drag, arrow buttons, Left and Right keys, and dots.
  */
-export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, onKeepColoursChange, hasPro, onApply, onPreview, templates = CARD_TEMPLATES_V2, maxSlideHeight = 440, roomy = false }: TemplateCarouselProps) {
+export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, onKeepColoursChange, hasPro, onApply, onPreview, templates = CARD_TEMPLATES_V2, maxSlideHeight = 440, roomy = false, show = null }: TemplateCarouselProps) {
   const calm = !!useReducedMotion();
-  const [filter, setFilter] = useState<Filter>("all");
+  // Opened by "Try a Video template": it starts on that filter. Each request is used once.
+  const asked = !!show && show.n > lastShown;
+  const [filter, setFilter] = useState<Filter>(asked ? show!.filter : "all");
   const hasMotion = templates.some((t) => t.kind === "motion");
-  const list = useMemo(() => templates.filter((t) =>
-    filter === "all" ? true : filter === "motion" ? t.kind === "motion" : filter === "pro" ? isProTemplate(t) && t.kind !== "motion" : !isProTemplate(t)), [templates, filter]);
+  const hasVideo = templates.some(isVideoTemplate);
+  const list = useMemo(() => templates.filter((t) => templateInFilter(t, filter)), [templates, filter]);
 
-  const [index, setIndex] = useState(() => Math.max(0, templates.findIndex((t) => t.id === (activeId ?? suggestedIds[0]))));
+  const [index, setIndex] = useState(() => (asked ? 0 : Math.max(0, templates.findIndex((t) => t.id === (activeId ?? suggestedIds[0])))));
   const at = Math.min(index, Math.max(0, list.length - 1));
   const current = list[at];
 
@@ -206,6 +216,12 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
 
   const go = (to: number) => { touch(); setIndex(Math.max(0, Math.min(list.length - 1, to))); };
   const pick = (f: Filter) => { touch(); setFilter(f); setIndex(0); };
+  // Asked for from outside: show that filter from its first template.
+  useEffect(() => {
+    if (!show || show.n <= lastShown) return;
+    lastShown = show.n;
+    setTouched(true); setEngaged(true); setFilter(show.filter); setIndex(0);
+  }, [show]);
 
   // ── Drag or swipe ──
   const drag = useRef<{ x: number; id: number } | null>(null);
@@ -238,7 +254,7 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
 
   const locked = !!current && isProTemplate(current) && !hasPro;
   const inUse = !!current && current.id === activeId;
-  const chips: Array<[Filter, string]> = [["all", "All"], ["free", "Free"], ["pro", "Pro"], ...(hasMotion ? [["motion", "Motion"] as [Filter, string]] : [])];
+  const chips: Array<[Filter, string]> = [["all", "All"], ["free", "Free"], ["pro", "Pro"], ...(hasVideo ? [["video", "Video"] as [Filter, string]] : []), ...(hasMotion ? [["motion", "Motion"] as [Filter, string]] : [])];
   const arrow = (roomy ? "relative shrink-0" : "absolute top-1/2 z-20 -translate-y-1/2") + " flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background/95 text-foreground shadow-md transition-opacity hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-0";
 
   const prevBtn = (
@@ -308,6 +324,11 @@ export function TemplateCarousel({ data, activeId, suggestedIds, keepColours, on
               {far <= 2
                 ? <TemplateSlide template={t} data={data} keepColours={keepColours} width={slideW} height={slideH} moving={d === 0} />
                 : <div className="rounded-[18px] border border-border bg-muted" style={{ width: slideW, height: slideH }} />}
+              {isVideoTemplate(t) && far <= 2 && (
+                <span data-template-video className="pointer-events-none absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-bold text-white shadow" aria-hidden>
+                  ▶ Video
+                </span>
+              )}
               {t.id === activeId && (
                 <span className="absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow" aria-hidden>
                   <Check className="h-3.5 w-3.5" />
