@@ -174,6 +174,7 @@ const SettingsPage = lazy(() => import("@/modules/settings/pages/SettingsPage"))
 const PlansPage = lazy(() => import("@/modules/billing/pages/PlansPage"));
 const AdminPage = lazy(() => import("@/modules/settings/pages/AdminPage"));
 const AdminNotificationsPage = lazy(() => import("@/modules/notifications/pages/AdminNotificationsPage"));
+const AdminTrustReviewsPage = lazy(() => import("@/modules/trust/pages/AdminTrustReviewsPage"));
 const PlatformAdminDashboard = lazy(() => import("@/modules/admin/pages/PlatformAdminDashboard"));
 const AdminMarketingDashboard = lazy(() => import("@/modules/admin/pages/AdminMarketingDashboard"));
 const LandingPageManager = lazy(() => import("@/modules/admin/pages/LandingPageManager"));
@@ -394,6 +395,7 @@ const App = () => (
               <Route path="agency" element={<LazyRoute><AgencyDashboard /></LazyRoute>} />
               <Route path="marketplace" element={<LazyRoute><MarketplacePage /></LazyRoute>} />
               <Route path="admin-notifications" element={<AdminRoute><LazyRoute><AdminNotificationsPage /></LazyRoute></AdminRoute>} />
+              <Route path="admin-trust" element={<AdminRoute><LazyRoute><AdminTrustReviewsPage /></LazyRoute></AdminRoute>} />
               <Route path="admin" element={<AdminRoute><LazyRoute><AdminPage /></LazyRoute></AdminRoute>} />
               <Route path="platform-admin" element={<AdminRoute><LazyRoute><PlatformAdminDashboard /></LazyRoute></AdminRoute>} />
               <Route path="admin-marketing" element={<AdminRoute><LazyRoute><AdminMarketingDashboard /></LazyRoute></AdminRoute>} />

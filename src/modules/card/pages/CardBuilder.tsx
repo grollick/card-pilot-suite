@@ -42,6 +42,10 @@ import EditorBottomSheet from "@/modules/card/components/EditorBottomSheet";
 import MobileSectionsList from "@/modules/card/components/MobileSectionsList";
 import BuilderAISuggestions, { type SuggestionAction } from "@/modules/card/components/BuilderAISuggestions";
 import BuilderSectionLibrary from "@/modules/card/components/BuilderSectionLibrary";
+import TrustSectionRow from "@/modules/trust/components/TrustSectionRow";
+import { skinForLayout } from "@/lib/cardSkins";
+import { TRUST_SETTINGS_PATH } from "@/lib/trust";
+import { useNavigate } from "react-router-dom";
 import { TemplateCarousel, UpgradeTemplateSheet, TemplateTextFields, TemplateCoach, coachSeen, type TemplateCardData } from "@/modules/card/components/TemplatePicker";
 import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import type { ImperativePanelHandle } from "react-resizable-panels";
@@ -115,6 +119,7 @@ export default function CardBuilder() {
   const { planKey } = usePlanLimits();
   const isPro = planKey !== "starter";
   const s = useCardBuilderState({ hasPro: isPro || !DOWNGRADE_FALLBACK_LIVE });
+  const navigate = useNavigate();
   const { user } = useAuth();
   const isCompact = useIsCompact();
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
@@ -793,6 +798,7 @@ export default function CardBuilder() {
     templateSettings,
     onEditText: (part: "name" | "heading") => openText(part === "name" ? "name" : "fonts"),
     onEditLogo: () => openLogo(),
+    onOpenTrust: () => navigate(TRUST_SETTINGS_PATH),
   };
 
   // ════════════════════════════════════════════════
@@ -888,6 +894,7 @@ export default function CardBuilder() {
         selectedId={editingKnown ? s.editingSection : null}
         onReorder={markSectionsOrdered}
       />
+      <TrustSectionRow premium={!!skinForLayout(s.previewTheme.header.layout)} />
 
       <Button
         variant="ghost"
@@ -1653,6 +1660,7 @@ export default function CardBuilder() {
                   saveSections={s.saveSections}
                   onReorder={markSectionsOrdered}
                 />
+                <TrustSectionRow premium={!!skinForLayout(s.previewTheme.header.layout)} />
                 <Button variant="outline" className="h-12 w-full gap-2 border-dashed" onClick={() => setBlockMarketOpen(true)}>
                   <Plus className="h-4 w-4" /> Add section
                 </Button>

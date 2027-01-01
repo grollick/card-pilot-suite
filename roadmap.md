@@ -110,3 +110,9 @@
 - [x] Hourly managed callback (owner confirmed); real browser delivery, signed-out request proof, admin denial, audience counts, schedule/cancel, dead-device and quiet-hour checks.
 - [x] Test app data removed; temporary auth test user is removed by the platform when the turn ends.
 - [x] All 1,671 tests pass; published build and latest typecheck pass. Changes saved for publishing.
+
+# Trust panel (2027-01-01)
+- [x] Settings > Trust for paid plans (licence, insurance, private documents, statuses); locked on Free.
+- [x] Admin > Trust reviews: queue, document view, approve / send back with a reason, history; bell and phone alerts; expiry reminders on the hourly check.
+- [x] Trust panel on all six Premium designs, editor row and preview tap; downgrade hides it.
+- [x] Live checks with example.com test accounts (plan gate, document privacy, admin-only review, expiry, thresholds, alerts) and browser checks at 390 and 320px; test data and files removed.

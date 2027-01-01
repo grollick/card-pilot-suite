@@ -82,6 +82,7 @@ import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, wa
 import { tierAtLeast } from "@/lib/planTiers";
 import CardSkin from "@/modules/card/skins/CardSkin";
 import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
+import { useCardTrust } from "@/hooks/useTrust";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
@@ -257,6 +258,8 @@ export default function PublicCard() {
   // Premium templates: the skin that draws everything under the top of the card, and the real open times it shows.
   const skin = useMemo(() => skinLook(theme), [theme]);
   const picks = useBookingPicks(handle, !!skin && !!data?.hasAvailability, (data as any)?.availability, 5);
+  // Trust panel: only on a Premium design, and only what the server says is true today for a paid account.
+  const cardTrust = useCardTrust((data as any)?.profile?.id, !!skin);
   const [qrOpen, setQrOpen] = useState(false);
   const hoursLine = useTemplateHours(handle, (!!v2?.needs?.hours || !!skin) && !!data?.hasAvailability, (data as any)?.availability);
 
@@ -991,6 +994,7 @@ export default function PublicCard() {
                 onAction={handleCtaClick}
                 fallbackServices={services.map((s) => ({ name: s.name, description: formatServiceDuration(s.duration_min), price: s.price as any }))}
                 reviews={publicReviews as any}
+                trust={cardTrust.available ? cardTrust.tiles : null}
                 hours={hoursLine}
                 picks={picks}
                 canBook={canBook}

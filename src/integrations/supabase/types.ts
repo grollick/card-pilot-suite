@@ -8261,6 +8261,128 @@ export type Database = {
           },
         ]
       }
+      trust_items: {
+        Row: {
+          created_at: string
+          document_path: string
+          expired_notified_on: string | null
+          expires_on: string | null
+          id: string
+          issuer: string
+          kind: string
+          policy_type: string | null
+          reference_number: string | null
+          region: string | null
+          reminded_30_on: string | null
+          reminded_7_on: string | null
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          show_last3: boolean
+          status: string
+          submitted_at: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_path: string
+          expired_notified_on?: string | null
+          expires_on?: string | null
+          id?: string
+          issuer: string
+          kind: string
+          policy_type?: string | null
+          reference_number?: string | null
+          region?: string | null
+          reminded_30_on?: string | null
+          reminded_7_on?: string | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          show_last3?: boolean
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document_path?: string
+          expired_notified_on?: string | null
+          expires_on?: string | null
+          id?: string
+          issuer?: string
+          kind?: string
+          policy_type?: string | null
+          reference_number?: string | null
+          region?: string | null
+          reminded_30_on?: string | null
+          reminded_7_on?: string | null
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          show_last3?: boolean
+          status?: string
+          submitted_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trust_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "client_safe_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "trust_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trust_review_log: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          item_id: string | null
+          kind: string
+          reason: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          item_id?: string | null
+          kind: string
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          item_id?: string | null
+          kind?: string
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_interviews: {
         Row: {
           answers: Json | null
@@ -9206,6 +9328,7 @@ export type Database = {
           updated_at: string
         }[]
       }
+      get_card_trust: { Args: { p_user_id: string }; Returns: Json }
       get_client_business_profiles: {
         Args: { p_ids: string[] }
         Returns: {
@@ -9423,6 +9546,7 @@ export type Database = {
         Args: { p_area: string; p_email: string; p_trade: string }
         Returns: boolean
       }
+      my_plan_has_trust: { Args: Record<PropertyKey, never>; Returns: boolean }
       normalize_twilio_status: { Args: { p_status: string }; Returns: string }
       onboard_business: {
         Args: { p_business_name: string; p_city: string; p_region: string }
@@ -9558,8 +9682,22 @@ export type Database = {
         Args: { p_message: string; p_token: string }
         Returns: undefined
       }
+      send_trust_expiry_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       set_primary_card: { Args: { p_card_id: string }; Returns: undefined }
       start_push_broadcast: { Args: { p_id: string }; Returns: boolean }
+      trust_decide: {
+        Args: {
+          p_admin: string
+          p_approve: boolean
+          p_item: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      trust_today: { Args: Record<PropertyKey, never>; Returns: string }
       update_sms_delivery_status: {
         Args: {
           p_delivery_status: string

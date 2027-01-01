@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Camera, Car, ChevronLeft, ChevronRight, Droplet, Facebook, Flame, Globe, Hammer, Home, ImagePlus, Instagram, Leaf,
-  Linkedin, Paintbrush, Scissors, ShieldCheck, Snowflake, Sparkles, Twitter, Wrench, X, Youtube, Zap, type LucideIcon,
+  BadgeCheck, CalendarCheck, Camera, Car, ChevronLeft, ChevronRight, Droplet, Facebook, Flame, Globe, Hammer, Home, ImagePlus, Instagram, Leaf,
+  Linkedin, Paintbrush, Scissors, ShieldCheck, Snowflake, Sparkles, Star, Twitter, Umbrella, Wrench, X, Youtube, Zap, type LucideIcon,
 } from "lucide-react";
 import type { ResolvedCardTheme } from "@/lib/cardTokens";
 import { DOCK_LABEL, SKINS, SKIN_FONT_URL, SKIN_HERO_TEMPLATES, dockActions, roman, skinFacts, skinLook, skinWords, type BookingPick, type SkinFact, type SkinId, type SkinLook } from "@/lib/cardSkins";
 import { TESTIMONIAL_LABEL, isCustomerReview } from "@/lib/reviewKinds";
+import type { TrustTile } from "@/lib/trust";
 import { formatServicePrice } from "@/lib/serviceDisplay";
 import { templateForLayout } from "@/lib/cardTemplates";
 import type { CardAction } from "../components/CardTemplateHero";
@@ -49,6 +50,13 @@ export interface CardSkinProps {
   slots?: Partial<Record<Slot, React.ReactNode>>;
   /** Public card: the pro's project pages. */
   projectLinks?: Array<{ id: string; title: string; image?: string | null; location?: string | null }>;
+  /**
+   * The Trust panel (paid plans): checked licence and insurance, real customer rating, jobs booked.
+   * Only what is true today; an empty list hides the panel. Leave undefined when the plan has none.
+   */
+  trust?: TrustTile[] | null;
+  /** Editor preview: opens Settings > Trust. */
+  onTrust?: () => void;
   onLeaveReview?: () => void;
   /** Small links under the sign-off (reveal number, QR code, add to home screen). */
   tools?: React.ReactNode;
@@ -70,6 +78,7 @@ const SERVICE_ICONS: Array<[RegExp, LucideIcon]> = [
   [/inspect|safety|warrant|insur/i, ShieldCheck], [/build|fram|install|carpent/i, Hammer],
 ];
 const serviceIcon = (name: string, about = ""): LucideIcon => (SERVICE_ICONS.find(([re]) => re.test(name)) ?? SERVICE_ICONS.find(([re]) => re.test(about)))?.[1] ?? Wrench;
+const TRUST_ICON: Record<TrustTile["id"], LucideIcon> = { licence: BadgeCheck, insurance: Umbrella, reviews: Star, jobs: CalendarCheck };
 const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
 
 /** Loads a reference skin's own fonts once. */
@@ -493,6 +502,37 @@ export default function CardSkin(p: CardSkinProps) {
   if (!order.includes("projects") && p.projectLinks?.length) order.splice(Math.max(0, order.indexOf("reviews")), 0, "projects");
   const drawn = order.filter((id, i) => order.indexOf(id) === i && draw[id]).map((id) => draw[id]()).filter(Boolean);
 
+  // The Trust panel sits right under the facts, before the pro's own sections. Each tile is there only when it is true.
+  const tiles = p.trust ?? [];
+  const figures = tiles.filter((t) => t.value).length;
+  const trustBody = tiles.length > 0 ? (
+    <>
+      {head("trust")}
+      <div className="sk-trust-grid">
+        {tiles.map((t) => {
+          const Icon = TRUST_ICON[t.id];
+          return (
+            <div key={t.id} className="sk-trust-i sk-card" data-trust={t.id} data-figure={t.value ? "" : undefined} data-wide={!t.value || figures === 1 ? "" : undefined}>
+              <span className="sk-trust-ico" aria-hidden><Icon size={20} strokeWidth={1.8} /></span>
+              <div className="sk-trust-b">
+                {t.value
+                  ? <p className="sk-trust-t"><span className="sk-trust-v sk-foil sk-grad">{t.value}</span> {t.title}</p>
+                  : <p className="sk-trust-t">{t.title}</p>}
+                {t.lines.map((l) => <p key={l} className="sk-trust-l" data-verified={l.startsWith("Verified by") ? "" : undefined}>{l}</p>)}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  ) : p.editor && p.trust ? <>{head("trust")}{hint("Add your licence and insurance in Settings, Trust")}</> : null;
+  const trustPanel = !trustBody ? null : p.editor && p.onTrust ? (
+    <div role="button" tabIndex={0} aria-label="Open Trust settings" data-trust-open style={{ cursor: "pointer" }}
+      onClick={p.onTrust} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); p.onTrust!(); } }}>
+      <section className="sk-sec sk-trust" data-skin-section="trust">{trustBody}</section>
+    </div>
+  ) : <section className="sk-sec sk-trust" data-skin-section="trust" aria-label="Trust">{trustBody}</section>;
+
   const quick = !ownHero ? [
     { id: "vcard", label: "Save contact" }, { id: "share", label: "Share" },
   ] : [];
@@ -511,6 +551,7 @@ export default function CardSkin(p: CardSkinProps) {
       {facts.length > 0 && look.templateId !== "aurora" && (
         <div className="sk-sec sk-facts" data-skin-section="facts"><SkinFacts facts={facts} /></div>
       )}
+      {trustPanel}
       {drawn}
       {p.slots?.scan && (
         <section className="sk-sec sk-scan" data-skin-section="scan" id="scan-to-save-section">

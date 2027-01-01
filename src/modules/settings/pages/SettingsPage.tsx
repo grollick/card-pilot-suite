@@ -1,5 +1,6 @@
 import { Settings as SettingsIcon, User, Palette, Bell, RotateCw, Loader2, Mail, Clock, CheckCircle, AlertTriangle, Clock3, TrendingUp, Send, Plus, Trash2, GripVertical, Store, Download, Globe } from "lucide-react";
 import NotificationSettings from "@/modules/notifications/components/NotificationSettings";
+import TrustSettings from "@/modules/trust/components/TrustSettings";
 import MarketplaceSettings from "@/modules/settings/components/MarketplaceSettings";
 import DataExportSection from "@/modules/settings/components/DataExportSection";
 import DataImportSection from "@/modules/settings/components/DataImportSection";
@@ -14,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +39,10 @@ import { useShowAllTools } from "@/hooks/useShowAllTools";
 export default function SettingsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  // The open tab lives in the address, so a link or an alert can land on it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const TABS = ["profile", "marketplace", "brand", "trust", "notifications", "data"];
+  const tab = TABS.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "profile";
   const { data: profile, isLoading } = useProfile();
   const [showReOnboard, setShowReOnboard] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -106,11 +111,12 @@ export default function SettingsPage() {
         <p className="text-muted-foreground text-sm mt-1">Manage your account and preferences</p>
       </div>
 
-      <Tabs defaultValue="profile">
+      <Tabs value={tab} onValueChange={(v) => setSearchParams((prev) => { const next = new URLSearchParams(prev); if (v === "profile") next.delete("tab"); else next.set("tab", v); return next; }, { replace: true })}>
         <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="profile">Profile</TabsTrigger>
           <TabsTrigger value="marketplace">Marketplace</TabsTrigger>
           <TabsTrigger value="brand">Brand Kit</TabsTrigger>
+          <TabsTrigger value="trust">Trust</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="data">Data</TabsTrigger>
         </TabsList>
@@ -224,6 +230,10 @@ export default function SettingsPage() {
 
         <TabsContent value="brand" className="mt-4">
           <BrandKitSettings />
+        </TabsContent>
+
+        <TabsContent value="trust" className="mt-4">
+          <TrustSettings />
         </TabsContent>
 
         <TabsContent value="notifications" className="mt-4 space-y-4">

@@ -41,6 +41,8 @@ Deno.serve(async req=>{
    }
    const {data:stuck,error:stuckError}=await client.from('push_broadcasts').select('*').eq('status','sending').lt('created_at',new Date(Date.now()-10*60000).toISOString()).limit(10);if(stuckError)throw stuckError;
    for(const row of stuck||[])if(await isActiveAdmin(client,row.created_by,['admin','founder']))await expandBroadcast(client,row);
+   // The same hourly visit sends licence and insurance expiry reminders; a failure there never holds up alerts.
+   try{await client.rpc('send_trust_expiry_reminders');}catch{/* next hour */}
    await dispatch(client);return json({ok:true});
   }
   const user=await activeUser(req,client);

@@ -53,7 +53,10 @@ export default function AdminPage() {
         <h1 className="text-3xl font-bold tracking-tight"><GuzzlLogo to={null} size="lg" suffix="Admin" /></h1>
       </div>
 
-      <Button asChild variant="outline"><Link to="/app/admin-notifications">Notifications</Link></Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline"><Link to="/app/admin-notifications">Notifications</Link></Button>
+        <Button asChild variant="outline"><Link to="/app/admin-trust">Trust reviews</Link></Button>
+      </div>
 
       {/* Section nav */}
       <div className="flex gap-2 flex-wrap">

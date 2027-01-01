@@ -23,6 +23,7 @@ import CardSectionWrapper from "./CardSectionWrapper";
 import CardButton from "./CardButton";
 import CardSkin from "../skins/CardSkin";
 import { skinLook } from "@/lib/cardSkins";
+import { useCardTrust } from "@/hooks/useTrust";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { getHeroBackgroundById, getHeroBackgroundForProfession } from "@/lib/heroBackgrounds";
 import CardHeader, { clampAvatarOffset } from "./CardHeader";
@@ -49,6 +50,8 @@ interface Props {
   logoNameGap?: number;
   logoVerticalAlign?: "top" | "center" | "bottom";
   logoGlow?: boolean;
+  /** Opens Settings > Trust: a tap on the Trust panel of a Premium card. */
+  onOpenTrust?: () => void;
   /** Opens the logo settings: a tap on the logo, or on "Add your logo", on a new template. */
   onEditLogo?: () => void;
   ctaConfig: CtaItem[];
@@ -342,7 +345,7 @@ export const isVerifiedLevel = (level: unknown): boolean => level === "verified"
 export default function CardBuilderPreview({
   profile, previewTheme, currentThemeOverrides, sections,
   coverUrl, coverOffsetY, coverFlipX, coverHeight, avatarUrl, avatarBgColor, avatarRotation,
-  logoUrl, logoFrostedBg, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap = 8, logoVerticalAlign = "center", logoGlow = false, onEditLogo,
+  logoUrl, logoFrostedBg, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap = 8, logoVerticalAlign = "center", logoGlow = false, onEditLogo, onOpenTrust,
   ctaConfig, ctaIconsOnly, editName, editCompany, displayJobTitle,
   boldLastName, uppercaseName, nameLetterSpacing, nameFontWeight, firstNameFontWeight, nameItalic, nameFontSize, subtitleFontSize, subtitleItalic, subtitleSpacing, showCompany = true, companyColor, nameLineHeight, nameTextStroke, nameTextStrokeWidth, onAvatarChange, setEditingSection,
   identityPosition, onIdentityPositionChange,
@@ -372,6 +375,8 @@ export default function CardBuilderPreview({
   // Premium templates: the skin that draws everything under the top of the card, as on the public card.
   const skin = skinLook(previewTheme);
   const picks = useBookingPicks(profile?.handle, !!skin && bookingOn, ownHours as any[] | undefined, 5);
+  // The Trust panel, answered by the server exactly as it is for the public card.
+  const cardTrust = useCardTrust(profile?.id, !!skin);
   const hoursLine = useTemplateHours(profile?.handle, !!v2?.needs?.hours || !!skin, ownHours as any[] | undefined);
   // Sections the template draws itself are part of the top of the card, not the list under it.
   const ownedByTemplate = (id: string) => !!v2?.owns?.includes(id);
@@ -799,6 +804,8 @@ export default function CardBuilderPreview({
                         hours={hoursLine}
                         picks={picks}
                         canBook={bookingOn && !!(ownHours as any[] | undefined)?.length}
+                        trust={cardTrust.available ? cardTrust.tiles : null}
+                        onTrust={onOpenTrust}
                         editor
                         slots={{
                           quote_calculator: sections.some((x) => x.id === "quote_calculator" && x.enabled)

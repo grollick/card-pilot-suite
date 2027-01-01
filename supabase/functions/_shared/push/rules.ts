@@ -24,5 +24,5 @@ export function safePushEndpoint(value: string) {
     (u.hostname.endsWith('.push.apple.com') && u.pathname.startsWith('/'))); } catch { return false; }
 }
 export function deadSubscription(status: number) { return status === 404 || status === 410; }
-export function eventAllowed(category: string, preferences: Partial<typeof DEFAULT_PREFERENCES>) { const p = { ...DEFAULT_PREFERENCES, ...preferences }; return category === 'test' || category === 'request_update' || p[category as keyof typeof p] === true; }
+export function eventAllowed(category: string, preferences: Partial<typeof DEFAULT_PREFERENCES>) { const p = { ...DEFAULT_PREFERENCES, ...preferences }; return category === 'test' || category === 'request_update' || category === 'account' || p[category as keyof typeof p] === true; }
 export type Audience = { type: 'me' | 'pros' | 'plan' | 'location' | 'trade' | 'seekers' | 'everyone'; plan?: string; city?: string; region?: string; trade?: string };
