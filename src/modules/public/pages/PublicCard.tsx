@@ -263,25 +263,25 @@ export default function PublicCard() {
   const picks = useBookingPicks(handle, !!skin && !!data?.hasAvailability, (data as any)?.availability, 5);
   // Trust panel: only on a Premium design, and only what the server says is true today for a paid account.
   const cardTrust = useCardTrust((data as any)?.profile?.id, !!skin);
-  const [trustDocument, setTrustDocument] = useState<{ url: string; path: string; title: string } | null>(null);
+  const [trustDocument, setTrustDocument] = useState<{ url: string; path: string; title: string; publicCopy: boolean } | null>(null);
   const trustOpening = useRef(false);
   const openTrustDocument = async (kind: "licence" | "insurance") => {
     if (!data?.card?.id || trustOpening.current) return;
     trustOpening.current = true;
     try {
-      const shared = cardTrust.tiles.find((tile) => tile.id === kind)?.documentShared === true;
       // The pro can always read their own private document. Visitors still get only a stamped
       // copy the pro explicitly shared, and this branch can never run for somebody else's card.
-      if (!shared && user?.id && user.id === (data as any)?.profile?.id) {
+      // Use the owner's own access even on an unpublished preview, where public signing is refused.
+      if (user?.id && user.id === (data as any)?.profile?.id) {
         const { data: item, error } = await (supabase as any).from("trust_items")
           .select("document_path,approved_document_path").eq("user_id", user.id).eq("kind", kind).maybeSingle();
         const path = item?.approved_document_path || item?.document_path;
         if (error || !path) throw new Error("The document could not be opened.");
-        setTrustDocument({ url: await ownDocumentUrl(path), path, title: `${kind === "licence" ? "Licence" : "Insurance"} document` });
+        setTrustDocument({ url: await ownDocumentUrl(path), path, title: `${kind === "licence" ? "Licence" : "Insurance"} document`, publicCopy: false });
         return;
       }
       const result = await trustApi({ action: "public_document", cardId: data.card.id, kind });
-      setTrustDocument({ url: result.url, path: result.pdf ? "approved.pdf" : "approved.png", title: `Approved ${kind} document` });
+      setTrustDocument({ url: result.url, path: result.pdf ? "approved.pdf" : "approved.png", title: `Approved ${kind} document`, publicCopy: true });
     } catch (e: any) { toast.error(e?.message || "This document could not be opened."); }
     finally { trustOpening.current = false; }
   };
@@ -1079,7 +1079,7 @@ export default function PublicCard() {
                 }
               />
               <QRShareDialog url={cardUrl} name={profile.name || "Contact"} open={qrOpen} onOpenChange={setQrOpen} hideTrigger />
-              <TrustDocumentViewer document={trustDocument} onClose={() => setTrustDocument(null)} publicCopy />
+              <TrustDocumentViewer document={trustDocument} onClose={() => setTrustDocument(null)} publicCopy={trustDocument?.publicCopy ?? true} />
             </div>
           );
         })() : (
