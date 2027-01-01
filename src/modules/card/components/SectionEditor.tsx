@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { X, Plus, Trash2, GripVertical, Wand2, Loader2 } from "lucide-react";
+import { X, Plus, Trash2, GripVertical, Wand2, Loader2, Upload } from "lucide-react";
 import { getSavedCalcPreset, type CalcPreset } from "./QuoteCalculator";
 import { buildPresetFromRows, rowsFromPreset, validatePriceRow, isPricedRow, MAX_PRICE_ROWS, DEFAULT_PRICE_NOTE, type PriceRow } from "@/modules/card/lib/priceList";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import PhotoSizeHint from "@/components/PhotoSizeHint";
 import { photoAdvice, photoCheck } from "@/lib/photoSizes";
+import ImageCropDialog from "./ImageCropDialog";
+import type { MediaFit } from "@/lib/mediaFit";
 
 export interface SectionContent {
   // About
@@ -398,10 +400,33 @@ function TestimonialsEditor({ draft, setDraft }: { draft: SectionContent; setDra
 }
 
 function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: SectionContent; setDraft: (d: SectionContent) => void; photoTemplateId?: string | null }) {
+  const { user } = useAuth();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const replaceIndex = useRef<number | null>(null);
+  const [pending, setPending] = useState<{ src: string; index: number | null } | null>(null);
+  const [uploading, setUploading] = useState(false);
+  useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.src); }, [pending]);
   const images = draft.images || [];
   // Each picture's real size, read once its preview loads, for the gentle "a bit small" and "will be cropped" notes.
   const [sizes, setSizes] = useState<Record<string, { w: number; h: number }>>({});
   const advice = photoAdvice("gallery", photoTemplateId);
+  const pickPhoto = (index: number | null) => { replaceIndex.current = index; fileInput.current?.click(); };
+  const uploadPhoto = async (blob: Blob, fit?: MediaFit) => {
+    if (!user || !pending || uploading) return;
+    setUploading(true);
+    try {
+      const path = `${user.id}/gallery-${crypto.randomUUID()}.png`;
+      const { error } = await supabase.storage.from("card-assets").upload(path, blob, { contentType: "image/png", cacheControl: "31536000" });
+      if (error) throw error;
+      const { data } = supabase.storage.from("card-assets").getPublicUrl(path);
+      const url = data.publicUrl + (fit === "contain" ? "#guzzl-fit=contain" : "");
+      setDraft({ ...draft, images: pending.index === null ? [...images, { url, caption: "" }] : images.map((img, i) => i === pending.index ? { ...img, url } : img) });
+      setPending(null);
+      toast.success("Photo added. Save Changes to keep it on your card.");
+    } catch (error: any) {
+      toast.error(error?.message || "The photo did not upload. Try again.");
+    } finally { setUploading(false); }
+  };
 
   const addImage = () => {
     setDraft({ ...draft, images: [...images, { url: "", caption: "" }] });
@@ -418,21 +443,32 @@ function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: Sec
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Add image URLs for your gallery. You can paste links from Instagram, your portfolio, or any image host.</p>
+      <p className="text-xs text-muted-foreground">Upload photos from your phone or computer. Choose how each one fits before adding it.</p>
+      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Gallery photo file" onChange={(e) => {
+        const file = e.target.files?.[0]; e.target.value = "";
+        if (!file) return;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { toast.error("Choose a JPG, PNG or WebP photo."); return; }
+        setPending({ src: URL.createObjectURL(file), index: replaceIndex.current });
+      }} />
+      <Button type="button" variant="outline" className="w-full h-11" disabled={uploading || !!pending} onClick={() => pickPhoto(null)}>
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {uploading ? "Uploading photo" : "Upload photo"}
+      </Button>
       <PhotoSizeHint spot="gallery" templateId={photoTemplateId} />
       {images.map((img, idx) => (
         <div key={idx} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Image {idx + 1}</span>
-            <Button variant="ghost" size="sm" className="h-6 w-6 p-0" aria-label="Remove image" title="Remove image" onClick={() => removeImage(idx)}>
+            <Button variant="ghost" size="sm" disabled={uploading || !!pending} className="h-6 w-6 p-0" aria-label="Remove image" title="Remove image" onClick={() => removeImage(idx)}>
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
             </Button>
           </div>
-          <Input
+          <Button type="button" variant="outline" className="w-full h-11" disabled={uploading || !!pending} onClick={() => pickPhoto(idx)}><Upload className="h-4 w-4" />{img.url ? "Replace photo" : "Choose photo"}</Button>
+          <details className="text-xs text-muted-foreground"><summary className="cursor-pointer py-2">Use an image link instead</summary><Input
             placeholder="Image URL"
+            aria-label={`Image ${idx + 1} link`}
             value={img.url}
             onChange={(e) => updateImage(idx, "url", e.target.value)}
-          />
+          /></details>
           <Input
             placeholder="Caption (optional)"
             value={img.caption || ""}
@@ -448,9 +484,10 @@ function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: Sec
           })()}
         </div>
       ))}
-      <Button variant="outline" size="sm" className="w-full" onClick={addImage}>
-        <Plus className="h-4 w-4 mr-1" /> Add Image
+      <Button variant="outline" size="sm" disabled={uploading || !!pending} className="w-full" onClick={addImage}>
+        <Plus className="h-4 w-4 mr-1" /> Add image link
       </Button>
+      <ImageCropDialog open={!!pending} imageSrc={pending?.src ?? ""} title="Fit gallery photo" best={{ aspect: advice.box[0] / advice.box[1], label: "Best fit" }} onClose={() => { if (!uploading) setPending(null); }} onCropComplete={uploadPhoto} />
     </div>
   );
 }
