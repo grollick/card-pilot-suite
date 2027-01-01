@@ -29,11 +29,11 @@ export function TrustStatusBadge({ status }: { status: TrustStatus }) {
 
 const BLANK = { reference_number: "", issuer: "", region: "", policy_type: "", expires_on: "" };
 
-export function TrustDocumentViewer({ document, onClose }: { document: { url: string; path: string; title: string } | null; onClose: () => void }) {
+export function TrustDocumentViewer({ document, onClose, publicCopy = false }: { document: { url: string; path: string; title: string } | null; onClose: () => void; publicCopy?: boolean }) {
   return <Dialog modal={false} open={!!document} onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="w-[calc(100%_-_2rem)] max-w-4xl max-h-[90dvh] overflow-auto">
       <DialogTitle>{document?.title || "Trust document"}</DialogTitle>
-      <DialogDescription>Private document. Only you and guzzl.pro's reviewers can open it.</DialogDescription>
+      <DialogDescription>{publicCopy ? "Approved copy shared by this pro. The guzzl.pro stamp records our review, not a guarantee from the issuer." : "Private document. Only you and guzzl.pro's reviewers can open it."}</DialogDescription>
       {document && <>
         {/\.pdf$/i.test(document.path) ? <iframe title="Trust document PDF" src={document.url} className="h-[60dvh] w-full rounded-lg border border-border" />
           : <img src={document.url} alt={document.title} className="max-h-[65dvh] w-full object-contain rounded-lg" onError={(e) => { e.currentTarget.alt = "Preview unavailable. Use Open document in a new tab below."; }} />}
@@ -130,11 +130,21 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
             {!licence && item.policy_type && <div><dt className="text-xs text-muted-foreground">Policy type</dt><dd className="break-words">{item.policy_type}</dd></div>}
             <div><dt className="text-xs text-muted-foreground">Expires</dt><dd>{item.expires_on ? monthYear(item.expires_on) + ` (${item.expires_on})` : "No expiry date"}</dd></div>
           </dl>
+          {status === "checked" && <label className="flex items-start justify-between gap-3 rounded-lg border border-border p-3">
+            <span>
+              <span className="block font-medium">Let visitors view my approved {word} document</span>
+              <span className="block text-xs text-muted-foreground">Shares the whole stamped copy on your public card, including any names, addresses and licence or policy numbers in it. Your original stays private. Turning this off stops new views; an already opened link can work for up to one minute.</span>
+              {!item.approved_document_path && <span className="block text-xs text-muted-foreground">A stamped approved copy is needed before you can share.</span>}
+            </span>
+            <Switch aria-label={`Let visitors view my approved ${word} document`} checked={item.share_document === true}
+              disabled={save.isPending || !item.approved_document_path}
+              onCheckedChange={(share) => save.mutate({ action: "share_document", kind, share }, { onError: (e: any) => toast.error(e?.message || "That didn't save.") })} />
+          </label>}
           {licence && (
             <label className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
               <span>
                 <span className="block font-medium">Show the last 3 characters on my card</span>
-                <span className="block text-xs text-muted-foreground">Your full licence number is never shown to the public.</span>
+                <span className="block text-xs text-muted-foreground">The tile hides your full number. A document you choose to share may contain it.</span>
               </span>
               <Switch aria-label="Show the last 3 characters of my licence number on my card" checked={item.show_last3} disabled={save.isPending}
                 onCheckedChange={(v) => save.mutate({ action: "display", showLast3: v }, { onError: (e: any) => toast.error(e?.message || "That didn't save.") })} />

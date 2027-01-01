@@ -400,6 +400,13 @@
       "when": 1798832657086,
       "tag": "0056_fix_trust_approved_path_pattern",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798833494881,
+      "tag": "0057_trust_public_approved_documents",
+      "breakpoints": true
     }
   ]
 }

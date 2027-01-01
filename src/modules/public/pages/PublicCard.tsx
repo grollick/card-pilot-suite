@@ -83,7 +83,8 @@ import { templateForLayout, templateTextOf, templateSettingsFor, themeForPlan, w
 import { tierAtLeast } from "@/lib/planTiers";
 import CardSkin from "@/modules/card/skins/CardSkin";
 import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
-import { useCardTrust } from "@/hooks/useTrust";
+import { useCardTrust, trustApi } from "@/hooks/useTrust";
+import { TrustDocumentViewer } from "@/modules/trust/components/TrustSettings";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
@@ -262,6 +263,17 @@ export default function PublicCard() {
   const picks = useBookingPicks(handle, !!skin && !!data?.hasAvailability, (data as any)?.availability, 5);
   // Trust panel: only on a Premium design, and only what the server says is true today for a paid account.
   const cardTrust = useCardTrust((data as any)?.profile?.id, !!skin);
+  const [trustDocument, setTrustDocument] = useState<{ url: string; path: string; title: string } | null>(null);
+  const trustOpening = useRef(false);
+  const openTrustDocument = async (kind: "licence" | "insurance") => {
+    if (!data?.card?.id || trustOpening.current) return;
+    trustOpening.current = true;
+    try {
+      const result = await trustApi({ action: "public_document", cardId: data.card.id, kind });
+      setTrustDocument({ url: result.url, path: result.pdf ? "approved.pdf" : "approved.png", title: `Approved ${kind} document` });
+    } catch (e: any) { toast.error(e?.message || "This document could not be opened."); }
+    finally { trustOpening.current = false; }
+  };
   const [qrOpen, setQrOpen] = useState(false);
   const hoursLine = useTemplateHours(handle, (!!v2?.needs?.hours || !!skin) && !!data?.hasAvailability, (data as any)?.availability);
 
@@ -997,6 +1009,7 @@ export default function PublicCard() {
                 fallbackServices={services.map((s) => ({ name: s.name, description: formatServiceDuration(s.duration_min), price: s.price as any }))}
                 reviews={publicReviews as any}
                 trust={cardTrust.available ? cardTrust.tiles : null}
+                onTrustDocument={openTrustDocument}
                 hours={hoursLine}
                 picks={picks}
                 canBook={canBook}
@@ -1054,6 +1067,7 @@ export default function PublicCard() {
                 }
               />
               <QRShareDialog url={cardUrl} name={profile.name || "Contact"} open={qrOpen} onOpenChange={setQrOpen} hideTrigger />
+              <TrustDocumentViewer document={trustDocument} onClose={() => setTrustDocument(null)} publicCopy />
             </div>
           );
         })() : (

@@ -57,6 +57,8 @@ export interface CardSkinProps {
   trust?: TrustTile[] | null;
   /** Editor preview: opens Settings > Trust. */
   onTrust?: () => void;
+  /** Public card: opens only an approved copy explicitly shared by the pro. */
+  onTrustDocument?: (kind: "licence" | "insurance") => void;
   onLeaveReview?: () => void;
   /** Small links under the sign-off (reveal number, QR code, add to home screen). */
   tools?: React.ReactNode;
@@ -511,14 +513,20 @@ export default function CardSkin(p: CardSkinProps) {
       <div className="sk-trust-grid">
         {tiles.map((t) => {
           const Icon = TRUST_ICON[t.id];
+          const canOpen = !p.editor && t.documentShared && (t.id === "licence" || t.id === "insurance") && !!p.onTrustDocument;
           return (
-            <div key={t.id} className="sk-trust-i sk-card" data-trust={t.id} data-figure={t.value ? "" : undefined} data-wide={!t.value || figures === 1 ? "" : undefined}>
+            <div key={t.id} className="sk-trust-i sk-card" data-trust={t.id} data-figure={t.value ? "" : undefined} data-wide={!t.value || figures === 1 ? "" : undefined}
+              role={canOpen ? "button" : undefined} tabIndex={canOpen ? 0 : undefined} aria-label={canOpen ? `View approved ${t.id} document` : undefined}
+              style={canOpen ? { cursor: "pointer" } : undefined}
+              onClick={canOpen ? () => p.onTrustDocument!(t.id as "licence" | "insurance") : undefined}
+              onKeyDown={canOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); p.onTrustDocument!(t.id as "licence" | "insurance"); } } : undefined}>
               <span className="sk-trust-ico" aria-hidden><Icon size={20} strokeWidth={1.8} /></span>
               <div className="sk-trust-b">
                 {t.value
                   ? <p className="sk-trust-t"><span className="sk-trust-v sk-foil sk-grad">{t.value}</span> {t.title}</p>
                   : <p className="sk-trust-t">{t.title}</p>}
                 {t.lines.map((l) => <p key={l} className="sk-trust-l" data-verified={l.startsWith("Verified by") ? "" : undefined}>{l}</p>)}
+                {canOpen && <p className="sk-trust-l" style={{ textDecoration: "underline" }}>View approved document</p>}
               </div>
             </div>
           );

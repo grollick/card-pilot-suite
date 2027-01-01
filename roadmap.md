@@ -116,3 +116,8 @@
 - [x] Admin > Trust reviews: queue, document view, approve / send back with a reason, history; bell and phone alerts; expiry reminders on the hourly check.
 - [x] Trust panel on all six Premium designs, editor row and preview tap; downgrade hides it.
 - [x] Live checks with example.com test accounts (plan gate, document privacy, admin-only review, expiry, thresholds, alerts) and browser checks at 390 and 320px; test data and files removed.
+
+# Public Trust document viewing
+- [x] Add per-document sharing consent and server checks for approved copies on live paid cards.
+- [x] Make shared Trust tiles open a document viewer; keep originals private.
+- [x] Test access rules, desktop and phone viewing, and deploy the Trust update.

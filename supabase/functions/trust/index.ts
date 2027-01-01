@@ -3,6 +3,7 @@ import { db, json, corsHeaders, activeUser, isActiveAdmin } from '../_shared/pus
 import { effectiveTier } from '../_shared/aiAccess.ts';
 import { TRUST_BUCKET, TRUST_PLAN_CODE, TRUST_PLAN_MESSAGE, approvedDocumentPathOk, cleanRegistryUrl, cleanTrustFields, documentPathOk, trustPlanAllowed } from './rules.ts';
 import { stampDocument } from './stamp.ts';
+import { publicDocument } from './publicDocument.ts';
 
 /**
  * Trust panel. A pro on a paid plan saves a licence or insurance record with its private document;
@@ -13,6 +14,8 @@ const Kind = z.enum(['licence', 'insurance']);
 const Schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('save'), kind: Kind, fields: z.record(z.unknown()), documentPath: z.string().max(200).optional() }),
   z.object({ action: z.literal('display'), showLast3: z.boolean() }),
+  z.object({ action: z.literal('share_document'), kind: Kind, share: z.boolean() }),
+  z.object({ action: z.literal('public_document'), cardId: z.string().uuid(), kind: Kind }),
   z.object({ action: z.literal('remove'), kind: Kind }),
   z.object({ action: z.literal('admin_queue') }),
   z.object({ action: z.literal('admin_history') }),
@@ -37,6 +40,12 @@ Deno.serve(async (req) => {
     const parsed = Schema.safeParse(await req.json());
     if (!parsed.success) return json({ error: 'Please check the details and try again.' }, 400);
     const b = parsed.data, client = db();
+    // Anonymous visitors get only a copy the document owner explicitly shared. The database
+    // checks the exact card, account, consent, approval and expiry before returning any path.
+    if (b.action === 'public_document') {
+      const copy = await publicDocument(client, b.cardId, b.kind);
+      return copy ? json(copy) : json({ error: 'This document is not available to visitors.' }, 404);
+    }
     const user = await activeUser(req, client);
     if (!user) return json({ error: 'Please sign in again.' }, 401);
 
@@ -125,6 +134,22 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
+    if (b.action === 'share_document') {
+      if (b.share && !trustPlanAllowed(await effectiveTier(user.id))) return json({ error: TRUST_PLAN_MESSAGE, code: TRUST_PLAN_CODE }, 403);
+      const { data: item, error: itemError } = await client.from('trust_items').select('id,status,expires_on,approved_document_path')
+        .eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
+      if (itemError) throw itemError;
+      if (!item) return json({ error: 'Add a document first.' }, 404);
+      if (b.share && (item.status !== 'checked' || !item.approved_document_path || (item.expires_on && item.expires_on <= today())))
+        return json({ error: 'Only a checked, current document with a stamped copy can be shared.' }, 400);
+      let update = client.from('trust_items').update({ share_document: b.share, updated_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', user.id);
+      if (b.share) update = update.eq('status', 'checked').eq('approved_document_path', item.approved_document_path);
+      const { data: saved, error } = await update.select('id').maybeSingle();
+      if (error) throw error;
+      if (!saved) return json({ error: 'The document changed. Refresh and try again.' }, 409);
+      return json({ ok: true });
+    }
+
     if (b.action === 'remove') {
       const { data: item } = await client.from('trust_items').select('id,document_path,approved_document_path').eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
       if (!item) return json({ ok: true });
@@ -153,7 +178,7 @@ Deno.serve(async (req) => {
       if (!path) return json({ error: b.kind === 'licence' ? 'Add a photo or PDF of your licence.' : 'Add a photo or PDF of your certificate.' }, 400);
       const now = new Date().toISOString();
       const { data: saved, error } = await client.from('trust_items').upsert({
-        user_id: user.id, kind: b.kind, ...clean.fields, document_path: path, approved_document_path: null, status: 'waiting', review_reason: null,
+        user_id: user.id, kind: b.kind, ...clean.fields, document_path: path, approved_document_path: null, share_document: false, status: 'waiting', review_reason: null,
         reviewed_by: null, reviewed_at: null, submitted_at: now, updated_at: now,
         reminded_30_on: null, reminded_7_on: null, expired_notified_on: null,
       }, { onConflict: 'user_id,kind' }).select('id').single();

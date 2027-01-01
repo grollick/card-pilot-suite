@@ -653,6 +653,7 @@
 /* ════════════════ Trust panel (paid plans): checked licence and insurance, real rating, jobs booked ════════════════ */
 .sk-trust-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .sk-trust-i { display: flex; align-items: center; gap: 12px; min-width: 0; box-sizing: border-box; padding: 14px; text-align: left; }
+.sk-trust-i[role="button"]:focus-visible { outline: 2px solid var(--sk-ink); outline-offset: 3px; }
 .sk-trust-i[data-wide] { grid-column: 1 / -1; }
 .sk-trust-ico { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
 .sk-trust-b { min-width: 0; flex: 1; }

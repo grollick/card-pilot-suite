@@ -8291,6 +8291,7 @@ export type Database = {
           review_reason: string | null
           reviewed_at: string | null
           reviewed_by: string | null
+          share_document: boolean
           show_last3: boolean
           status: string
           submitted_at: string
@@ -8315,6 +8316,7 @@ export type Database = {
           review_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          share_document?: boolean
           show_last3?: boolean
           status?: string
           submitted_at?: string
@@ -8338,6 +8340,7 @@ export type Database = {
           review_reason?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
+          share_document?: boolean
           show_last3?: boolean
           status?: string
           submitted_at?: string
@@ -9523,6 +9526,10 @@ export type Database = {
           source: string
           user_id: string
         }[]
+      }
+      get_public_trust_document: {
+        Args: { p_card_id: string; p_kind: string }
+        Returns: string
       }
       get_referral_leaderboard: {
         Args: { p_limit?: number }

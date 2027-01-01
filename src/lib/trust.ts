@@ -19,7 +19,7 @@ export const planHasTrust = (planKey?: string | null): boolean => tierOf(planKey
 export interface TrustItem {
   id: string; user_id: string; kind: TrustKind; status: "waiting" | "checked" | "needs_changes";
   reference_number: string | null; issuer: string; region: string | null; policy_type: string | null;
-  expires_on: string | null; document_path: string; approved_document_path?: string | null; show_last3: boolean; review_reason: string | null; submitted_at: string;
+  expires_on: string | null; document_path: string; approved_document_path?: string | null; share_document?: boolean; show_last3: boolean; review_reason: string | null; submitted_at: string;
 }
 export type TrustStatus = "none" | "waiting" | "checked" | "needs_changes" | "expired";
 export const TRUST_STATUS_LABEL: Record<TrustStatus, string> = {
@@ -46,12 +46,12 @@ export function monthYear(date: string): string {
 
 /** What the server says a card may show. Every key is present only when it is true today. */
 export interface CardTrust {
-  licence?: { issuer: string; region?: string | null; last3?: string | null };
-  insurance?: { valid_through: string };
+  licence?: { issuer: string; region?: string | null; last3?: string | null; document_shared?: boolean };
+  insurance?: { valid_through: string; document_shared?: boolean };
   reviews?: { count: number; average: number };
   jobs?: number;
 }
-export interface TrustTile { id: "licence" | "insurance" | "reviews" | "jobs"; /** A figure shown large. */ value?: string; title: string; lines: string[] }
+export interface TrustTile { id: "licence" | "insurance" | "reviews" | "jobs"; /** Explicit consent to open an approved copy, never a private path. */ documentShared?: boolean; /** A figure shown large. */ value?: string; title: string; lines: string[] }
 
 /**
  * The tiles of a card's Trust panel. Each appears only when true: a checked, unexpired licence or
@@ -64,11 +64,11 @@ export function trustTiles(data: CardTrust | null | undefined, today = trustToda
   const lic = data.licence;
   if (lic?.issuer) {
     const last3 = typeof lic.last3 === "string" && lic.last3.length === 3 ? lic.last3 : "";
-    out.push({ id: "licence", title: "Licence checked", lines: [[lic.issuer, lic.region].filter(Boolean).join(", "), ...(last3 ? [`Licence ending ${last3}`] : []), "Verified by guzzl.pro"] });
+    out.push({ id: "licence", documentShared: lic.document_shared === true, title: "Licence checked", lines: [[lic.issuer, lic.region].filter(Boolean).join(", "), ...(last3 ? [`Licence ending ${last3}`] : []), "Verified by guzzl.pro"] });
   }
   const ins = data.insurance;
   if (ins?.valid_through && ins.valid_through > today && monthYear(ins.valid_through)) {
-    out.push({ id: "insurance", title: "Insured", lines: [`Valid through ${monthYear(ins.valid_through)}`] });
+    out.push({ id: "insurance", documentShared: ins.document_shared === true, title: "Insured", lines: [`Valid through ${monthYear(ins.valid_through)}`] });
   }
   const rev = data.reviews;
   if (rev && rev.count >= TRUST_MIN_REVIEWS && rev.average > 0) {

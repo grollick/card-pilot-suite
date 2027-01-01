@@ -211,14 +211,14 @@ export function usePublicCard(handle: string | undefined, cardSlug?: string | nu
       const cardQuery = cardSlug
         ? supabase
             .from("cards")
-            .select("sections_json, theme_json, status, slug, label, company, profession_id")
+            .select("id, sections_json, theme_json, status, slug, label, company, profession_id")
             .eq("user_id", profile.id)
             .eq("slug", cardSlug)
             .limit(1)
             .maybeSingle()
         : supabase
             .from("cards")
-            .select("sections_json, theme_json, status, slug, label, company, profession_id")
+            .select("id, sections_json, theme_json, status, slug, label, company, profession_id")
             .eq("user_id", profile.id)
             .order("is_primary", { ascending: false })
             .order("updated_at", { ascending: false })

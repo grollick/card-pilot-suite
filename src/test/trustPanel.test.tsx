@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, cleanup, screen } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
 import { CARD_TEMPLATES_V2, buildTemplateLook, type WholeCardTemplate } from "@/lib/cardTemplates";
@@ -28,11 +28,12 @@ const DOC = "33333333-3333-4333-8333-333333333333";
 
 let plan = "growth";
 let items: any[] = [];
+const trustMutate = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/usePlanLimits", () => ({ usePlanLimits: () => ({ planKey: plan }) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "11111111-1111-4111-8111-111111111111" } }) }));
 vi.mock("@/hooks/useTrust", () => ({
   useMyTrustItems: (enabled = true) => ({ data: enabled ? items : undefined, isLoading: false, isError: false }),
-  useTrustMutation: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
+  useTrustMutation: () => ({ mutate: trustMutate, mutateAsync: vi.fn(), isPending: false }),
   ownDocumentUrl: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
@@ -41,9 +42,23 @@ import TrustSectionRow from "@/modules/trust/components/TrustSectionRow";
 
 class QuietObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
 vi.stubGlobal("IntersectionObserver", QuietObserver);
-beforeEach(() => { cleanup(); plan = "growth"; items = []; });
+beforeEach(() => { cleanup(); plan = "growth"; items = []; trustMutate.mockClear(); });
 
 describe("paid plans only", () => {
+  it("requires the pro to turn on sharing of their stamped copy and warns that the whole document is public", () => {
+    items = [{ id: "example", kind: "licence", status: "checked", issuer: "Example Board", expires_on: null, document_path: "private.pdf", approved_document_path: "stamped.pdf", share_document: false }];
+    render(<MemoryRouter><TrustSettings /></MemoryRouter>);
+    const sharing = screen.getByRole("switch", { name: "Let visitors view my approved licence document" });
+    expect(sharing).not.toBeChecked();
+    expect(screen.getByText(/Shares the whole stamped copy/)).toHaveTextContent("names, addresses and licence or policy numbers");
+    fireEvent.click(sharing);
+    expect(trustMutate).toHaveBeenCalledWith({ action: "share_document", kind: "licence", share: true }, expect.any(Object));
+  });
+  it("cannot share a legacy approval without a stamped copy", () => {
+    items = [{ id: "example", kind: "licence", status: "checked", issuer: "Example Board", expires_on: null, document_path: "private.pdf" }];
+    render(<MemoryRouter><TrustSettings /></MemoryRouter>);
+    expect(screen.getByRole("switch", { name: "Let visitors view my approved licence document" })).toBeDisabled();
+  });
   it.each([["free", false], ["starter", false], [null, false], ["made-up", false], ["growth", true], ["pro", true], ["pro_plus", true], ["agency", true]])("saved plan %s → %s", (key, allowed) => {
     expect(planHasTrust(key as string | null)).toBe(allowed);
   });
