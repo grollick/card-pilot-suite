@@ -46,12 +46,35 @@ export function monthYear(date: string): string {
 
 /** What the server says a card may show. Every key is present only when it is true today. */
 export interface CardTrust {
-  licence?: { issuer: string; region?: string | null; last3?: string | null; document_shared?: boolean };
-  insurance?: { valid_through: string; document_shared?: boolean };
+  licence?: { issuer: string; region?: string | null; last3?: string | null; valid_through?: string | null; checked_on?: string | null; document_shared?: boolean };
+  insurance?: { valid_through: string; issuer?: string | null; region?: string | null; policy_type?: string | null; last3?: string | null; checked_on?: string | null; document_shared?: boolean };
   reviews?: { count: number; average: number };
   jobs?: number;
 }
-export interface TrustTile { id: "licence" | "insurance" | "reviews" | "jobs"; /** Explicit consent to open an approved copy, never a private path. */ documentShared?: boolean; /** A figure shown large. */ value?: string; title: string; lines: string[] }
+/** What the details sheet lists for a checked licence or insurance. Each row only when the server sent it. */
+export interface TrustDetails { issuer?: string; region?: string; policyType?: string; last3?: string; /** "March 2028". */ validUntil?: string; /** "January 1, 2027". */ checkedOn?: string }
+export interface TrustTile { id: "licence" | "insurance" | "reviews" | "jobs"; /** Explicit consent to open an approved copy, never a private path. */ documentShared?: boolean; /** A figure shown large. */ value?: string; title: string; lines: string[]; details?: TrustDetails }
+
+export const TRUST_CHECKED_NOTE = "What checked means: a guzzl.pro reviewer compared the pro's document with these details and confirmed it was current on the date above.";
+export const TRUST_JOBS_NOTE = "Jobs customers booked and confirmed through guzzl.pro.";
+export const TRUST_SHARE_NUDGE = "Let customers view your approved document";
+
+/** "2027-01-01" → "January 1, 2027". */
+export function longDate(date: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? "");
+  return m && MONTHS[Number(m[2]) - 1] ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}` : "";
+}
+const text = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+const detailsOf = (d: { issuer?: string | null; region?: string | null; policy_type?: string | null; last3?: string | null; valid_through?: string | null; checked_on?: string | null }): TrustDetails => {
+  const out: TrustDetails = {
+    issuer: text(d.issuer), region: text(d.region), policyType: text(d.policy_type),
+    last3: typeof d.last3 === "string" && d.last3.length === 3 ? d.last3 : undefined,
+    validUntil: d.valid_through ? monthYear(d.valid_through) || undefined : undefined,
+    checkedOn: longDate(d.checked_on) || undefined,
+  };
+  (Object.keys(out) as Array<keyof TrustDetails>).forEach((k) => out[k] === undefined && delete out[k]);
+  return out;
+};
 
 /**
  * The tiles of a card's Trust panel. Each appears only when true: a checked, unexpired licence or
@@ -64,11 +87,11 @@ export function trustTiles(data: CardTrust | null | undefined, today = trustToda
   const lic = data.licence;
   if (lic?.issuer) {
     const last3 = typeof lic.last3 === "string" && lic.last3.length === 3 ? lic.last3 : "";
-    out.push({ id: "licence", documentShared: lic.document_shared === true, title: "Licence checked", lines: [[lic.issuer, lic.region].filter(Boolean).join(", "), ...(last3 ? [`Licence ending ${last3}`] : []), "Verified by guzzl.pro"] });
+    out.push({ id: "licence", documentShared: lic.document_shared === true, title: "Licence checked", lines: [[lic.issuer, lic.region].filter(Boolean).join(", "), ...(last3 ? [`Licence ending ${last3}`] : []), "Verified by guzzl.pro"], details: detailsOf(lic) });
   }
   const ins = data.insurance;
   if (ins?.valid_through && ins.valid_through > today && monthYear(ins.valid_through)) {
-    out.push({ id: "insurance", documentShared: ins.document_shared === true, title: "Insured", lines: [`Valid through ${monthYear(ins.valid_through)}`] });
+    out.push({ id: "insurance", documentShared: ins.document_shared === true, title: "Insured", lines: [`Valid through ${monthYear(ins.valid_through)}`], details: detailsOf(ins) });
   }
   const rev = data.reviews;
   if (rev && rev.count >= TRUST_MIN_REVIEWS && rev.average > 0) {

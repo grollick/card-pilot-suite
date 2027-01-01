@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  BadgeCheck, CalendarCheck, Camera, Car, ChevronLeft, ChevronRight, Droplet, Facebook, Flame, Globe, Hammer, Home, ImagePlus, Instagram, Leaf,
-  Linkedin, Paintbrush, Scissors, ShieldCheck, Snowflake, Sparkles, Star, Twitter, Umbrella, Wrench, X, Youtube, Zap, type LucideIcon,
+  BadgeCheck, CalendarCheck, ChevronLeft, ChevronRight, Facebook, Globe, ImagePlus, Instagram,
+  Linkedin, Star, Twitter, Umbrella, X, Youtube, type LucideIcon,
 } from "lucide-react";
 import type { ResolvedCardTheme } from "@/lib/cardTokens";
 import { DOCK_LABEL, SKINS, SKIN_FONT_URL, SKIN_HERO_TEMPLATES, dockActions, roman, skinFacts, skinLook, skinWords, type BookingPick, type SkinFact, type SkinId, type SkinLook } from "@/lib/cardSkins";
 import { TESTIMONIAL_LABEL, isCustomerReview } from "@/lib/reviewKinds";
 import type { TrustTile } from "@/lib/trust";
 import { formatServicePrice } from "@/lib/serviceDisplay";
+import { serviceIcon } from "@/lib/serviceIcons";
+import { skinMotion } from "./skinMotion";
+import TrustDetailsSheet from "./TrustDetailsSheet";
 import { templateForLayout } from "@/lib/cardTemplates";
 import type { CardAction } from "../components/CardTemplateHero";
 import "./cardSkins.css";
@@ -61,6 +64,8 @@ export interface CardSkinProps {
   trustDocumentOwner?: boolean;
   /** Public card: opens a shared approved copy, or the signed-in owner's own document. */
   onTrustDocument?: (kind: "licence" | "insurance") => void;
+  /** Public card, signed-in owner: opens Settings > Trust. */
+  onTrustSettings?: () => void;
   onLeaveReview?: () => void;
   /** Small links under the sign-off (reveal number, QR code, add to home screen). */
   tools?: React.ReactNode;
@@ -75,13 +80,6 @@ export interface CardSkinProps {
 }
 
 const SOCIAL: Record<string, LucideIcon> = { instagram: Instagram, facebook: Facebook, linkedin: Linkedin, twitter: Twitter, x: Twitter, youtube: Youtube };
-const SERVICE_ICONS: Array<[RegExp, LucideIcon]> = [
-  [/leak|drain|pipe|plumb|water|pool|wash/i, Droplet], [/heat|furnace|boiler|fire|hvac/i, Flame], [/electric|wir|light|panel|charg/i, Zap],
-  [/paint|stain/i, Paintbrush], [/clean|detail|polish/i, Sparkles], [/lawn|garden|tree|landscap|yard/i, Leaf], [/snow|ice|plow/i, Snowflake],
-  [/roof|home|house|reno|bath|kitchen|deck/i, Home], [/photo|video|shoot/i, Camera], [/hair|cut|barber|trim|fade/i, Scissors], [/car|auto|truck|tire/i, Car],
-  [/inspect|safety|warrant|insur/i, ShieldCheck], [/build|fram|install|carpent/i, Hammer],
-];
-const serviceIcon = (name: string, about = ""): LucideIcon => (SERVICE_ICONS.find(([re]) => re.test(name)) ?? SERVICE_ICONS.find(([re]) => re.test(about)))?.[1] ?? Wrench;
 const TRUST_ICON: Record<TrustTile["id"], LucideIcon> = { licence: BadgeCheck, insurance: Umbrella, reviews: Star, jobs: CalendarCheck };
 const initialsOf = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("") || "?";
 
@@ -105,30 +103,8 @@ export function useSkinFonts(skin: SkinId | null | undefined) {
 export function useSkinMotion(root: React.RefObject<HTMLElement>, off: boolean, watch: unknown) {
   useEffect(() => {
     const el = root.current;
-    if (!el || off || typeof IntersectionObserver === "undefined") return;
-    const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (calm) return;
-    el.setAttribute("data-reveal", "");
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        const t = e.target as HTMLElement;
-        if (e.isIntersecting) { t.setAttribute("data-in", ""); t.removeAttribute("data-sk-paused"); }
-        else if (t.hasAttribute("data-in") || t.hasAttribute("data-sk-motion")) t.setAttribute("data-sk-paused", "");
-      }
-    }, { rootMargin: "0px 0px -6% 0px" });
-    el.querySelectorAll<HTMLElement>("[data-skin-section], [data-sk-motion]").forEach((n) => io.observe(n));
-    const hidden = () => el.toggleAttribute("data-sk-paused", document.hidden);
-    document.addEventListener("visibilitychange", hidden);
-    // Nothing is ever left waiting: if the watcher has not reported within a moment, every section is shown.
-    const safety = window.setTimeout(() => el.querySelectorAll<HTMLElement>("[data-skin-section]").forEach((n) => {
-      const r = n.getBoundingClientRect();
-      if (r.top < window.innerHeight) n.setAttribute("data-in", "");
-    }), 1200);
-    return () => {
-      io.disconnect(); document.removeEventListener("visibilitychange", hidden); window.clearTimeout(safety);
-      el.removeAttribute("data-reveal");
-      el.querySelectorAll<HTMLElement>("[data-in]").forEach((n) => n.removeAttribute("data-in"));
-    };
+    if (!el || off) return;
+    return skinMotion(el);
   }, [root, off, watch]);
 }
 
@@ -232,6 +208,7 @@ export default function CardSkin(p: CardSkinProps) {
   const [shot, setShot] = useState<number | null>(null);
   const [dayAt, setDayAt] = useState(0);
   const [timeAt, setTimeAt] = useState(0);
+  const [trustAt, setTrustAt] = useState<TrustTile["id"] | null>(null);
   const sec = (id: string) => p.sections.find((s) => s.id === id);
   const onIds = p.sections.filter((s) => s.enabled).map((s) => s.id).join(",");
   useSkinMotion(root, !!p.editor, `${look?.skin}:${onIds}`);
@@ -315,7 +292,7 @@ export default function CardSkin(p: CardSkinProps) {
         ) : (
           <div className="sk-tilegrid">
             {services.map((s, i) => {
-              const Icon = serviceIcon(s.name, s.description ?? "");
+              const Icon = serviceIcon(s.name, s.description ?? "", (s as any).icon);
               const wide = i === 0 && services.length % 2 === 1;
               return (
                 <div key={i} className="sk-tile sk-card" data-wide={wide ? "" : undefined}>
@@ -515,22 +492,39 @@ export default function CardSkin(p: CardSkinProps) {
       <div className="sk-trust-grid">
         {tiles.map((t) => {
           const Icon = TRUST_ICON[t.id];
-          const shared = t.documentShared === true;
-          const canOpen = !p.editor && (shared || p.trustDocumentOwner === true) && (t.id === "licence" || t.id === "insurance") && !!p.onTrustDocument;
-          return (
-            <div key={t.id} className="sk-trust-i sk-card" data-trust={t.id} data-figure={t.value ? "" : undefined} data-wide={!t.value || figures === 1 ? "" : undefined}
-              role={canOpen ? "button" : undefined} tabIndex={canOpen ? 0 : undefined} aria-label={canOpen ? `View ${shared ? "approved" : "your"} ${t.id} document` : undefined}
-              style={canOpen ? { cursor: "pointer" } : undefined}
-              onClick={canOpen ? () => p.onTrustDocument!(t.id as "licence" | "insurance") : undefined}
-              onKeyDown={canOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); p.onTrustDocument!(t.id as "licence" | "insurance"); } } : undefined}>
+          const shared = t.documentShared === true && !!p.onTrustDocument;
+          const isDoc = t.id === "licence" || t.id === "insurance";
+          const body = (
+            <>
               <span className="sk-trust-ico" aria-hidden><Icon size={20} strokeWidth={1.8} /></span>
               <div className="sk-trust-b">
                 {t.value
                   ? <p className="sk-trust-t"><span className="sk-trust-v sk-foil sk-grad">{t.value}</span> {t.title}</p>
                   : <p className="sk-trust-t">{t.title}</p>}
                 {t.lines.map((l) => <p key={l} className="sk-trust-l" data-verified={l.startsWith("Verified by") ? "" : undefined}>{l}</p>)}
-                {canOpen && <p className="sk-trust-l" style={{ textDecoration: "underline" }}>{shared ? "View approved document" : "View your document"}</p>}
+                {!p.editor && isDoc && shared && <p className="sk-trust-l" style={{ textDecoration: "underline" }}>View approved document</p>}
               </div>
+              {!p.editor && <ChevronRight className="sk-trust-more" size={16} aria-hidden />}
+            </>
+          );
+          const common = { className: "sk-trust-i sk-card", "data-trust": t.id, "data-figure": t.value ? "" : undefined, "data-wide": !t.value || figures === 1 ? "" : undefined };
+          // In the editor the whole panel is one button to Settings; on a card every tile opens its details.
+          if (p.editor) return <div key={t.id} {...common}>{body}</div>;
+          const label = t.id === "reviews" ? `${t.value} out of 5, ${t.lines[0] ?? ""}. Go to reviews` : `${[t.value, t.title].filter(Boolean).join(" ")}. ${t.lines.join(". ")}. Show details`;
+          return (
+            <div role="button" tabIndex={0} key={t.id} {...common} aria-label={label} aria-haspopup={t.id === "reviews" ? undefined : "dialog"} style={{ cursor: "pointer" }}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); } }}
+              onClick={() => {
+                if (t.id !== "reviews") { setTrustAt(t.id); return; }
+                const to = root.current?.querySelector<HTMLElement>('[data-skin-section="reviews"]');
+                if (!to) { setTrustAt(t.id); return; }
+                to.setAttribute("data-in", "");
+                to.setAttribute("tabindex", "-1");
+                const calm = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                to.scrollIntoView?.({ behavior: calm ? "auto" : "smooth", block: "start" });
+                to.focus({ preventScroll: true });
+              }}>
+              {body}
             </div>
           );
         })}
@@ -589,6 +583,16 @@ export default function CardSkin(p: CardSkinProps) {
         </div>
       )}
       {shot !== null && gallery[shot] && <Lightbox images={gallery} at={shot} onAt={setShot} />}
+      {(() => {
+        const open = trustAt ? tiles.find((t) => t.id === trustAt) : null;
+        if (!open || p.editor) return null;
+        const isDoc = open.id === "licence" || open.id === "insurance";
+        return (
+          <TrustDetailsSheet tile={open} tone={look.tone === "dark" ? "dark" : "light"} onClose={() => setTrustAt(null)}
+            onNudge={p.onTrustSettings} canViewShared={isDoc && open.documentShared === true && !!p.onTrustDocument} owner={p.trustDocumentOwner === true}
+            onViewDocument={isDoc && p.onTrustDocument ? () => { setTrustAt(null); p.onTrustDocument!(open.id as "licence" | "insurance"); } : undefined} />
+        );
+      })()}
     </div>
   );
 }

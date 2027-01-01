@@ -989,3 +989,6 @@ img[src$="#guzzl-fit=contain"] {
     body:has([data-engagement-popup]) .rcp-fab { display: none; }
   }
 }
+
+/* On a public card the admin screenshot button sits top-left, clear of the card's dock and assistant button. */
+body[data-public-card] [data-floating-camera] { top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: auto; bottom: auto; z-index: 9999; }

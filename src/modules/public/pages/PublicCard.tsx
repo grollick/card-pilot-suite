@@ -85,6 +85,7 @@ import { tierAtLeast } from "@/lib/planTiers";
 import CardSkin from "@/modules/card/skins/CardSkin";
 import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
 import { ownDocumentUrl, useCardTrust, trustApi } from "@/hooks/useTrust";
+import { TRUST_SETTINGS_PATH } from "@/lib/trust";
 import { TrustDocumentViewer } from "@/modules/trust/components/TrustSettings";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { Helmet } from "react-helmet-async";
@@ -178,6 +179,11 @@ function PromoBanner({ userId, palette, fonts }: { userId: string; palette: any;
 export default function PublicCard() {
   const { handle, cardSlug } = useParams();
   const navigate = useNavigate();
+  // The admin screenshot button moves to the top corner here, so it can never sit on the card's dock or assistant button.
+  useEffect(() => {
+    document.body.setAttribute("data-public-card", "");
+    return () => document.body.removeAttribute("data-public-card");
+  }, []);
   const { user } = useAuth();
   const { data, isLoading, isError } = usePublicCard(handle, cardSlug);
   useBookingConfirmLink();
@@ -1043,6 +1049,7 @@ export default function PublicCard() {
                 reviews={publicReviews as any}
                 trust={cardTrust.available ? cardTrust.tiles : null}
                 trustDocumentOwner={isOwner}
+                onTrustSettings={() => navigate(TRUST_SETTINGS_PATH)}
                 onTrustDocument={openTrustDocument}
                 hours={hoursLine}
                 picks={picks}

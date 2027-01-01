@@ -45,13 +45,16 @@ describe("public approved Trust documents", () => {
     const onOpen = vi.fn();
     const shared = trustTiles({ licence: { issuer: "Example Board", document_shared: true } });
     const view = render(<CardSkin theme={theme} name="Example Pro" sections={[]} actions={[]} trust={shared} onTrustDocument={onOpen} />);
-    const tile = screen.getByRole("button", { name: "View approved licence document" });
-    fireEvent.click(tile);
-    fireEvent.keyDown(tile, { key: "Enter" });
-    expect(onOpen).toHaveBeenCalledTimes(2);
+    fireEvent.click(view.container.querySelector('[role="button"][data-trust="licence"]')!);
+    fireEvent.click(screen.getByRole("button", { name: "View approved document" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledWith("licence");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     view.rerender(<CardSkin theme={theme} name="Example Pro" sections={[]} actions={[]} trust={trustTiles({ licence: { issuer: "Example Board" } })} onTrustDocument={onOpen} />);
-    expect(screen.queryByRole("button", { name: "View approved licence document" })).not.toBeInTheDocument();
+    fireEvent.click(view.container.querySelector('[role="button"][data-trust="licence"]')!);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "View approved document" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Let customers view your approved document")).not.toBeInTheDocument();
     cleanup();
   });
   it("lets the signed-in owner open an unshared document without making it public", () => {
@@ -59,9 +62,10 @@ describe("public approved Trust documents", () => {
     const template = CARD_TEMPLATES_V2.find((t) => t.id === "luxe")!;
     const theme = resolveThemeFromJson(null, { primary: "#4361ee", secondary: "#6b7280", accent: "#7c3aed", background: "#ffffff" }, buildTemplateLook(template, {}, { keepColours: false }) as any);
     const onOpen = vi.fn();
-    render(<CardSkin theme={theme} name="Example Pro" sections={[]} actions={[]} trust={trustTiles({ licence: { issuer: "Example Board" } })} trustDocumentOwner onTrustDocument={onOpen} />);
-    const tile = screen.getByRole("button", { name: "View your licence document" });
-    fireEvent.click(tile);
+    const view = render(<CardSkin theme={theme} name="Example Pro" sections={[]} actions={[]} trust={trustTiles({ licence: { issuer: "Example Board" } })} trustDocumentOwner onTrustDocument={onOpen} />);
+    fireEvent.click(view.container.querySelector('[role="button"][data-trust="licence"]')!);
+    expect(screen.getByText("Let customers view your approved document").getAttribute("href")).toBe("/app/settings?tab=trust");
+    fireEvent.click(screen.getByRole("button", { name: "View your licence document" }));
     expect(onOpen).toHaveBeenCalledWith("licence");
     cleanup();
   });

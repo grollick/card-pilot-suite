@@ -126,3 +126,12 @@
 - [x] Public card button and chat, server function, lead capture with transcript, push and bell alert.
 - [x] Editor panel, dashboard card, plan caps, 30-day clean-up, visitor limit (owner confirmed the home-made limiter).
 - [ ] Cards have no FAQ section; the owner decides whether to add one (extra notes cover it for now).
+
+# Card fix pack (2027-01-01)
+- [ ] 1. Trust panel and other late sections always become visible; test.
+- [ ] 2. Trust tiles open a details sheet.
+- [ ] 3. Service icons: whole-word matches, neutral default, per-service pick; tests.
+- [ ] 4. Admin screenshot button off public cards.
+- [ ] 5. One brand logo per pro used everywhere, columns kept in sync.
+- [ ] 6. Automatic logo clean-up on paid plans (transparent, white, dark, contrast pick, undo).
+- [ ] Checks: Gary's card at 375px, three sample logos with an example.com account, all tests.

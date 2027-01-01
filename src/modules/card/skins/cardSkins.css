@@ -61,7 +61,9 @@
 /* Scroll-in: a section waits below its place only while the card is being read with motion on, and always ends fully shown. */
 .sk[data-reveal] [data-skin-section]:not([data-in]):not([data-skin-section="dock"]) { opacity: 0; transform: translateY(16px); }
 .sk[data-reveal] [data-skin-section][data-in] { animation: sk-rise .9s cubic-bezier(.2,.7,.2,1) both; }
-[data-sk-paused] *, [data-sk-paused] *::before, [data-sk-paused] *::after, [data-sk-paused] { animation-play-state: paused !important; }
+/* A section's own rise is never paused: a paused rise would hold it at its hidden first frame. */
+[data-sk-paused] *, [data-sk-paused] *::before, [data-sk-paused] *::after, [data-sk-paused]:not([data-skin-section]) { animation-play-state: paused !important; }
+.sk[data-reveal][data-sk-paused] [data-skin-section][data-in], .sk[data-reveal] [data-skin-section][data-in][data-sk-paused] { animation-play-state: running !important; }
 [data-v2-still] .sk *, [data-v2-still] .sk *::before, [data-v2-still] .sk *::after, [data-v2-still].sk *, [data-v2-still].sk *::before, [data-v2-still].sk *::after { animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sk *, .sk *::before, .sk *::after, .sk { animation: none !important; transition: none !important; }
@@ -717,3 +719,27 @@
 .sk-neon .sk-trust-ico { background: none; border: 1px solid var(--sk-accent); box-shadow: 0 0 14px -2px rgba(var(--sk-glow-rgb), .8), inset 0 0 10px -4px rgba(var(--sk-glow-rgb), .9); }
 .sk-neon .sk-trust-t { color: var(--sk-ink); }
 .sk-neon .sk-trust-v { text-shadow: 0 0 14px rgba(var(--sk-glow-rgb), .55); }
+
+/* ════════════════════════════ Trust details sheet ════════════════════════════ */
+.sk-trust-more { flex: none; opacity: .7; }
+.sk-sheet-back { position: fixed; inset: 0; z-index: 99990; background: rgba(2,6,23,.62); display: flex; align-items: flex-end; justify-content: center; }
+.sk-sheet { box-sizing: border-box; width: 100%; max-width: 480px; max-height: 86vh; overflow-y: auto; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: #ffffff; color: #0f172a; font-family: Inter, system-ui, sans-serif; box-shadow: 0 -24px 60px -20px rgba(2,6,23,.6); animation: sk-sheet-up .28s cubic-bezier(.2,.7,.2,1) both; }
+.sk-sheet[data-tone="dark"] { background: #0f172a; color: #f1f5f9; }
+.sk-sheet-grab { width: 40px; height: 4px; border-radius: 4px; margin: 0 auto 12px; background: currentColor; opacity: .25; }
+.sk-sheet-top { display: flex; align-items: center; gap: 12px; }
+.sk-sheet .sk-sheet-h { color: inherit; flex: 1; min-width: 0; margin: 0; font-size: 19px; font-weight: 700; line-height: 1.25; }
+.sk-sheet-x { flex: none; width: 44px; height: 44px; margin-right: -10px; border: 0; border-radius: 50%; background: none; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.sk-sheet-x:focus-visible, .sk-sheet-btn:focus-visible, .sk-sheet-link:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.sk-sheet[data-tone="dark"] .sk-sheet-x:focus-visible, .sk-sheet[data-tone="dark"] .sk-sheet-btn:focus-visible, .sk-sheet[data-tone="dark"] .sk-sheet-link:focus-visible { outline-color: #93c5fd; }
+.sk-sheet-rows { margin: 14px 0 0; padding: 0; }
+.sk-sheet-row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid rgba(100,116,139,.28); font-size: 14.5px; line-height: 1.4; }
+.sk-sheet-row dt { flex: none; color: #475569; }
+.sk-sheet[data-tone="dark"] .sk-sheet-row dt { color: #cbd5e1; }
+.sk-sheet-row dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.sk-sheet-note { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(37,99,235,.09); font-size: 13.5px; line-height: 1.5; }
+.sk-sheet[data-tone="dark"] .sk-sheet-note { background: rgba(147,197,253,.12); }
+.sk-sheet-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 14px; padding: 0 16px; border: 0; border-radius: 12px; background: #1d4ed8; color: #ffffff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.sk-sheet-link { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 10px; color: #1d4ed8; font-size: 14px; font-weight: 600; text-decoration: underline; background: none; border: 0; width: 100%; cursor: pointer; }
+.sk-sheet[data-tone="dark"] .sk-sheet-link { color: #93c5fd; }
+@keyframes sk-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sk-sheet { animation: none; } }

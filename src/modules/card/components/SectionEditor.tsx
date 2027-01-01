@@ -13,6 +13,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SERVICE_ICON_CHOICES, serviceIcon } from "@/lib/serviceIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import PhotoSizeHint from "@/components/PhotoSizeHint";
@@ -24,7 +26,7 @@ export interface SectionContent {
   // About
   text?: string;
   // Services
-  items?: { name: string; description?: string; price?: string }[];
+  items?: { name: string; description?: string; price?: string; /** The pro's own icon pick (a key from serviceIcons.ts); empty means chosen from the words. */ icon?: string }[];
   // Testimonials
   testimonials?: { name: string; text: string; role?: string }[];
   // Gallery
@@ -298,6 +300,23 @@ function AboutEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (d:
   );
 }
 
+/** The icon beside a service on Premium designs: chosen from its words unless the pro picks one. */
+function ServiceIconPicker({ name, about, value, onChange, label }: { name: string; about: string; value: string; onChange: (key: string) => void; label: string }) {
+  const Shown = serviceIcon(name, about, value);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-md border border-border text-foreground" aria-hidden><Shown className="h-4 w-4" /></span>
+      <Select value={value || "auto"} onValueChange={(v) => onChange(v === "auto" ? "" : v)}>
+        <SelectTrigger className="h-9 text-xs" aria-label={label}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="auto">Icon: chosen for you</SelectItem>
+          {SERVICE_ICON_CHOICES.map((c) => <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 function ServicesEditor({ draft, setDraft }: { draft: SectionContent; setDraft: (d: SectionContent) => void }) {
   const items = draft.items || [];
 
@@ -339,6 +358,7 @@ function ServicesEditor({ draft, setDraft }: { draft: SectionContent; setDraft: 
             value={item.price || ""}
             onChange={(e) => updateItem(idx, "price", e.target.value)}
           />
+          <ServiceIconPicker name={item.name} about={item.description || ""} value={(item as any).icon || ""} onChange={(key) => updateItem(idx, "icon", key)} label={`Icon for service ${idx + 1}`} />
         </div>
       ))}
       <Button variant="outline" size="sm" className="w-full" onClick={addItem}>
