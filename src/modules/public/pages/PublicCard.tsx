@@ -80,6 +80,9 @@ import { isVerifiedLevel } from "@/modules/card/components/CardBuilderPreview";
 import { cardFontsOf } from "@/lib/cardText";
 import { templateForLayout, templateTextOf, templateSettingsOf, themeForPlan, walletButtonsFor, walletPassesReady } from "@/lib/cardTemplates";
 import { tierAtLeast } from "@/lib/planTiers";
+import CardSkin from "@/modules/card/skins/CardSkin";
+import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
+import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { Helmet } from "react-helmet-async";
 import { getVerificationLevel } from "@/components/trust/VerificationBadge";
 import { formatServicePrice, formatServiceDuration } from "@/lib/serviceDisplay";
@@ -251,7 +254,11 @@ export default function PublicCard() {
   const nextSlots = useNextBookingSlots(handle, (theme.header.layout === "compact" || !!v2?.needs?.slots) && !!data?.hasAvailability, (data as any)?.availability, v2?.needs?.slotsSameDay ? 6 : 3, !!v2 && !v2.needs?.slotsSameDay);
   // Live template: the postal code or ZIP a visitor typed under "Am I covered?", handed to the quote request.
   const [coveredCode, setCoveredCode] = useState<string | null>(null);
-  const hoursLine = useTemplateHours(handle, !!v2?.needs?.hours && !!data?.hasAvailability, (data as any)?.availability);
+  // Premium templates: the skin that draws everything under the top of the card, and the real open times it shows.
+  const skin = useMemo(() => skinLook(theme), [theme]);
+  const picks = useBookingPicks(handle, !!skin && !!data?.hasAvailability, (data as any)?.availability, 5);
+  const [qrOpen, setQrOpen] = useState(false);
+  const hoursLine = useTemplateHours(handle, (!!v2?.needs?.hours || !!skin) && !!data?.hasAvailability, (data as any)?.availability);
 
   // ── Load Google Fonts ──
   const fontsUrl = useMemo(() => {
@@ -379,6 +386,10 @@ export default function PublicCard() {
     } else if (cta === "quote") {
       const quoteSection = document.getElementById("quote-request-section");
       if (quoteSection) quoteSection.scrollIntoView({ behavior: "smooth" });
+    } else if (cta === "share") {
+      const shareUrl = `${window.location.origin}/${handle}${cardSlug ? `/${cardSlug}` : ""}`;
+      if (typeof navigator.share === "function") navigator.share({ title: profile.name || "guzzl.pro", url: shareUrl }).catch(() => {});
+      else navigator.clipboard?.writeText(shareUrl).then(() => toast.success("Link copied"), () => toast.info(shareUrl));
     } else if (cta === "vcard") {
       downloadVCard({
         name: profile.name,
@@ -463,6 +474,8 @@ export default function PublicCard() {
     // Full screen: no corners or shadow, and the page draws a gradient or grid once across the whole width.
     ...pageLook.card,
     ...(framed ? {} : { maxWidth: undefined }),
+    // A Premium skin paints the whole card itself; "clip" keeps its action dock stuck to the bottom of the screen.
+    ...(skin ? { background: skin.bg, backgroundImage: "none", overflow: "clip", paddingBottom: 0 } : {}),
   };
 
 
@@ -675,6 +688,7 @@ export default function PublicCard() {
                   sections={sections}
                   canBook={canBook}
                   slots={nextSlots}
+                  picks={picks}
                   onBook={() => navigate(`/book/${handle}`)}
                   hours={hoursLine}
                   text={templateTextOf(themeJson, v2.id)}
@@ -949,6 +963,94 @@ export default function PublicCard() {
           );
         })()}
 
+        {skin ? (() => {
+          const embedTheme = skinEmbedTheme(theme, skin);
+          const track = (meta: Record<string, any>) => { supabase.from("analytics_events").insert({ user_id: profile.id, handle: handle!, event_type: "button_click" as const, meta_json: meta }).then(); };
+          const reveal = (e: React.MouseEvent) => { if (!contactRevealed) { e.preventDefault(); setContactRevealed(true); track({ action: "reveal_contact" }); } };
+          const projectItems = enabledSections.has("projects") ? (sectionContent("projects")?.items as { title: string; beforeImage: string; afterImage: string; description?: string }[] | undefined) : undefined;
+          const videoUrl = enabledSections.has("video_intro") ? (sectionContent("video_intro")?.videoUrl as string | undefined) : undefined;
+          const embedUrl = (url: string) => {
+            const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&?/]+)/);
+            if (yt) return `https://www.youtube.com/embed/${yt[1]}?rel=0`;
+            const vimeo = url.match(/vimeo\.com\/(\d+)/);
+            if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+            const loom = url.match(/loom\.com\/share\/([a-zA-Z0-9]+)/);
+            return loom ? `https://www.loom.com/embed/${loom[1]}` : url;
+          };
+          const toolLink: React.CSSProperties = { background: "none", border: 0, padding: 0, color: "inherit", font: "inherit", cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3, display: "inline-flex", alignItems: "center", gap: 6, minHeight: 44 };
+          return (
+            <div style={{ position: "relative", zIndex: 2 }}>
+              <CardSkin
+                theme={theme}
+                name={profile.name || "Your Name"}
+                company={themeJson.show_company !== false ? ((card as any)?.company || profile.company) : null}
+                city={profile.city}
+                verified={isVerifiedLevel((profile as any).verification_level)}
+                sections={sections.map((s) => (s.id === "booking" && !canBook ? { ...s, enabled: false } : s))}
+                actions={enabledCtas}
+                onAction={handleCtaClick}
+                fallbackServices={services.map((s) => ({ name: s.name, description: formatServiceDuration(s.duration_min), price: s.price as any }))}
+                reviews={publicReviews as any}
+                hours={hoursLine}
+                picks={picks}
+                canBook={canBook}
+                onBook={(pick) => navigate(pick ? `/book/${handle}?date=${pick.iso}&time=${encodeURIComponent(pick.time)}` : `/book/${handle}`)}
+                contact={{
+                  values: formData, onChange: (patch) => setFormData((f) => ({ ...f, ...patch })), onSubmit: handleFormSubmit,
+                  sent: formSent, submitting, honeypot, onHoneypot: setHoneypot,
+                }}
+                projectLinks={dbProjects.map((proj) => ({ id: proj.id, title: proj.title, image: proj.after_image_url || proj.before_image_url, location: proj.location }))}
+                slots={{
+                  video_intro: videoUrl ? (
+                    <div style={{ aspectRatio: "16/9", overflow: "hidden" }}>
+                      <iframe src={embedUrl(videoUrl)} title="Video" style={{ width: "100%", height: "100%", border: "none" }} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+                    </div>
+                  ) : undefined,
+                  projects: projectItems?.length ? <ProjectShowcase projects={projectItems} theme={embedTheme} baseIndex={15} /> : undefined,
+                  quote_calculator: enabledSections.has("quote_calculator") && getSavedCalcPreset(sectionContent("quote_calculator"))
+                    ? <QuoteCalculator theme={embedTheme} profileId={profile.id} handle={handle!} profession={professionName} customPreset={getSavedCalcPreset(sectionContent("quote_calculator"))!} />
+                    : undefined,
+                  quote_request: enabledSections.has("quote_request")
+                    ? <QuoteRequestForm theme={embedTheme} profileId={profile.id} handle={handle!} sectionContent={sectionContent("quote_request")}
+                        prefill={coveredCode ? { location: coveredCode, description: `Do you cover my area? My postal code or ZIP is ${coveredCode}.` } : undefined} />
+                    : undefined,
+                  review_form: showReviewForm ? <div className="sk-plate"><ReviewForm userId={profile.id} onSuccess={() => setShowReviewForm(false)} /></div> : undefined,
+                  scan: themeJson.scan_to_save !== false
+                    ? <ScanToSaveWidget ink={cardInkOf(embedTheme)} ownerId={profile.id} handle={handle!} palette={embedTheme.palette} fonts={fonts} radii={radii} />
+                    : undefined,
+                }}
+                tools={<>
+                  {profile.phone && (
+                    <a href={contactRevealed ? `tel:${profile.phone}` : "#"} onClick={reveal} style={toolLink}>
+                      <Phone className="h-3.5 w-3.5" aria-hidden />{contactRevealed ? profile.phone : `${maskPhone(profile.phone)} · Tap to reveal`}
+                    </a>
+                  )}
+                  {profile.email && (
+                    <a href={contactRevealed ? `mailto:${profile.email}` : "#"} onClick={reveal} style={toolLink}>
+                      <Mail className="h-3.5 w-3.5" aria-hidden />{contactRevealed ? profile.email : `${obfuscateEmail(profile.email)} · Tap to reveal`}
+                    </a>
+                  )}
+                  {publicReviews.length > 0 && !showReviewForm && <button type="button" style={toolLink} onClick={() => { setShowReviewForm(true); document.querySelector('[data-skin-section="reviews"]')?.scrollIntoView?.({ behavior: "smooth" }); }}>Leave a review</button>}
+                  <button type="button" style={toolLink} onClick={() => setQrOpen(true)}>QR code</button>
+                  {!isDemo && !isUnpublished && <SaveCardToHomeScreen name={profile.name || "This pro"} style={toolLink} />}
+                </>}
+                poweredHref={`/?ref=card&from=${handle}`}
+                onPowered={() => track({ cta: "powered_by_footer", referrer_handle: handle })}
+                footerLinks={
+                  <div className="sk-tools" style={{ marginTop: 0 }}>
+                    <a href={`/auth?ref=card&from=${handle}`} onClick={() => track({ cta: "create_your_own", referrer_handle: handle })}>Create your own smart business card</a>
+                    {!isDemo && (
+                      <span data-testid="need-another-pro">
+                        Need another pro?&nbsp;<a href="/discover" onClick={() => track({ cta: "find_more_pros", referrer_handle: handle })}>Find one on guzzl.pro</a>
+                      </span>
+                    )}
+                  </div>
+                }
+              />
+              <QRShareDialog url={cardUrl} name={profile.name || "Contact"} open={qrOpen} onOpenChange={setQrOpen} hideTrigger />
+            </div>
+          );
+        })() : (
         <div style={{ padding: `${spacing.section}px`, display: "flex", flexDirection: "column", gap: spacing.section, position: "relative", zIndex: 2 }}>
           <CardSlots order={slotOrder} hide={v2?.owns}>
 
@@ -1756,6 +1858,7 @@ export default function PublicCard() {
             </div>
           </CardSlots>
         </div>
+        )}
       </motion.div>
 
       {/* Floating WhatsApp button */}
@@ -1829,8 +1932,8 @@ export default function PublicCard() {
         />
       )}
 
-      {/* Sticky Action Bar for conversions */}
-      <StickyActionBar
+      {/* Sticky Action Bar for conversions. A Premium skin has its own dock. */}
+      {!skin && (<StickyActionBar
         profileId={profile.id}
         handle={handle!}
         phone={profile.phone}
@@ -1840,7 +1943,7 @@ export default function PublicCard() {
         enabledCtaIds={enabledCtas.map(c => c.id)}
         onCtaClick={handleCtaClick}
         isOwner={isOwner}
-      />
+      />)}
     </div>
     </ExampleCardContext.Provider>
   );

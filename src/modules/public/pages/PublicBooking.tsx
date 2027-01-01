@@ -1,8 +1,8 @@
 import PushOptIn from "@/modules/notifications/components/PushOptIn";
 import type { RequestProof } from "@/lib/push";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import PublicTopBar from "@/modules/public/components/PublicTopBar";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { ArrowLeft, Clock, Check, Calendar, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +49,18 @@ export default function PublicBooking() {
   const [notificationRequest, setNotificationRequest] = useState<RequestProof | null>(null);
   const [step, setStep] = useState(1);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  // A card's booking picker hands over the day and time the visitor tapped (?date=2027-01-07&time=9:00 AM).
+  const [searchParams] = useSearchParams();
+  const wanted = useRef<{ date: Date | undefined; time: string | null }>({ date: undefined, time: searchParams.get("time") });
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(() => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(searchParams.get("date") ?? "");
+    if (!m) return undefined;
+    const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    if (Number.isNaN(day.getTime()) || day < today) return undefined;
+    wanted.current.date = day;
+    return day;
+  });
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", notes: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -66,7 +77,14 @@ export default function PublicBooking() {
     return daySlots(selectedDate, data.availability, data.existingBookings, selectedService?.duration_min);
   }, [selectedDate, data, selectedService]);
 
-  const [shownMonth, setShownMonth] = useState<Date>(() => new Date());
+  // The tapped time is marked only if that day really offers it; the visitor still confirms it themselves.
+  useEffect(() => {
+    const w = wanted.current;
+    if (!w.time || !w.date || selectedDate !== w.date) return;
+    if (timeSlots.includes(w.time)) { setSelectedTime(w.time); w.time = null; }
+  }, [timeSlots, selectedDate]);
+
+  const [shownMonth, setShownMonth] = useState<Date>(() => wanted.current.date ?? new Date());
 
   // Days in the shown month that have at least one free time for this service
   const availableDays = useMemo(() => {

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { skinLook } from "@/lib/cardSkins";
 import { render, cleanup, fireEvent, screen, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -1148,6 +1149,12 @@ describe("Powered by guzzl.pro", () => {
     expect(pre[0].querySelector("a")).toBeNull();
 
     const theme = resolveThemeFromJson(null, PALETTE, cardFor(tpl).theme_json);
+    // A Premium skin writes the line in its own quiet ink, checked against everything the skin puts behind text.
+    const look = skinLook(theme);
+    if (look) {
+      for (const bg of look.inks.on) expect(contrastRatio(look.inks.text.faint, bg), `${tpl.id} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      return;
+    }
     const color = poweredByColor([theme.palette.background])!;
     expect(contrastRatio(color, theme.palette.background)).toBeGreaterThanOrEqual(4.5);
     const hex = (rgb: string) => "#" + rgb.match(/\d+/g)!.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");

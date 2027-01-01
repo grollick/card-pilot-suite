@@ -9,6 +9,7 @@ import { DEFAULT_SECTIONS } from "@/hooks/useCard";
 import { logoSettingsOf } from "@/lib/cardLogo";
 import { AA, AA_LARGE, PHOTO_SCRIM, PHOTO_SCRIM_LARGE, backgroundStops, cardInk, fillOn, inkOn, mutedOn, over, photoStops, worstContrast } from "@/lib/cardInk";
 import { hasBrokenWord } from "@/lib/wholeWords";
+import { SKIN_HERO_TEMPLATES, SKIN_OF_TEMPLATE, skinLook } from "@/lib/cardSkins";
 
 /**
  * The readability audit, as a test. Every template is drawn as the public card and as the editor
@@ -308,8 +309,28 @@ describe.each(Object.entries(PALETTES))("card readability in %s", (_paletteName,
     cleanup();
     if (!look.tpl) return; // the editor preview does not draw the Modern layout
     const pre = audit(renderPreview(look, extra).container, pageOf(palette, look));
-    expect(pre.checked, "texts checked in the editor preview").toBeGreaterThan(5);
+    // Luxe and Aurora are drawn whole in their skin's own colours, which are checked in "Premium skins" below.
+    expect(pre.checked, "texts checked in the editor preview").toBeGreaterThan(SKIN_HERO_TEMPLATES.includes(look.id) ? -1 : 5);
     expect(pre.failures, "editor preview").toEqual([]);
+  });
+});
+
+// A Premium skin colours its text in its stylesheet from the values skinLook works out (or, for the two
+// reference skins in their own colours, the reference's). Those values are the ones checked here.
+describe.each(Object.entries(PALETTES))("Premium skins in %s", (_paletteName, palette) => {
+  it.each(CARD_TEMPLATES_V2.filter((t) => SKIN_OF_TEMPLATE[t.id]).map((t) => [t.name, t] as const))("%s: every skin ink reads at AA", (_n, tpl) => {
+    const theme = resolveThemeFromJson(null, PALETTE, cardFor({ id: tpl.id, name: tpl.name, tpl }, palette ? { palette } : {}).theme_json);
+    const look = skinLook(theme)!;
+    expect(look.skin).toBe(SKIN_OF_TEMPLATE[tpl.id]);
+    for (const [name, ink] of Object.entries(look.inks.text)) {
+      // The deep turn of the foil only ever colours large display type.
+      const need = name === "lo" ? AA_LARGE : AA;
+      for (const bg of look.inks.on) expect(contrastRatio(ink, bg), `${name} ${ink} on ${bg}`).toBeGreaterThanOrEqual(need);
+    }
+    for (const fill of look.inks.fills) expect(worstContrast(fill.color, fill.background), `${fill.color} on ${fill.background.join(" / ")}`).toBeGreaterThanOrEqual(AA);
+    // The template's own colours on a reference skin are the reference's, untouched.
+    if (!palette && SKIN_HERO_TEMPLATES.includes(tpl.id)) expect(look.exact).toBe(true);
+    if (palette) expect(look.exact).toBe(false);
   });
 });
 

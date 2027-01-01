@@ -21,6 +21,9 @@ import { useAvailability } from "@/hooks/useBookings";
 import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
 import CardButton from "./CardButton";
+import CardSkin from "../skins/CardSkin";
+import { skinLook } from "@/lib/cardSkins";
+import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { getHeroBackgroundById, getHeroBackgroundForProfession } from "@/lib/heroBackgrounds";
 import CardHeader, { clampAvatarOffset } from "./CardHeader";
 import type { MetallicEffect } from "./CardThemeEditor";
@@ -366,7 +369,10 @@ export default function CardBuilderPreview({
   const bookingOn = sections.some((sec) => sec.id === "booking" && sec.enabled);
   const { data: ownHours } = useAvailability();
   const nextSlots = useNextBookingSlots(profile?.handle, (previewTheme.header.layout === "compact" || !!v2?.needs?.slots) && bookingOn, ownHours as any[] | undefined, v2?.needs?.slotsSameDay ? 6 : 3, !!v2 && !v2.needs?.slotsSameDay);
-  const hoursLine = useTemplateHours(profile?.handle, !!v2?.needs?.hours, ownHours as any[] | undefined);
+  // Premium templates: the skin that draws everything under the top of the card, as on the public card.
+  const skin = skinLook(previewTheme);
+  const picks = useBookingPicks(profile?.handle, !!skin && bookingOn, ownHours as any[] | undefined, 5);
+  const hoursLine = useTemplateHours(profile?.handle, !!v2?.needs?.hours || !!skin, ownHours as any[] | undefined);
   // Sections the template draws itself are part of the top of the card, not the list under it.
   const ownedByTemplate = (id: string) => !!v2?.owns?.includes(id);
 
@@ -585,6 +591,7 @@ export default function CardBuilderPreview({
                   ...(framed
                     ? { borderRadius: previewTheme.radii.card, boxShadow: previewTheme.shadows.card, overflow: "hidden", maxWidth: 440, marginLeft: "auto", marginRight: "auto" }
                     : pageLook.card),
+                  ...(skin ? { background: skin.bg, backgroundImage: "none" } : {}),
                 }}>
                   {currentThemeOverrides.bgPattern?.type && currentThemeOverrides.bgPattern.type !== "none" && (
                     <div
@@ -625,6 +632,7 @@ export default function CardBuilderPreview({
                       sections={sections}
                       canBook={bookingOn && !!(ownHours as any[] | undefined)?.length}
                       slots={nextSlots}
+                      picks={picks}
                       hours={hoursLine}
                       text={templateText}
                       settings={templateSettings}
@@ -777,6 +785,54 @@ export default function CardBuilderPreview({
                   </div>
                   </div>
 
+                  {skin ? (
+                    <div className="relative z-[2]">
+                      <CardSkin
+                        key={`${previewTheme.header.layout}:${lookN}`}
+                        theme={previewTheme}
+                        name={(editName ?? profile?.name) || "Your Name"}
+                        company={showCompany ? (editCompany ?? profile?.company) : null}
+                        city={profile?.city}
+                        verified={isVerifiedLevel(profile?.verification_level)}
+                        sections={sections}
+                        actions={ctaConfig.filter((c) => c.enabled && (c.id !== "book" || bookingOn))}
+                        hours={hoursLine}
+                        picks={picks}
+                        canBook={bookingOn && !!(ownHours as any[] | undefined)?.length}
+                        editor
+                        slots={{
+                          quote_calculator: sections.some((x) => x.id === "quote_calculator" && x.enabled)
+                            ? <p className="sk-p" style={{ margin: 0 }}>{getSavedCalcPreset(sections.find((x) => x.id === "quote_calculator")?.content) ? "Interactive pricing calculator" : "Not shown on your card until you add your own prices."}</p>
+                            : undefined,
+                          video_intro: sections.find((x) => x.id === "video_intro" && x.enabled)?.content?.videoUrl
+                            ? <div style={{ aspectRatio: "16/9", display: "flex", alignItems: "center", justifyContent: "center" }}><Play style={{ width: 28, height: 28, opacity: 0.7 }} aria-hidden /></div>
+                            : undefined,
+                          projects: (sections.find((x) => x.id === "projects" && x.enabled)?.content?.items as any[] | undefined)?.length
+                            ? <p className="sk-p" style={{ margin: 0 }}>{(sections.find((x) => x.id === "projects")!.content!.items as any[]).length} before and after {(sections.find((x) => x.id === "projects")!.content!.items as any[]).length === 1 ? "project" : "projects"}</p>
+                            : undefined,
+                        }}
+                        wrap={(sid, node) => {
+                          const label = sid === "quote_calculator" ? "Instant Quote" : sections.find((x) => x.id === sid)?.label ?? sid;
+                          const on = activeSectionId === sid;
+                          return (
+                            <div
+                              data-card-section={sid}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`Edit ${label}`}
+                              className={`scroll-mt-3 cursor-pointer group/part relative focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${on ? "outline outline-2 -outline-offset-2 outline-primary" : hoverHints ? "hover:outline hover:outline-1 hover:-outline-offset-2 hover:outline-primary" : ""}`}
+                              onClick={() => setEditingSection(sid)}
+                              onKeyDown={tapKey(() => setEditingSection(sid))}
+                            >
+                              {hintChip(label, on, true)}
+                              {glow?.id === `s:${sid}` && <EditGlow key={glow.n} n={glow.n} onDone={clearGlow} className="inset-0" />}
+                              {node}
+                            </div>
+                          );
+                        }}
+                      />
+                    </div>
+                  ) : (
                   <div className="px-5 pb-5 relative z-[2]">
                     {/* Section Previews — themed to match public card */}
                     {/* Switching a section on or off unfolds or folds it, instead of popping */}
@@ -846,6 +902,7 @@ export default function CardBuilderPreview({
                       backgrounds={[previewTheme.palette.background, currentThemeOverrides.gradientBg?.enabled ? currentThemeOverrides.gradientBg.color2 : null]}
                     />
                   </div>
+                  )}
                 </div>
               </div>
             </div>

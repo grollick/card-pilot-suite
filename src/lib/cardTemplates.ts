@@ -954,24 +954,24 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   // ── Pro, styling only ──
   v2({
     id: "luxe", name: "Luxe", tier: "pro", fallbackId: "ledger", description: "Best for high-end kitchens, baths and bespoke work",
-    photo: { avatar: [194, 241], cover: [194, 241], gallery: [99, 78] }, // the portrait shows the cover, or the profile photo when there is no cover
-    sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services", "gallery"], dark: true,
-    palette: { primary: "#E7D6B4", secondary: "#D6CDBD", accent: "#B89F72", background: "#111214" }, surface: "#1A1B1E",
-    fonts: { primary: "Cormorant Garamond", secondary: "Inter" },
+    photo: { avatar: [390, 470], cover: [390, 470], gallery: [181, 278] }, // the cover shows the cover photo, or the profile photo when there is none
+    sectionOrder: ["about", "services", "gallery", "testimonials", "booking", "contact"], owns: [], dark: true,
+    palette: { primary: "#E7D6B4", secondary: "#BFB6A6", accent: "#C9B183", background: "#0C0C0E" }, surface: "#0C0C0E",
+    fonts: { primary: "Cormorant Garamond", secondary: "Inter" }, extraFont: "Pinyon Script",
     radius: [0, 0], cardStyle: "plain", headingStyle: "bold", spacing: "airy",
-    textFields: [{ key: "tagline", label: "Tagline", from: "about", placeholder: "One line about your work", max: 120 }],
+    textFields: [{ key: "tagline", label: "Tagline", placeholder: "One line about your work", max: 120 }],
   }),
   v2({
     id: "aurora", name: "Aurora", tier: "pro", fallbackId: "horizon", description: "Best for modern brands that want a glow",
-    photo: { avatar: [110, 110], gallery: [100, 96] },
-    sectionOrder: ["about", "gallery", "services", "testimonials", "contact"], owns: ["about", "gallery"], dark: true,
-    palette: { primary: "#FFFFFF", secondary: "#C7D2FE", accent: "#FB923C", background: "#070B1A" }, surface: "#121833",
-    fonts: { primary: "Plus Jakarta Sans", secondary: "Plus Jakarta Sans" },
+    photo: { avatar: [118, 118], gallery: [250, 190] },
+    sectionOrder: ["about", "services", "gallery", "testimonials", "booking", "contact"], owns: [], dark: true,
+    palette: { primary: "#FFFFFF", secondary: "#CBD5E1", accent: "#F97316", background: "#05081A" }, surface: "#121833",
+    fonts: { primary: "Space Grotesk", secondary: "Inter" },
     radius: [24, 18], cardStyle: "outlined", headingStyle: "bold",
   }),
   v2({
     id: "magazine", name: "Magazine", tier: "pro", fallbackId: "backdrop", description: "Best for bold personalities: you on the cover",
-    photo: { cover: [358, 644], gallery: [151, 120] },
+    photo: { cover: [358, 644], gallery: [186, 274] },
     sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: [], dark: true,
     palette: { primary: "#FFFFFF", secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#0B1426" }, surface: "#131F38",
     fonts: { primary: "Anton", secondary: "Inter" },
@@ -987,7 +987,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "bento", name: "Bento", tier: "pro", fallbackId: "storefront", description: "Best for busy pros: everything in tidy tiles",
-    photo: { avatar: [56, 56], cover: [160, 272], gallery: [151, 120] },
+    photo: { avatar: [56, 56], cover: [160, 272], gallery: [176, 252] },
     sectionOrder: ["services", "gallery", "testimonials", "about", "contact"], owns: ["services"],
     palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#EEF1F6" }, surface: "#FFFFFF",
     fonts: { primary: "Geist", secondary: "Geist" },
@@ -1020,7 +1020,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   // ── Pro, each with a feature of its own ──
   v2({
     id: "cinematic", name: "Cinematic", tier: "pro", fallbackId: "backdrop", description: "Best for pros with a great photo or a short video of the work",
-    photo: { cover: [358, 529], gallery: [151, 120] },
+    photo: { cover: [358, 529], gallery: [186, 274] },
     sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about"], dark: true,
     palette: { primary: BRAND_BLUE, secondary: "#CBD5E1", accent: BRAND_ORANGE, background: "#05080F" }, surface: "#0E1422",
     fonts: { primary: "Sora", secondary: "Sora" },
@@ -1032,7 +1032,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "before_after", name: "Before and After", tier: "pro", fallbackId: "portfolio", description: "Best for renovators, detailers, cleaners and landscapers",
-    photo: { avatar: [56, 56], cover: [358, 387], gallery: [151, 120], compare: [358, 387] },
+    photo: { avatar: [56, 56], cover: [358, 387], gallery: [176, 252], compare: [358, 387] },
     sectionOrder: ["projects", "services", "testimonials", "about", "contact"], owns: ["projects"],
     palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFFFFF" },
     fonts: { primary: "Inter", secondary: "Inter" },
@@ -1041,7 +1041,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "brand_studio", name: "Brand Studio", tier: "pro", fallbackId: "panel", description: "Best for businesses with a logo and colours of their own",
-    photo: { avatar: [54, 54], gallery: [151, 120] },
+    photo: { avatar: [54, 54], gallery: [248, 188] },
     sectionOrder: ["about", "services", "testimonials", "gallery", "contact"], owns: ["about", "services"],
     palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#FFF7ED" }, surface: "#FFFFFF",
     fonts: { primary: "Bricolage Grotesque", secondary: "Bricolage Grotesque" },
@@ -1050,7 +1050,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "live", name: "Live", tier: "pro", fallbackId: "storefront", description: "Best for on-call pros: who is open, where, and when",
-    photo: { avatar: [60, 60], gallery: [151, 120] },
+    photo: { avatar: [60, 60], gallery: [176, 252] },
     sectionOrder: ["booking", "quote_request", "services", "testimonials", "about", "contact"], owns: ["booking"],
     palette: { primary: BRAND_BLUE, secondary: "#475569", accent: BRAND_ORANGE, background: "#F3F6FC" }, surface: "#FFFFFF",
     fonts: { primary: "Inter", secondary: "Inter" },
@@ -1093,7 +1093,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   // ── Motion: Pro templates where the whole card moves. Drawn by CardTemplateV2Motion.tsx. ──
   v2({
     id: "water", name: "Water", tier: "pro", kind: "motion", fallbackId: "horizon", description: "Best for plumbers, pool and pressure washing pros: waves and rising bubbles",
-    photo: { avatar: [128, 128], gallery: [151, 120] },
+    photo: { avatar: [128, 128], gallery: [250, 190] },
     sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"],
     palette: { primary: "#0E4D92", secondary: "#1E4F8A", accent: "#0EA5E9", background: "#E0F2FE" }, surface: "#FFFFFF",
     fonts: { primary: "Lexend", secondary: "Lexend" },
@@ -1123,7 +1123,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "blob", name: "Blob", tier: "pro", kind: "motion", fallbackId: "horizon", description: "Best for friendly, family-run businesses: a soft shape that turns behind your photo",
-    photo: { avatar: [265, 265], gallery: [151, 120] },
+    photo: { avatar: [265, 265], gallery: [250, 190] },
     sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"],
     palette: { primary: BRAND_BLUE, secondary: "#3730A3", accent: "#FB923C", background: "#EEF2FF" }, surface: "#FFFFFF",
     fonts: { primary: "Fredoka", secondary: "Inter" },
@@ -1140,7 +1140,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "snow", name: "Snow", tier: "pro", kind: "motion", fallbackId: "float", description: "Best for winter work: snow falling behind a frosted card",
-    photo: { avatar: [108, 108], gallery: [151, 120] },
+    photo: { avatar: [108, 108], gallery: [250, 190] },
     sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"], dark: true,
     palette: { primary: "#60A5FA", secondary: "#DBEAFE", accent: "#EA580C", background: "#0B1733" },
     fonts: { primary: "Outfit", secondary: "Outfit" },
@@ -1158,7 +1158,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "pipeline", name: "Pipeline", tier: "pro", kind: "motion", fallbackId: "panel", description: "Best for plumbers and HVAC: water runs down a pipe to each button",
-    photo: { avatar: [96, 96], gallery: [151, 120] },
+    photo: { avatar: [96, 96], gallery: [168, 264] },
     sectionOrder: ["services", "about", "gallery", "testimonials", "contact"], owns: ["services"],
     palette: { primary: BRAND_BLUE, secondary: "#475569", accent: "#0EA5E9", background: "#F4F7FB" }, surface: "#FFFFFF",
     fonts: { primary: "Rubik", secondary: "Rubik" },
@@ -1166,7 +1166,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "terminal", name: "Terminal", tier: "pro", kind: "motion", fallbackId: "ledger", description: "Best for IT, alarm and tech pros: your details type themselves out",
-    photo: { avatar: [64, 64], gallery: [151, 120] },
+    photo: { avatar: [64, 64], gallery: [168, 264] },
     sectionOrder: ["services", "about", "gallery", "testimonials", "contact"], owns: [], dark: true,
     palette: { primary: BRAND_BLUE, secondary: "#9BA5B1", accent: "#FB923C", background: "#0D1117" },
     fonts: { primary: "JetBrains Mono", secondary: "JetBrains Mono" },
@@ -1174,7 +1174,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "holo", name: "Holo", tier: "pro", kind: "motion", fallbackId: "backdrop", description: "Best for personal brands: your photo on a tilting, shimmering trading card",
-    photo: { avatar: [229, 213], gallery: [151, 120] },
+    photo: { avatar: [229, 213], gallery: [250, 190] },
     sectionOrder: ["services", "about", "gallery", "testimonials", "contact"], owns: ["services"], dark: true,
     palette: { primary: "#6366F1", secondary: "#C7D2FE", accent: BRAND_BLUE, background: "#0C0A1D" },
     fonts: { primary: "Space Grotesk", secondary: "Space Grotesk" },
@@ -1183,7 +1183,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "lava", name: "Lava Lamp", tier: "pro", kind: "motion", fallbackId: "horizon", description: "Best for salons, studios and anyone with a retro streak",
-    photo: { avatar: [121, 121], gallery: [151, 120] },
+    photo: { avatar: [121, 121], gallery: [250, 190] },
     sectionOrder: ["about", "services", "gallery", "testimonials", "contact"], owns: ["about", "services"],
     palette: { primary: "#2B0F24", secondary: "#5B2140", accent: "#FB923C", background: "#FFF1E6" }, surface: "#FFFFFF",
     fonts: { primary: "Righteous", secondary: "DM Sans" },
@@ -1191,7 +1191,7 @@ export const CARD_TEMPLATES_V2: WholeCardTemplate[] = [
   }),
   v2({
     id: "radar", name: "Radar", tier: "pro", kind: "motion", fallbackId: "storefront", description: "Best for mobile pros who cover an area: a radar sweep around your photo",
-    photo: { avatar: [87, 87], gallery: [151, 120] },
+    photo: { avatar: [87, 87], gallery: [168, 264] },
     sectionOrder: ["services", "quote_request", "about", "gallery", "testimonials", "contact"], owns: ["services"], dark: true,
     palette: { primary: "#38BDF8", secondary: "#7DD3FC", accent: "#EA580C", background: "#06121F" },
     fonts: { primary: "Sora", secondary: "Sora" },
@@ -1389,6 +1389,12 @@ export function activeWholeTemplateId(themeJson: Record<string, any> | null | un
   return themeJson?.tokens?.header?.layout === tpl.tokens.header.layout ? tpl.id : null;
 }
 
+/** Colours a template shipped with before its Premium design. A card saved with them still wears the template's colours, not the pro's own. */
+export const FORMER_TEMPLATE_PALETTES: Record<string, Palette[]> = {
+  luxe: [{ primary: "#E7D6B4", secondary: "#D6CDBD", accent: "#B89F72", background: "#111214" }],
+  aurora: [{ primary: "#FFFFFF", secondary: "#C7D2FE", accent: "#FB923C", background: "#070B1A" }],
+};
+
 /** True once the pro picked their own colours, so "Keep my colours" starts switched on. */
 export function hasCustomColours(themeJson: Record<string, any> | null | undefined): boolean {
   const p = themeJson?.palette;
@@ -1396,7 +1402,7 @@ export function hasCustomColours(themeJson: Record<string, any> | null | undefin
   // Colours that came with a template are that template's, not the pro's own.
   const same = (a: Record<string, any>, b: Record<string, any>) =>
     ["primary", "secondary", "accent", "background"].every((k) => String(a[k] ?? "").toLowerCase() === String(b[k] ?? "").toLowerCase());
-  return !ALL_WHOLE_TEMPLATES.some((t) => same(p, t.palette));
+  return ![...ALL_WHOLE_TEMPLATES.map((t) => t.palette), ...Object.values(FORMER_TEMPLATE_PALETTES).flat()].some((own) => same(p, own));
 }
 
 /** The theme_json fields a template touches. Undo puts exactly these back. */

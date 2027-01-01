@@ -15,6 +15,8 @@ import { CoverVideo, WatchRow, CompareSlider, StoryDeck, CoveredAsk, FitName, na
 import type { CardAction } from "./CardTemplateHero";
 import { useMotionGate } from "./CardMotionCanvas";
 import { drawMotionTemplate, stageMix } from "./CardTemplateV2Motion";
+import { SKIN_HERO_TEMPLATES, skinFacts, skinLook, type BookingPick } from "@/lib/cardSkins";
+import { SkinBackdrop, SkinFacts } from "../skins/CardSkin";
 
 /**
  * The second template set. One component draws the whole top of the card for a template,
@@ -50,6 +52,8 @@ export interface CardTemplateV2Props {
   onBook?: () => void;
   /** Opening hours in one line, or null. */
   hours?: string | null;
+  /** Premium skins: the next open days and times, for the facts strip. */
+  picks?: BookingPick[] | null;
   /** The pro's own wording for this template (theme_json.template_text[id]). */
   text?: Record<string, string>;
   /** The template's own settings (theme_json.template_settings[id]): Cinematic's video, Brand Studio's shape, Story's slides. */
@@ -136,7 +140,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
   // Short labels in small boxes are shrunk rather than broken in the middle of a word.
   const whole = useWholeWords();
   const motion = tpl?.kind === "motion";
-  const topRef = React.useCallback((el: HTMLDivElement | null) => { if (motion) gate(el); whole(el); }, [motion, gate, whole]);
+  const skinHero = SKIN_HERO_TEMPLATES.includes(id);
+  const topRef = React.useCallback((el: HTMLDivElement | null) => { if (motion || skinHero) gate(el); whole(el); }, [motion, skinHero, gate, whole]);
   const owns = tpl?.owns ?? [];
 
   // ── Colours, all worked out from the card's four ──
@@ -322,8 +327,8 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
     </span>
   ) : null;
   const slotParts = (slot: string): [string, string] => { const i = slot.lastIndexOf(", "); return i === -1 ? ["", slot] : [slot.slice(0, i), slot.slice(i + 2)]; };
-  const top = (style: React.CSSProperties, children: React.ReactNode) => (
-    <div ref={topRef} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
+  const top = (style: React.CSSProperties, children: React.ReactNode, className?: string) => (
+    <div ref={topRef} className={className} data-tone={className ? "dark" : undefined} data-v2-top={id} data-v2-motion={motion ? "" : undefined} data-v2-still={p.still ? "" : undefined} style={{ position: "relative", containerType: "inline-size", background: bg, fontFamily: F2, color: strong, lineHeight: 1.3, ...style }}>
       <CardTextProvider value={cardText}>{scaleTextTree(children, cardText)}</CardTextProvider>
       {(logoSpot === "left" || logoSpot === "right") && logo(40, { wide: 2, style: { position: "absolute", top: TEMPLATE_LOGO[id]?.top ?? 14, [logoSpot]: 14, zIndex: 6 } })}
     </div>
@@ -750,91 +755,90 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
 
     // ─── Luxe: arched portrait, letter-spaced serif, thin gold lines ───
     case "luxe": {
-      // Gold and cream are written straight onto the stage, so each is moved until it reads there.
-      const gold = legibleOn(acc, bg), cream = legibleOn(brand, bg);
+      // Luxe gold, as in the owner's reference: the styles are the reference's own (cardSkins.css).
+      const look = skinLook(theme)!;
       const initials = words.slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
       const portrait = p.coverUrl || p.avatarUrl;
-      const tagline = txt("tagline");
-      return top({ color: mixHex(cream, "#FFFFFF", 0.4) }, <>
-        <div style={{ padding: "18px 20px 0" }}>
-          <span aria-hidden style={{ width: 44, height: 44, borderRadius: "50%", border: `1px solid ${gold}`, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: F1, fontSize: 18, fontWeight: 600, color: cream, letterSpacing: "0.04em" }}>{initials}</span>
-        </div>
-        {(portrait || p.editor) && (
-          <div style={{ display: "flex", justifyContent: "center", marginTop: 18 }}>
-            <div style={{ width: "min(220px, 58cqw)", aspectRatio: "220 / 270", borderRadius: "999px 999px 6px 6px", padding: 6, border: `1px solid ${gold}`, boxSizing: "border-box" }}>
-              {portrait
-                ? img(portrait, { width: "100%", height: "100%", borderRadius: "999px 999px 3px 3px", objectPosition: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center", transform: p.coverUrl && p.coverFlipX ? "scaleX(-1)" : undefined }, name)
-                : hint("Add a photo", cream, { height: "100%", boxSizing: "border-box", flexDirection: "column", borderRadius: "999px 999px 3px 3px" })}
+      const tagline = txt("tagline") || String(sec("hero")?.content?.tagline ?? "").trim();
+      if (tagline) cardText.taglines!.add(tagline);
+      const seal = [company || name, city].filter(Boolean).join(" · ").toUpperCase();
+      const sealText = `${seal.length < 14 ? `${seal} · ${seal}` : seal} · `;
+      const status = bookingOn && (p.canBook || p.editor) ? "Taking bookings" : p.isOnDuty ? "On duty" : "";
+      const lead = acts.slice(0, 2);
+      const quick = [...acts.slice(2).map((a) => ({ id: a.id, label: a.label })), ...(acts.some((a) => a.id === "vcard") ? [] : [{ id: "vcard", label: "Save" }]), { id: "share", label: "Share" }];
+      const kicker = [company, city].filter(Boolean).join(" \u00a0·\u00a0 ") || profession;
+      return top({ background: look.bg, color: undefined, fontFamily: undefined, lineHeight: "normal", ...(look.vars as React.CSSProperties) }, <>
+        <div className="sk-grain" aria-hidden />
+        <div className="lx-cover" data-card-cover>
+          {portrait
+            ? <img className="lx-cover-img" src={portrait} alt={name} style={{ objectPosition: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center", transform: p.coverUrl && p.coverFlipX ? "scaleX(-1)" : undefined }} />
+            : <div className="lx-cover-none" aria-hidden />}
+          <div className="lx-shade" aria-hidden />
+          <div className="lx-frame" aria-hidden />
+          <div className="lx-top">
+            <div className="lx-seal" aria-hidden>
+              <svg viewBox="0 0 64 64" width="64" height="64"><defs><path id="lx-seal-c" d="M32,32 m-25,0 a25,25 0 1,1 50,0 a25,25 0 1,1 -50,0" /></defs><text fontSize="6.4" fill="#e7d6b4" fontFamily="Inter" textLength="154" lengthAdjust="spacing"><textPath href="#lx-seal-c" textLength="154" lengthAdjust="spacing">{sealText}</textPath></text></svg>
+              <span className="sk-serif">{initials}</span>
             </div>
           </div>
-        )}
-        <div style={{ textAlign: "center", padding: "0 28px" }}>
-          {h1({ marginTop: 22, fontSize: "clamp(30px, 10.2cqw, 40px)", fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", lineHeight: 1, color: mixHex(cream, "#FFFFFF", 0.4) }, name)}
-          {dot(profession, city) && para({ marginTop: 8, fontSize: 12, letterSpacing: "0.32em", textTransform: "uppercase", color: gold }, dot(profession, city))}
-          <div aria-hidden style={{ display: "flex", alignItems: "center", gap: 10, margin: "18px auto 0", width: 180, maxWidth: "100%" }}>
-            <span style={{ flex: 1, height: 1, background: mixHex(gold, bg, 0.6) }} /><span style={{ width: 7, height: 7, transform: "rotate(45deg)", border: `1px solid ${gold}` }} /><span style={{ flex: 1, height: 1, background: mixHex(gold, bg, 0.6) }} />
+          {!portrait && hint("Add a cover photo", "#e7d6b4", { position: "absolute", left: 40, right: 40, top: 130 })}
+          <div className="lx-title">
+            {status && <span className="lx-status sk-rise" data-card-duty={p.isOnDuty ? "" : undefined}><i className="sk-pulse" aria-hidden />{status}</span>}
+            {h1({ margin: "14px 0 0", fontSize: 58, fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", lineHeight: 0.92, color: "transparent" },
+              words.length > 1 ? <>{nameWords(words[0])}{" "}<br />{nameWords(words.slice(1).join(" "))}</> : name)}
           </div>
-          {on("about") && (tagline || p.editor) && part("about", tagline
-            ? para({ fontFamily: F1, fontSize: 20, fontStyle: "italic", lineHeight: 1.35, color: text }, tagline)
-            : hint("Add a line about your work", cream), { marginTop: 16 })}
         </div>
-        {acts.length > 0 && (
-          <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: acts.length > 1 ? "repeat(2, minmax(0, 1fr))" : "1fr", gap: 10, padding: "22px 24px 0" }}>
-            {acts.map((a, i) => btn(a, { height: 50, fontSize: 14, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", ...(i === 0 ? { background: cream, color: readableOn(cream) } : { border: `1px solid ${gold}`, color: cream }) }, a.label))}
-          </div>
-        )}
-        {on("services") && (services.length > 0 || p.editor) && part("services", services.length ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {services.map((s, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                <span style={{ fontFamily: F1, fontSize: 20, fontWeight: 600, overflowWrap: "anywhere" }}>{s.name}</span>
-                <span aria-hidden style={{ flex: 1, minWidth: 12, borderBottom: `1px solid ${mixHex(gold, bg, 0.75)}` }} />
-                {s.price && <span style={{ fontSize: 13, color: legibleOn(gold, bg), flex: "none" }}>{s.price}</span>}
-              </div>
+        <div className="lx-intro">
+          {kicker && <p className="sk-kick sk-rise sk-d2" data-fit="">{kicker}</p>}
+          <div className="sk-rule" style={{ marginTop: 18 }} aria-hidden><i /><b /><i /></div>
+          {tagline && <p className="lx-tagline sk-serif sk-rise sk-d3" data-card-tagline>{tagline}</p>}
+        </div>
+        {lead.length > 0 && (
+          <div className="lx-cta" data-card-actions="v2" data-n={lead.length}>
+            {lead.map((a, i) => (
+              <button key={a.id} type="button" data-card-action={a.id} className={i === 0 ? "lx-btn lx-btn-main sk-shine sk-foilbg" : "lx-btn lx-btn-line"} onClick={p.onAction ? () => p.onAction!(a.id) : undefined}>{a.label}</button>
             ))}
           </div>
-        ) : hint("Add your services", cream), { margin: "22px 24px 0" })}
-        {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", photos({ h: 78, radius: 0, gap: 6, filter: "saturate(0.8)" }), { margin: "22px 24px 0" })}
-      </>);
+        )}
+        <div className="sk-quick" data-skin-section="quick" style={{ ["--sk-n" as any]: Math.min(quick.length, 4) }}>
+          {quick.map((q) => <button key={q.id} type="button" className="sk-quick-i" data-card-action={q.id} onClick={p.onAction ? () => p.onAction!(q.id) : undefined}>{q.label}</button>)}
+        </div>
+      </>, "sk sk-luxe sk-hero");
     }
 
-    // ─── Aurora: drifting glow, glass card, a slowly turning ring around the photo ───
+    // ─── Aurora: Glass glow, as in the owner's reference (cardSkins.css) ───
     case "aurora": {
-      const glass: React.CSSProperties = { background: "rgba(255,255,255,0.12)", border: "1px solid rgba(255,255,255,0.2)" };
-      const listIds = ["quote", "book"];
-      const list = acts.filter((a) => listIds.includes(a.id));
-      const tiles = acts.filter((a) => !listIds.includes(a.id));
-      const blob = (cls: string, style: React.CSSProperties) => <div aria-hidden className={cls} style={{ position: "absolute", borderRadius: "50%", pointerEvents: "none", ...style }} />;
-      return top({ color: "#FFFFFF", overflow: "hidden", paddingTop: 18 }, <>
-        {blob("v2-drift-a", { left: -90, top: -60, width: 340, height: 340, background: "#1D4ED8", filter: "blur(70px)", opacity: 0.75 })}
-        {blob("v2-drift-b", { right: -110, top: 200, width: 320, height: 320, background: "#7C3AED", filter: "blur(80px)", opacity: 0.5 })}
-        {blob("v2-drift-a", { left: 40, top: 520, width: 300, height: 300, background: acc, filter: "blur(90px)", opacity: 0.35 })}
-        <div style={{ position: "relative", margin: "46px 18px 0", padding: "0 22px 22px", borderRadius: 30, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(18px)", WebkitBackdropFilter: "blur(18px)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-          <div style={{ position: "relative", width: 120, height: 120, marginTop: -46 }}>
-            <span aria-hidden className="v2-spin" style={{ position: "absolute", inset: 0, borderRadius: "50%", background: `conic-gradient(#60A5FA, #A78BFA, ${acc}, #60A5FA)` }} />
-            <div style={{ position: "absolute", inset: 5 }}>{avatar(110, { border: "4px solid #0E1530" })}</div>
+      const look = skinLook(theme)!;
+      const facts = skinFacts({ city, hours: p.hours, picks: bookingOn ? p.picks : null, serviceCount: services.length, prefer: "opening" });
+      const lead = acts[0];
+      const extra = [...(acts.some((a) => a.id === "vcard") ? [] : [{ id: "vcard", label: "Save" }]), { id: "share", label: "Share" }];
+      const tiles = [...acts.slice(1).map((a) => ({ id: a.id, label: a.label })), ...extra].slice(0, Math.max(4, acts.length - 1));
+      const sub = dot(company || profession, city);
+      return top({ background: look.bg, color: undefined, fontFamily: undefined, lineHeight: "normal", ...(look.vars as React.CSSProperties) }, <>
+        <SkinBackdrop look={look} part="hero" />
+        <div className="au-hero sk-card sk-rise sk-hero-in">
+          <div className="au-av">
+            <div className="au-ringglow" aria-hidden /><div className="au-ring" aria-hidden />
+            {avatar(118, { position: "relative" })}
+            {p.isOnDuty && <span className="au-live" aria-hidden />}
           </div>
           {p.verified && (
-            <span style={{ marginTop: 14, display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px", borderRadius: 999, fontSize: 12, fontWeight: 700, color: "#0F1E3D", background: "linear-gradient(90deg, #DBEAFE, #FDE68A, #E9D5FF)" }}>
-              <BadgeCheck size={13} color="#0F1E3D" aria-hidden />Verified pro
-            </span>
+            <span className="au-duty" style={{ marginTop: 16 }}><BadgeCheck size={13} aria-hidden />Verified pro</span>
           )}
-          {h1({ marginTop: 12, fontSize: 32, fontWeight: 800, letterSpacing: "-0.03em", color: "#FFFFFF" }, name)}
-          {dot(profession, company) && para({ marginTop: 4, fontSize: 15, color: inkOn([bg, surface, over("rgba(29,78,216,0.75)", bg), over("rgba(124,58,237,0.5)", bg)], { prefer: palette.secondary }) }, dot(profession, company))}
-          {on("about") && (aboutText || p.editor) && part("about", aboutText
-            ? para({ fontSize: 14, lineHeight: 1.5, color: mixHex(text, "#FFFFFF", 0.45), maxWidth: 280 }, aboutText)
-            : hint("Add a line or two about your work"), { marginTop: 12 })}
-          {tiles.length > 0 && (
-            <div data-card-actions="v2" style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(tiles.length, 4)}, minmax(0, 1fr))`, gap: 10, width: "100%", marginTop: 18 }}>
-              {tiles.map((a, i) => btn(a, { height: 54, borderRadius: 18, ...(i === 0 ? { background: "#FFFFFF" } : glass) }, icon(a.id, 22, i === 0 ? "#1D4ED8" : "#FFFFFF") ?? <span style={{ color: i === 0 ? "#0F1E3D" : "#FFFFFF" }}>{a.label.charAt(0)}</span>, a.label))}
+          {h1({ margin: "18px 0 0", fontSize: 40, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1, color: "transparent" }, name)}
+          {sub && <p className="au-sub" data-card-tagline>{sub}</p>}
+          {p.isOnDuty && <span className="au-duty" data-card-duty><i aria-hidden />On duty now</span>}
+          {facts.length > 0 && <div data-skin-section="facts"><SkinFacts facts={facts} /></div>}
+          {lead && (
+            <div className="sk-beam" data-card-actions="v2">
+              <button type="button" className="au-main" data-card-action={lead.id} onClick={p.onAction ? () => p.onAction!(lead.id) : undefined}>{lead.label} <span aria-hidden style={{ opacity: 0.8 }}>→</span></button>
             </div>
           )}
+          <div className="sk-quick" data-skin-section="quick" style={{ ["--sk-n" as any]: Math.min(tiles.length, 4) }}>
+            {tiles.map((q) => <button key={q.id} type="button" className="sk-quick-i" data-card-action={q.id} onClick={p.onAction ? () => p.onAction!(q.id) : undefined}>{q.label}</button>)}
+          </div>
         </div>
-        <div style={{ position: "relative", padding: "18px 18px 0", display: "flex", flexDirection: "column", gap: 10 }}>
-          {list.map((a) => btn(a, { justifyContent: "space-between", padding: "0 20px", height: 58, borderRadius: 20, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.16)", fontSize: 16, color: "#FFFFFF" }, <>{a.label}<ChevronRight size={18} color="#FFFFFF" strokeWidth={2.2} aria-hidden /></>))}
-          {on("gallery") && (gallery.length > 0 || p.editor) && part("gallery", photos({ h: 96, radius: 18, gap: 8, border: "1px solid rgba(255,255,255,0.18)" }), { marginTop: 4 })}
-        </div>
-      </>);
+      </>, "sk sk-glass sk-hero");
     }
 
     // ─── Magazine: the pro on the cover, a huge masthead, cover lines, a round sticker ───
