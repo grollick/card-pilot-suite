@@ -7,7 +7,7 @@ import { tierOf } from "@/lib/planTiers";
  * a saved record's status is and what a card may show; the server decides the same things itself
  * in the `trust` function and the `get_card_trust` database function.
  */
-export { TRUST_BUCKET, TRUST_KINDS, TRUST_MAX_BYTES, TRUST_MIN_JOBS, TRUST_MIN_REVIEWS, TRUST_PLAN_CODE, TRUST_PLAN_MESSAGE, cleanTrustFields, documentPathOk, trustPlanAllowed } from "../../supabase/functions/trust/rules";
+export { TRUST_BUCKET, TRUST_KINDS, TRUST_MAX_BYTES, TRUST_MIN_JOBS, TRUST_MIN_REVIEWS, TRUST_PLAN_CODE, TRUST_PLAN_MESSAGE, TRUST_REGISTRY_MAX, approvedDocumentPathOk, cleanRegistryUrl, cleanTrustFields, documentPathOk, trustPlanAllowed } from "../../supabase/functions/trust/rules";
 export type { TrustKind, TrustFields } from "../../supabase/functions/trust/rules";
 
 export const TRUST_SETTINGS_PATH = "/app/settings?tab=trust";
@@ -19,7 +19,7 @@ export const planHasTrust = (planKey?: string | null): boolean => tierOf(planKey
 export interface TrustItem {
   id: string; user_id: string; kind: TrustKind; status: "waiting" | "checked" | "needs_changes";
   reference_number: string | null; issuer: string; region: string | null; policy_type: string | null;
-  expires_on: string | null; document_path: string; show_last3: boolean; review_reason: string | null; submitted_at: string;
+  expires_on: string | null; document_path: string; approved_document_path?: string | null; show_last3: boolean; review_reason: string | null; submitted_at: string;
 }
 export type TrustStatus = "none" | "waiting" | "checked" | "needs_changes" | "expired";
 export const TRUST_STATUS_LABEL: Record<TrustStatus, string> = {

@@ -73,7 +73,7 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
     } finally { setBusy(false); }
   };
   const view = async () => {
-    try { window.open(await ownDocumentUrl(item!.document_path), "_blank", "noopener,noreferrer"); }
+    try { window.open(await ownDocumentUrl(item!.approved_document_path || item!.document_path), "_blank", "noopener,noreferrer"); }
     catch (e: any) { toast.error(e?.message || "The document could not be opened."); }
   };
   const remove = async () => {

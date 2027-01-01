@@ -8275,6 +8275,7 @@ export type Database = {
       }
       trust_items: {
         Row: {
+          approved_document_path: string | null
           created_at: string
           document_path: string
           expired_notified_on: string | null
@@ -8298,6 +8299,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approved_document_path?: string | null
           created_at?: string
           document_path: string
           expired_notified_on?: string | null
@@ -8320,6 +8322,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          approved_document_path?: string | null
           created_at?: string
           document_path?: string
           expired_notified_on?: string | null
@@ -8368,6 +8371,7 @@ export type Database = {
           item_id: string | null
           kind: string
           reason: string | null
+          registry_url: string | null
           user_id: string
         }
         ComputedFields: never
@@ -8380,6 +8384,7 @@ export type Database = {
           item_id?: string | null
           kind: string
           reason?: string | null
+          registry_url?: string | null
           user_id: string
         }
         Update: {
@@ -8391,6 +8396,7 @@ export type Database = {
           item_id?: string | null
           kind?: string
           reason?: string | null
+          registry_url?: string | null
           user_id?: string
         }
         Relationships: []
@@ -9725,15 +9731,27 @@ export type Database = {
       }
       set_primary_card: { Args: { p_card_id: string }; Returns: undefined }
       start_push_broadcast: { Args: { p_id: string }; Returns: boolean }
-      trust_decide: {
-        Args: {
-          p_admin: string
-          p_approve: boolean
-          p_item: string
-          p_reason: string
-        }
-        Returns: Json
-      }
+      trust_decide:
+        | {
+            Args: {
+              p_admin: string
+              p_approve: boolean
+              p_item: string
+              p_reason: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_admin: string
+              p_approve: boolean
+              p_approved_document_path: string
+              p_item: string
+              p_reason: string
+              p_registry_url: string
+            }
+            Returns: Json
+          }
       trust_today: { Args: Record<PropertyKey, never>; Returns: string }
       update_sms_delivery_status: {
         Args: {

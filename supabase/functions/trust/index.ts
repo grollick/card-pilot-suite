@@ -1,7 +1,8 @@
 import { z } from 'npm:zod@3';
 import { db, json, corsHeaders, activeUser, isActiveAdmin } from '../_shared/push/server.ts';
 import { effectiveTier } from '../_shared/aiAccess.ts';
-import { TRUST_BUCKET, TRUST_PLAN_CODE, TRUST_PLAN_MESSAGE, cleanTrustFields, documentPathOk, trustPlanAllowed } from './rules.ts';
+import { TRUST_BUCKET, TRUST_PLAN_CODE, TRUST_PLAN_MESSAGE, approvedDocumentPathOk, cleanRegistryUrl, cleanTrustFields, documentPathOk, trustPlanAllowed } from './rules.ts';
+import { stampDocument } from './stamp.ts';
 
 /**
  * Trust panel. A pro on a paid plan saves a licence or insurance record with its private document;
@@ -16,7 +17,7 @@ const Schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('admin_queue') }),
   z.object({ action: z.literal('admin_history') }),
   z.object({ action: z.literal('admin_document'), itemId: z.string().uuid() }),
-  z.object({ action: z.literal('admin_decide'), itemId: z.string().uuid(), approve: z.boolean(), reason: z.string().trim().max(300).optional() }),
+  z.object({ action: z.literal('admin_decide'), itemId: z.string().uuid(), approve: z.boolean(), reason: z.string().trim().max(300).optional(), registryUrl: z.string().trim().max(2000).optional() }),
 ]);
 const ADMIN_ROLES = ['admin', 'founder'];
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date());
@@ -55,21 +56,66 @@ Deno.serve(async (req) => {
         return json({ rows: (data || []).map((r: any) => ({ ...r, pro: who.get(r.user_id) || null, actor: who.get(r.actor_id)?.name || null })) });
       }
       if (b.action === 'admin_document') {
-        const { data: item } = await client.from('trust_items').select('document_path').eq('id', b.itemId).maybeSingle();
+        const { data: item } = await client.from('trust_items').select('document_path,approved_document_path,status').eq('id', b.itemId).maybeSingle();
         if (!item) return json({ error: 'That item is no longer there.' }, 404);
-        const { data, error } = await client.storage.from(TRUST_BUCKET).createSignedUrl(item.document_path, 300);
+        const path = item.status === 'checked' && item.approved_document_path ? item.approved_document_path : item.document_path;
+        const { data, error } = await client.storage.from(TRUST_BUCKET).createSignedUrl(path, 300);
         if (error || !data?.signedUrl) return json({ error: 'The document could not be opened.' }, 404);
-        return json({ url: data.signedUrl, pdf: item.document_path.endsWith('.pdf') });
+        return json({ url: data.signedUrl, pdf: path.endsWith('.pdf') });
       }
       if (b.action === 'admin_decide') {
         if (!b.approve && !b.reason) return json({ error: 'Say what needs to change.' }, 400);
-        const { data, error } = await client.rpc('trust_decide', { p_item: b.itemId, p_admin: user.id, p_approve: b.approve, p_reason: b.reason || null });
-        if (error) {
-          if (/not_waiting|not_found/.test(error.message)) return json({ error: 'That item has already been reviewed or changed.' }, 409);
-          if (error.code === '42501') return json({ error: 'Only an admin can review trust documents.' }, 403);
-          throw error;
+        const registryUrl = b.approve ? cleanRegistryUrl(b.registryUrl) : null;
+        if (b.approve && !registryUrl) return json({ error: 'Paste a full registry lookup URL before approving.' }, 400);
+        const { data: item, error: itemError } = await client.from('trust_items').select('id,user_id,kind,document_path,status').eq('id', b.itemId).maybeSingle();
+        if (itemError) throw itemError;
+        if (!item) return json({ error: 'That item is no longer there.' }, 404);
+        if (item.status !== 'waiting') return json({ error: 'That item has already been reviewed or changed.' }, 409);
+
+        let approvedPath: string | null = null;
+        const discardStamp = async () => {
+          if (approvedPath) {
+            await client.storage.from(TRUST_BUCKET).remove([approvedPath]);
+            approvedPath = null;
+          }
+        };
+        if (b.approve) {
+          const { data: original, error: downloadError } = await client.storage.from(TRUST_BUCKET).download(item.document_path);
+          if (downloadError || !original) return json({ error: 'The original document could not be opened. Ask the pro to upload it again.' }, 400);
+          const extension = item.document_path.split('.').pop()?.toLowerCase() || '';
+          let stamped;
+          try {
+            stamped = await stampDocument(new Uint8Array(await original.arrayBuffer()), extension, today());
+          } catch {
+            return json({ error: 'The document could not be stamped. Ask the pro to upload a clear JPG, PNG, WebP or PDF.' }, 400);
+          }
+          approvedPath = `${item.user_id}/${item.kind}-approved-${crypto.randomUUID()}.${stamped.extension}`;
+          if (!approvedDocumentPathOk(item.user_id, item.kind, approvedPath)) return json({ error: 'The stamped copy could not be used. Please try again.' }, 400);
+          const { error: uploadError } = await client.storage.from(TRUST_BUCKET).upload(approvedPath, stamped.bytes, { contentType: stamped.contentType, upsert: false });
+          if (uploadError) {
+            await discardStamp();
+            return json({ error: 'The stamped copy could not be stored. Please try again.' }, 400);
+          }
         }
-        return json({ ok: true, ...data });
+
+        try {
+          const { data, error } = await client.rpc('trust_decide', {
+            p_item: b.itemId, p_admin: user.id, p_approve: b.approve, p_reason: b.reason || null,
+            p_registry_url: registryUrl, p_approved_document_path: approvedPath,
+          });
+          if (error) {
+            await discardStamp();
+            if (/registry_required/.test(error.message)) return json({ error: 'Paste a full registry lookup URL before approving.' }, 400);
+            if (/stamp_required/.test(error.message)) return json({ error: 'The stamped copy could not be used. Please try again.' }, 400);
+            if (/not_waiting|not_found/.test(error.message)) return json({ error: 'That item has already been reviewed or changed.' }, 409);
+            if (error.code === '42501') return json({ error: 'Only an admin can review trust documents.' }, 403);
+            throw error;
+          }
+          return json({ ok: true, ...data });
+        } catch (e) {
+          await discardStamp();
+          throw e;
+        }
       }
     }
 
@@ -80,11 +126,12 @@ Deno.serve(async (req) => {
     }
 
     if (b.action === 'remove') {
-      const { data: item } = await client.from('trust_items').select('id,document_path').eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
+      const { data: item } = await client.from('trust_items').select('id,document_path,approved_document_path').eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
       if (!item) return json({ ok: true });
       const { error } = await client.from('trust_items').delete().eq('id', item.id);
       if (error) throw error;
-      await client.storage.from(TRUST_BUCKET).remove([item.document_path]);
+      const paths = [item.document_path, item.approved_document_path].filter((path: string | null | undefined): path is string => !!path);
+      if (paths.length) await client.storage.from(TRUST_BUCKET).remove(paths);
       await client.from('trust_review_log').insert({ item_id: item.id, user_id: user.id, kind: b.kind, action: 'removed', actor_id: user.id });
       return json({ ok: true });
     }
@@ -94,7 +141,7 @@ Deno.serve(async (req) => {
       if (!trustPlanAllowed(await effectiveTier(user.id))) return json({ error: TRUST_PLAN_MESSAGE, code: TRUST_PLAN_CODE }, 403);
       const clean = cleanTrustFields(b.kind, b.fields, today());
       if (!clean.ok) return json({ error: clean.error }, 400);
-      const { data: existing } = await client.from('trust_items').select('id,document_path').eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
+      const { data: existing } = await client.from('trust_items').select('id,document_path,approved_document_path').eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
       let path = existing?.document_path as string | undefined;
       if (b.documentPath && b.documentPath !== path) {
         if (!documentPathOk(user.id, b.kind, b.documentPath)) return json({ error: 'That document could not be used. Upload it again.' }, 400);
@@ -106,12 +153,16 @@ Deno.serve(async (req) => {
       if (!path) return json({ error: b.kind === 'licence' ? 'Add a photo or PDF of your licence.' : 'Add a photo or PDF of your certificate.' }, 400);
       const now = new Date().toISOString();
       const { data: saved, error } = await client.from('trust_items').upsert({
-        user_id: user.id, kind: b.kind, ...clean.fields, document_path: path, status: 'waiting', review_reason: null,
+        user_id: user.id, kind: b.kind, ...clean.fields, document_path: path, approved_document_path: null, status: 'waiting', review_reason: null,
         reviewed_by: null, reviewed_at: null, submitted_at: now, updated_at: now,
         reminded_30_on: null, reminded_7_on: null, expired_notified_on: null,
       }, { onConflict: 'user_id,kind' }).select('id').single();
       if (error) throw error;
-      if (existing?.document_path && existing.document_path !== path) await client.storage.from(TRUST_BUCKET).remove([existing.document_path]);
+      const oldPaths = [
+        existing?.document_path && existing.document_path !== path ? existing.document_path : null,
+        existing?.approved_document_path || null,
+      ].filter((path: string | null | undefined): path is string => !!path);
+      if (oldPaths.length) await client.storage.from(TRUST_BUCKET).remove(oldPaths);
       await client.from('trust_review_log').insert({ item_id: saved.id, user_id: user.id, kind: b.kind, action: 'submitted', actor_id: user.id,
         details: { issuer: clean.fields.issuer, region: clean.fields.region, policy_type: clean.fields.policy_type, expires_on: clean.fields.expires_on } });
       return json({ ok: true, id: saved.id, status: 'waiting' });

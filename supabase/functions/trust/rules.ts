@@ -6,6 +6,7 @@ export const TRUST_BUCKET = "trust-documents";
 export const TRUST_KINDS = ["licence", "insurance"] as const;
 export type TrustKind = (typeof TRUST_KINDS)[number];
 export const TRUST_MAX_BYTES = 10 * 1024 * 1024;
+export const TRUST_REGISTRY_MAX = 2000;
 export const TRUST_DOC_EXTS = ["jpg", "jpeg", "png", "webp", "pdf"];
 export const TRUST_PLAN_CODE = "trust_plan_required";
 export const TRUST_PLAN_MESSAGE = "The Trust panel is part of Pro, Ultra and Agency.";
@@ -21,6 +22,27 @@ export function documentPathOk(userId: string, kind: string, path: unknown): pat
   if (typeof path !== "string" || !TRUST_KINDS.includes(kind as TrustKind)) return false;
   const m = /^([0-9a-f-]{36})\/(licence|insurance)-[0-9a-f-]{36}\.([a-z0-9]+)$/.exec(path);
   return !!m && m[1] === userId && m[2] === kind && TRUST_DOC_EXTS.includes(m[3]);
+}
+
+/** The separate, server-created approved copy. It must remain in the same pro's private folder. */
+export function approvedDocumentPathOk(userId: string, kind: string, path: unknown): path is string {
+  if (typeof path !== "string" || !TRUST_KINDS.includes(kind as TrustKind)) return false;
+  const m = /^([0-9a-f-]{36})\/(licence|insurance)-approved-[0-9a-f-]{36}\.([a-z0-9]+)$/.exec(path);
+  return !!m && m[1] === userId && m[2] === kind && TRUST_DOC_EXTS.includes(m[3]);
+}
+
+/** A full public http(s) registry address, never a browser-supplied javascript or data URL. */
+export function cleanRegistryUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (!raw || raw.length > TRUST_REGISTRY_MAX || /\s/.test(raw)) return null;
+  try {
+    const parsed = new URL(raw);
+    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export interface TrustFields { reference_number: string | null; issuer: string; region: string | null; policy_type: string | null; expires_on: string | null }

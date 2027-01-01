@@ -4,22 +4,30 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { trustApi } from "@/hooks/useTrust";
-import { TRUST_KIND_LABEL } from "@/lib/trust";
+import { TRUST_KIND_LABEL, cleanRegistryUrl } from "@/lib/trust";
 
 const ACTION: Record<string, string> = { submitted: "Sent for review", approved: "Approved", sent_back: "Sent back", removed: "Removed by the pro" };
 const proName = (p: any) => p ? [p.name, p.company].filter(Boolean).join(" · ") || p.handle || "Unnamed pro" : "Account removed";
 const when = (iso: string) => new Date(iso).toLocaleString();
 
+function RegistryLink({ value }: { value: unknown }) {
+  const url = cleanRegistryUrl(value);
+  return url ? <a className="block break-all text-xs text-primary underline" href={url} target="_blank" rel="noreferrer">Registry checked: {url}</a> : null;
+}
+
 function QueueItem({ row }: { row: any }) {
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
+  const [registryUrl, setRegistryUrl] = useState("");
+  const registry = cleanRegistryUrl(registryUrl);
   const [sendingBack, setSendingBack] = useState(false);
   const done = () => { qc.invalidateQueries({ queryKey: ["trust-admin"] }); };
   const decide = useMutation({
-    mutationFn: (approve: boolean) => trustApi({ action: "admin_decide", itemId: row.id, approve, reason: approve ? undefined : reason.trim() }),
+    mutationFn: (approve: boolean) => trustApi({ action: "admin_decide", itemId: row.id, approve, reason: approve ? undefined : reason.trim(), registryUrl: approve ? registry || undefined : undefined }),
     onSuccess: (_d, approve) => { toast.success(approve ? "Approved. The pro has been told." : "Sent back. The pro has been told."); done(); },
     onError: (e: any) => { toast.error(e.message); done(); },
   });
@@ -45,6 +53,12 @@ function QueueItem({ row }: { row: any }) {
           : <div><dt className="text-xs text-muted-foreground">Policy type</dt><dd className="break-words">{row.policy_type}</dd></div>}
         <div><dt className="text-xs text-muted-foreground">Expires</dt><dd>{row.expires_on || "No expiry date"}</dd></div>
       </dl>
+      <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+        <Label htmlFor={`registry-${row.id}`}>Registry lookup URL <span className="font-normal text-muted-foreground">(required to approve)</span></Label>
+        <Input id={`registry-${row.id}`} type="url" inputMode="url" maxLength={2000} value={registryUrl} onChange={(e) => setRegistryUrl(e.target.value)} placeholder="https://registry.example/lookup/..." />
+        <p className="text-xs text-muted-foreground">Paste the public page you used to check this document. It is saved in History.</p>
+        {registryUrl && !registry ? <p role="alert" className="text-xs text-destructive">Use a full http:// or https:// address.</p> : null}
+      </div>
       {sendingBack ? (
         <div className="space-y-2">
           <Label htmlFor={`reason-${row.id}`}>What needs to change? The pro sees this.</Label>
@@ -56,7 +70,7 @@ function QueueItem({ row }: { row: any }) {
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button disabled={decide.isPending} onClick={() => decide.mutate(true)}>Approve</Button>
+          <Button disabled={decide.isPending || !registry} onClick={() => decide.mutate(true)}>Approve</Button>
           <Button variant="outline" disabled={decide.isPending} onClick={() => setSendingBack(true)}>Send back with a reason</Button>
         </div>
       )}
@@ -95,6 +109,7 @@ export default function AdminTrustReviewsPage() {
                 <li key={r.id} className="py-2" data-trust-log={r.action}>
                   <span className="font-medium">{ACTION[r.action] ?? r.action}</span>: {TRUST_KIND_LABEL[r.kind as "licence" | "insurance"] ?? r.kind} for {proName(r.pro)}
                   {r.reason ? <span className="block text-muted-foreground break-words">Reason: {r.reason}</span> : null}
+                  <RegistryLink value={r.registry_url} />
                   <span className="block text-xs text-muted-foreground">{when(r.created_at)} · by {r.action === "submitted" || r.action === "removed" ? "the pro" : r.actor || "an admin"}</span>
                 </li>
               ))}

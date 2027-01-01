@@ -8,7 +8,7 @@ import { DEFAULT_SECTIONS } from "@/hooks/useCard";
 import { SKIN_OF_TEMPLATE, skinLook } from "@/lib/cardSkins";
 import CardSkin from "@/modules/card/skins/CardSkin";
 import {
-  TRUST_MIN_JOBS, TRUST_MIN_REVIEWS, cleanTrustFields, documentPathOk, planHasTrust, trustPlanAllowed, trustStatus, trustTiles,
+  TRUST_MIN_JOBS, TRUST_MIN_REVIEWS, approvedDocumentPathOk, cleanRegistryUrl, cleanTrustFields, documentPathOk, planHasTrust, trustPlanAllowed, trustStatus, trustTiles,
   type CardTrust,
 } from "@/lib/trust";
 import { trustFileProblem } from "@/lib/trustUpload";
@@ -21,6 +21,7 @@ import { eventAllowed } from "../../supabase/functions/_shared/push/rules";
  */
 const SERVER = readFileSync("supabase/functions/trust/index.ts", "utf8");
 const SQL = readFileSync("drizzle/migrations/0050_trust_panel.sql", "utf8");
+const REGISTRY_SQL = readFileSync("drizzle/migrations/0055_trust_registry_and_stamped_copies.sql", "utf8") + readFileSync("drizzle/migrations/0056_fix_trust_approved_path_pattern.sql", "utf8");
 const TODAY = "2027-01-10";
 const ME = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
 const DOC = "33333333-3333-4333-8333-333333333333";
@@ -115,7 +116,7 @@ describe("private documents", () => {
   });
   it("the server never hands out a public address, only a short signed link, and only after the admin check", () => {
     expect(SERVER).not.toContain("getPublicUrl");
-    const doc = SERVER.indexOf("createSignedUrl(item.document_path, 300)");
+    const doc = SERVER.indexOf("createSignedUrl(path, 300)");
     expect(doc).toBeGreaterThan(SERVER.indexOf("isActiveAdmin(client, user.id, ADMIN_ROLES)"));
   });
   it("takes photos and PDFs up to 10 MB, phone formats included, and nothing else", () => {
@@ -149,6 +150,35 @@ describe("admin-only review", () => {
     const p = /CREATE POLICY "Admins read the trust review log"[\s\S]*?;/.exec(SQL)![0];
     expect(p).not.toContain("user_id =");
     expect(p).toMatch(/has_role\(\(SELECT auth\.uid\(\)\), 'admin'/);
+  });
+});
+
+
+describe("registry evidence and stamped approved copies", () => {
+  it("accepts only full public http(s) registry addresses", () => {
+    expect(cleanRegistryUrl(" https://registry.example/lookup/ABC-123 ")).toBe("https://registry.example/lookup/ABC-123");
+    expect(cleanRegistryUrl("http://registry.example/check?id=1")).toBe("http://registry.example/check?id=1");
+    expect(cleanRegistryUrl("javascript:alert(1)")).toBeNull();
+    expect(cleanRegistryUrl("not a URL")).toBeNull();
+    expect(cleanRegistryUrl("")).toBeNull();
+  });
+  it("allows only a separate approved-copy name in the same pro folder", () => {
+    expect(approvedDocumentPathOk(ME, "licence", `${ME}/licence-approved-${DOC}.pdf`)).toBe(true);
+    expect(approvedDocumentPathOk(ME, "licence", `${ME}/licence-${DOC}.pdf`)).toBe(false);
+    expect(approvedDocumentPathOk(ME, "licence", `${OTHER}/licence-approved-${DOC}.pdf`)).toBe(false);
+    expect(approvedDocumentPathOk(ME, "insurance", `${ME}/licence-approved-${DOC}.pdf`)).toBe(false);
+  });
+  it("requires registry evidence and a stamped copy before the database can approve", () => {
+    expect(REGISTRY_SQL).toContain("ADD COLUMN approved_document_path text");
+    expect(REGISTRY_SQL).toContain("ADD COLUMN registry_url text");
+    expect(REGISTRY_SQL).toContain("RAISE EXCEPTION 'registry_required'");
+    expect(REGISTRY_SQL).toContain("RAISE EXCEPTION 'stamp_required'");
+    expect(REGISTRY_SQL).toContain("registry_url, details");
+    expect(SERVER).toContain("stampDocument(new Uint8Array(await original.arrayBuffer()), extension, today())");
+    expect(SERVER.indexOf("stampDocument(new Uint8Array")).toBeLessThan(SERVER.indexOf("client.rpc('trust_decide'"));
+    expect(SERVER).toContain("p_registry_url: registryUrl");
+    expect(SERVER).toContain("p_approved_document_path: approvedPath");
+    expect(SERVER).toContain("item.approved_document_path ? item.approved_document_path : item.document_path");
   });
 });
 

@@ -386,6 +386,20 @@
       "when": 1798825209237,
       "tag": "0054_fix_completed_booking_review_request",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798832612822,
+      "tag": "0055_trust_registry_and_stamped_copies",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798832657086,
+      "tag": "0056_fix_trust_approved_path_pattern",
+      "breakpoints": true
     }
   ]
 }
