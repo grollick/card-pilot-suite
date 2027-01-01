@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { trustApi } from "@/hooks/useTrust";
 import { TRUST_KIND_LABEL, cleanRegistryUrl } from "@/lib/trust";
+import { TrustDocumentViewer } from "../components/TrustSettings";
 
 const ACTION: Record<string, string> = { submitted: "Sent for review", approved: "Approved", sent_back: "Sent back", removed: "Removed by the pro" };
 const proName = (p: any) => p ? [p.name, p.company].filter(Boolean).join(" · ") || p.handle || "Unnamed pro" : "Account removed";
@@ -22,6 +23,7 @@ function RegistryLink({ value }: { value: unknown }) {
 function QueueItem({ row }: { row: any }) {
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
+  const [document, setDocument] = useState<{ url: string; path: string; title: string } | null>(null);
   const [registryUrl, setRegistryUrl] = useState("");
   const registry = cleanRegistryUrl(registryUrl);
   const [sendingBack, setSendingBack] = useState(false);
@@ -33,7 +35,7 @@ function QueueItem({ row }: { row: any }) {
   });
   const open = useMutation({
     mutationFn: () => trustApi({ action: "admin_document", itemId: row.id }),
-    onSuccess: (d) => { window.open(d.url, "_blank", "noopener,noreferrer"); },
+    onSuccess: (d) => { setDocument({ url: d.url, path: row.approved_document_path || row.document_path || new URL(d.url).pathname, title: `${TRUST_KIND_LABEL[row.kind as "licence" | "insurance"]} document` }); },
     onError: (e: any) => toast.error(e.message),
   });
   const licence = row.kind === "licence";
@@ -74,6 +76,7 @@ function QueueItem({ row }: { row: any }) {
           <Button variant="outline" disabled={decide.isPending} onClick={() => setSendingBack(true)}>Send back with a reason</Button>
         </div>
       )}
+      <TrustDocumentViewer document={document} onClose={() => setDocument(null)} />
     </article>
   );
 }

@@ -44,6 +44,19 @@ beforeEach(() => {
 });
 
 describe("Trust review evidence", () => {
+  it("displays a private document inside the reviewer screen and closes it", async () => {
+    api.mockImplementation(async (body: Record<string, unknown>) => {
+      if (body.action === "admin_queue") return { rows: [{ ...ITEM, document_path: "example/licence.pdf" }] };
+      if (body.action === "admin_document") return { url: "https://example.com/private/licence.pdf?token=example" };
+      return { rows: [] };
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "View document" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Licence document");
+    expect(screen.getByTitle("Trust document PDF")).toHaveAttribute("src", "https://example.com/private/licence.pdf?token=example");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
   it("requires a valid registry URL before the reviewer can approve and saves it with the decision", async () => {
     renderPage();
     const input = await screen.findByLabelText(/Registry lookup URL/);

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
 import { ownDocumentUrl, useMyTrustItems, useTrustMutation } from "@/hooks/useTrust";
@@ -28,6 +29,20 @@ export function TrustStatusBadge({ status }: { status: TrustStatus }) {
 
 const BLANK = { reference_number: "", issuer: "", region: "", policy_type: "", expires_on: "" };
 
+export function TrustDocumentViewer({ document, onClose }: { document: { url: string; path: string; title: string } | null; onClose: () => void }) {
+  return <Dialog modal={false} open={!!document} onOpenChange={(open) => { if (!open) onClose(); }}>
+    <DialogContent className="w-[calc(100%_-_2rem)] max-w-4xl max-h-[90dvh] overflow-auto">
+      <DialogTitle>{document?.title || "Trust document"}</DialogTitle>
+      <DialogDescription>Private document. Only you and guzzl.pro's reviewers can open it.</DialogDescription>
+      {document && <>
+        {/\.pdf$/i.test(document.path) ? <iframe title="Trust document PDF" src={document.url} className="h-[60dvh] w-full rounded-lg border border-border" />
+          : <img src={document.url} alt={document.title} className="max-h-[65dvh] w-full object-contain rounded-lg" onError={(e) => { e.currentTarget.alt = "Preview unavailable. Use Open document in a new tab below."; }} />}
+        <a href={document.url} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline">Open document in a new tab</a>
+      </>}
+    </DialogContent>
+  </Dialog>;
+}
+
 function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustItem; userId: string }) {
   const status = trustStatus(item);
   const save = useTrustMutation();
@@ -35,6 +50,8 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
   const [values, setValues] = useState(BLANK);
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [viewing, setViewing] = useState(false);
+  const [document, setDocument] = useState<{ url: string; path: string; title: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const licence = kind === "licence";
   const word = licence ? "licence" : "insurance";
@@ -73,8 +90,13 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
     } finally { setBusy(false); }
   };
   const view = async () => {
-    try { window.open(await ownDocumentUrl(item!.approved_document_path || item!.document_path), "_blank", "noopener,noreferrer"); }
+    setViewing(true);
+    try {
+      const path = item!.approved_document_path || item!.document_path;
+      setDocument({ url: await ownDocumentUrl(path), path, title: `${TRUST_KIND_LABEL[kind]} document` });
+    }
     catch (e: any) { toast.error(e?.message || "The document could not be opened."); }
+    finally { setViewing(false); }
   };
   const remove = async () => {
     if (!window.confirm(`Remove your ${word} and its document? It comes off your card.`)) return;
@@ -119,7 +141,7 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
             </label>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={view}><FileText className="h-4 w-4" aria-hidden />View my document</Button>
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={view} disabled={viewing}><FileText className="h-4 w-4" aria-hidden />{viewing ? "Opening…" : "View my document"}</Button>
             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Update</Button>
             <Button variant="ghost" size="sm" onClick={remove} disabled={save.isPending}>Remove</Button>
           </div>
@@ -146,11 +168,13 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={submit} disabled={busy} className="gap-2">{busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}{busy ? "Sending…" : "Send for review"}</Button>
+            {item && <Button variant="outline" onClick={view} disabled={viewing}>{viewing ? "Opening…" : "View my document"}</Button>}
             {item && editing && <Button variant="ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</Button>}
             {item && !editing && <Button variant="ghost" onClick={remove} disabled={busy || save.isPending}>Remove</Button>}
           </div>
         </div>
       )}
+      <TrustDocumentViewer document={document} onClose={() => setDocument(null)} />
     </section>
   );
 }
