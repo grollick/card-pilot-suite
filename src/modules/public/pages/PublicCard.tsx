@@ -62,6 +62,7 @@ import WalletPassDialog from "@/modules/card/components/WalletPassDialog";
 import QuoteRequestForm from "@/modules/card/components/QuoteRequestForm";
 import SmartEngagementPopup from "@/modules/card/components/SmartEngagementPopup";
 import StickyActionBar from "@/modules/card/components/StickyActionBar";
+import CardReceptionist from "@/modules/card/components/CardReceptionist";
 import GalleryLightbox from "@/modules/card/components/GalleryLightbox";
 import ProjectShowcase from "@/modules/card/components/ProjectShowcase";
 import { defaultCtaConfig } from "@/modules/card/components/CtaEditor";
@@ -559,6 +560,26 @@ export default function PublicCard() {
     </Helmet>
   ) : null;
 
+  // AI receptionist: shown only when the pro switched it on and the server says the plan includes it.
+  const receptionistEl = (
+    <CardReceptionist
+      cardId={(card as any)?.id}
+      ownerId={profile.id}
+      handle={handle}
+      name={profile.name}
+      business={(card as any)?.company || profile.company}
+      themeJson={card?.theme_json}
+      accent={palette.primary}
+      published={!isUnpublished}
+      isDemo={isDemo}
+      isOwner={isOwner}
+      serviceNames={(services ?? []).map((sv: any) => sv.name)}
+      onBook={(serviceId) => navigate(serviceId ? `/book/${handle}?service=${serviceId}` : `/book/${handle}`)}
+      onCall={() => handleCtaClick("call", "ai_assistant")}
+      onText={() => handleCtaClick("text", "ai_assistant")}
+    />
+  );
+
   if (isModernLayout) {
     return (
       <ExampleCardContext.Provider value={isDemo}>
@@ -624,6 +645,7 @@ export default function PublicCard() {
             }}
           />
         )}
+        {receptionistEl}
         <StickyActionBar
           profileId={profile.id}
           handle={handle!}
@@ -1964,6 +1986,7 @@ export default function PublicCard() {
         />
       )}
 
+      {receptionistEl}
       {/* Sticky Action Bar for conversions. A Premium skin has its own dock. */}
       {!skin && (<StickyActionBar
         profileId={profile.id}

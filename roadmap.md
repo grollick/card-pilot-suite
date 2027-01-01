@@ -121,3 +121,8 @@
 - [x] Add per-document sharing consent and server checks for approved copies on live paid cards.
 - [x] Make shared Trust tiles open a document viewer; keep originals private.
 - [x] Test access rules, desktop and phone viewing, and deploy the Trust update.
+
+# AI receptionist (batch 1)
+- [x] Public card button and chat, server function, lead capture with transcript, push and bell alert.
+- [x] Editor panel, dashboard card, plan caps, 30-day clean-up, visitor limit (owner confirmed the home-made limiter).
+- [ ] Cards have no FAQ section; the owner decides whether to add one (extra notes cover it for now).

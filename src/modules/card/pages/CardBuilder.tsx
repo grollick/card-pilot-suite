@@ -56,6 +56,7 @@ import {
 import { isTemplateHeaderLayout, isV2HeaderLayout } from "@/lib/cardTokens";
 import TemplateSettingsPanel, { hasTemplateSettings } from "@/modules/card/components/TemplateSettingsPanel";
 import CardVideoPanel from "@/modules/card/components/CardVideoPanel";
+import CardReceptionistPanel from "@/modules/card/components/CardReceptionistPanel";
 import { useCardBuilderState } from "@/hooks/useCardBuilderState";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -649,6 +650,18 @@ export default function CardBuilder() {
     />
   );
   const videoPanelTitle = isVideoTemplate(wornTemplate) ? "Video" : "Cover video";
+
+  // ── AI assistant on the public card (theme_json.receptionist) ──
+  const receptionistEl = (
+    <CardReceptionistPanel
+      cardId={(s.card as any)?.id}
+      themeJson={s.themeJson}
+      profile={s.profile as any}
+      sections={s.sections as any}
+      accent={s.previewTheme.palette.primary}
+      onChange={(next) => s.saveThemeField({ receptionist: next })}
+    />
+  );
 
   const templatePickerProps = {
     show: templateShow,
@@ -1333,6 +1346,7 @@ export default function CardBuilder() {
           <>
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
             <PanelSection title={videoPanelTitle} icon={Video} defaultOpen>{cardVideoEl}</PanelSection>
+            <PanelSection title="AI assistant" icon={Sparkles}>{receptionistEl}</PanelSection>
             {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
@@ -1350,6 +1364,7 @@ export default function CardBuilder() {
             {canReposition && repositionEl}
             <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
             <PanelSection title={videoPanelTitle} icon={Video} defaultOpen>{cardVideoEl}</PanelSection>
+            <PanelSection title="AI assistant" icon={Sparkles}>{receptionistEl}</PanelSection>
             {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
             <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>
@@ -1745,6 +1760,7 @@ export default function CardBuilder() {
                 {canReposition && repositionEl}
                 <PanelSection title="Your Details" icon={Type} defaultOpen>{identityEl}</PanelSection>
             <PanelSection title={videoPanelTitle} icon={Video} defaultOpen>{cardVideoEl}</PanelSection>
+            <PanelSection title="AI assistant" icon={Sparkles}>{receptionistEl}</PanelSection>
             {templateSettingsEl && <PanelSection title="Template settings" icon={LayoutTemplate} defaultOpen>{templateSettingsEl}</PanelSection>}
             {templateTextEl && <PanelSection title="Template wording" icon={LayoutTemplate} defaultOpen>{templateTextEl}</PanelSection>}
                 <PanelSection title="Action Buttons" icon={MousePointerClick} defaultOpen>{ctaEl}</PanelSection>

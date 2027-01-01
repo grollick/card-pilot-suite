@@ -66,6 +66,15 @@ export default function PublicBooking() {
   const [submitting, setSubmitting] = useState(false);
   const [bookingResult, setBookingResult] = useState<{ start: Date; end: Date; longJob?: boolean; days?: number } | null>(null);
 
+  // The card's AI assistant hands over the service the customer was asking about (?service=<id>).
+  const wantedService = useRef(searchParams.get("service"));
+  useEffect(() => {
+    const id = wantedService.current;
+    if (!id || !data) return;
+    wantedService.current = null;
+    if (data.services.some((s) => s.id === id)) { setSelectedServiceId(id); setStep((n) => (n === 1 ? 2 : n)); }
+  }, [data]);
+
   const selectedService = data?.services.find((s) => s.id === selectedServiceId);
   const longJob = !!data && isLongJob(selectedService?.duration_min, data.availability);
   const longJobWindow = longJob && selectedDate && data ? longJobSpan(selectedDate, data.availability, selectedService?.duration_min) : null;

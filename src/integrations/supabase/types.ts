@@ -637,7 +637,9 @@ export type Database = {
           follow_up_enabled: boolean
           monthly_ai_generations: number
           plan_id: string
+          plan_tier: string | null
           profile_rewrite_enabled: boolean
+          receptionist_conversations: number
         }
         ComputedFields: never
         Insert: {
@@ -646,7 +648,9 @@ export type Database = {
           follow_up_enabled?: boolean
           monthly_ai_generations?: number
           plan_id: string
+          plan_tier?: string | null
           profile_rewrite_enabled?: boolean
+          receptionist_conversations?: number
         }
         Update: {
           advanced_growth_enabled?: boolean
@@ -654,7 +658,9 @@ export type Database = {
           follow_up_enabled?: boolean
           monthly_ai_generations?: number
           plan_id?: string
+          plan_tier?: string | null
           profile_rewrite_enabled?: boolean
+          receptionist_conversations?: number
         }
         Relationships: [
           {
@@ -696,7 +702,7 @@ export type Database = {
       }
       ai_usage_events: {
         Row: {
-          business_id: string
+          business_id: string | null
           created_at: string
           credits_used: number
           entity_id: string | null
@@ -707,7 +713,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          business_id: string
+          business_id?: string | null
           created_at?: string
           credits_used?: number
           entity_id?: string | null
@@ -717,7 +723,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          business_id?: string
+          business_id?: string | null
           created_at?: string
           credits_used?: number
           entity_id?: string | null
@@ -6937,6 +6943,85 @@ export type Database = {
           },
         ]
       }
+      receptionist_chats: {
+        Row: {
+          card_id: string
+          created_at: string
+          id: string
+          lead_id: string | null
+          transcript: NonNullable<Json>
+          updated_at: string
+          user_id: string
+          visitor_messages: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          transcript?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+          visitor_messages?: number
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          transcript?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+          visitor_messages?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receptionist_chats_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receptionist_chats_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      receptionist_hits: {
+        Row: {
+          card_id: string
+          created_at: string
+          id: number
+          visitor_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          id?: never
+          visitor_hash: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          id?: never
+          visitor_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receptionist_hits_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recurring_plans: {
         Row: {
           billing_cycle: Database["public"]["Enums"]["recurring_billing_cycle"]
@@ -9607,6 +9692,7 @@ export type Database = {
         Args: { _lead_id: string; _user_id: string }
         Returns: boolean
       }
+      plan_tier_of: { Args: { p_plan: string }; Returns: string }
       process_sms_webhook: {
         Args: {
           p_delivery_status: string
@@ -9617,6 +9703,10 @@ export type Database = {
         Returns: undefined
       }
       proven_customer_count: { Args: { p_user_id: string }; Returns: number }
+      purge_receptionist_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       push_business_name: { Args: { p_user_id: string }; Returns: string }
       push_first_name: { Args: { p_name: string }; Returns: string }
       push_notify_pro: {
@@ -9659,6 +9749,9 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      receptionist_cap: { Args: { p_user_id: string }; Returns: number }
+      receptionist_month_usage: { Args: { p_user_id: string }; Returns: Json }
+      receptionist_open_chat: { Args: { p_card_id: string }; Returns: string }
       refresh_marketplace_scores: {
         Args: { p_business_id?: string }
         Returns: undefined
@@ -9838,6 +9931,7 @@ export type Database = {
         | "other"
         | "business_card"
         | "marketplace"
+        | "ai_assistant"
       org_role: "owner" | "admin" | "member"
       priority_level: "critical" | "high" | "medium" | "low"
       recurring_billing_cycle: "per_visit" | "monthly" | "custom"
@@ -10069,6 +10163,7 @@ export const Constants = {
         "other",
         "business_card",
         "marketplace",
+        "ai_assistant",
       ],
       org_role: ["owner", "admin", "member"],
       priority_level: ["critical", "high", "medium", "low"],

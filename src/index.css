@@ -973,3 +973,19 @@ img[src$="#guzzl-fit=contain"] {
 @media (prefers-reduced-motion: reduce) {
   .v2v-kb, .v2v-ring, .v2v-eq i, .v2v-prog { animation: none; }
 }
+
+/* AI receptionist on a public card: the floating button and its sheet. */
+@layer components {
+  .rcp-fab { position: fixed; z-index: 9998; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: calc(100vw - 28px); }
+  .rcp-sheet { position: fixed; z-index: 10000; right: 16px; bottom: 16px; width: 380px; max-width: calc(100vw - 32px); height: min(620px, calc(100dvh - 32px)); border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px -12px rgba(2, 6, 23, 0.5), 0 0 0 1px rgba(15, 23, 42, 0.08); }
+  @media (max-width: 767px) {
+    .rcp-sheet { left: 0; right: 0; bottom: 0; width: auto; max-width: none; height: min(78dvh, 640px); border-radius: 18px 18px 0 0; }
+    /* Above the bottom action bar while it shows. */
+    body:has([data-sticky-bar]) .rcp-fab { bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); }
+  }
+  @media (max-width: 1023px) {
+    /* Above a Premium design's own action dock, and out of the way of the "Need help?" pop-up. */
+    body:has(.sk-dock) .rcp-fab { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+    body:has([data-engagement-popup]) .rcp-fab { display: none; }
+  }
+}

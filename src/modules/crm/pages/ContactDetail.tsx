@@ -394,7 +394,7 @@ export default function ContactDetail() {
                     ["Email", contact.email],
                     ["Phone", contact.phone],
                     ["Company", contact.company],
-                    ["Source", contact.source],
+                    ["Source", contact.source === "ai_assistant" ? "AI assistant" : contact.source],
                     ["Status", contact.status],
                     ["Lifecycle Stage", (contact as any).lifecycle_stage],
                     ["Lead Score", String((contact as any).lead_score ?? 0)],

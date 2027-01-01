@@ -407,6 +407,34 @@
       "when": 1798833494881,
       "tag": "0057_trust_public_approved_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798840884379,
+      "tag": "0058_receptionist_lead_source",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798840992360,
+      "tag": "0059_ai_receptionist",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798841060791,
+      "tag": "0060_receptionist_visitor_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1798841735095,
+      "tag": "0061_receptionist_tighten_grants",
+      "breakpoints": true
     }
   ]
 }
