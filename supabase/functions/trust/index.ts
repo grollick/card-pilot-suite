@@ -136,17 +136,57 @@ Deno.serve(async (req) => {
 
     if (b.action === 'share_document') {
       if (b.share && !trustPlanAllowed(await effectiveTier(user.id))) return json({ error: TRUST_PLAN_MESSAGE, code: TRUST_PLAN_CODE }, 403);
-      const { data: item, error: itemError } = await client.from('trust_items').select('id,status,expires_on,approved_document_path')
+      const { data: item, error: itemError } = await client.from('trust_items').select('id,status,expires_on,document_path,approved_document_path,reviewed_at')
         .eq('user_id', user.id).eq('kind', b.kind).maybeSingle();
       if (itemError) throw itemError;
       if (!item) return json({ error: 'Add a document first.' }, 404);
-      if (b.share && (item.status !== 'checked' || !item.approved_document_path || (item.expires_on && item.expires_on <= today())))
-        return json({ error: 'Only a checked, current document with a stamped copy can be shared.' }, 400);
-      let update = client.from('trust_items').update({ share_document: b.share, updated_at: new Date().toISOString() }).eq('id', item.id).eq('user_id', user.id);
-      if (b.share) update = update.eq('status', 'checked').eq('approved_document_path', item.approved_document_path);
+      if (b.share && (item.status !== 'checked' || (item.expires_on && item.expires_on <= today())))
+        return json({ error: 'Only a checked, current document can be shared.' }, 400);
+
+      // Approvals from before stamped copies were introduced still have a real admin decision.
+      // Make that missing copy when the owner opts in; never expose the original instead.
+      let approvedPath = item.approved_document_path as string | null;
+      let newStamp = false;
+      if (b.share && !approvedPath) {
+        if (!item.reviewed_at) return json({ error: 'This document needs a fresh review before it can be shared.' }, 400);
+        const { data: original, error: downloadError } = await client.storage.from(TRUST_BUCKET).download(item.document_path);
+        if (downloadError || !original) return json({ error: 'The original document could not be opened. Please upload it again.' }, 400);
+        const extension = item.document_path.split('.').pop()?.toLowerCase() || '';
+        const stampDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(item.reviewed_at));
+        let stamped;
+        try {
+          stamped = await stampDocument(new Uint8Array(await original.arrayBuffer()), extension, stampDate);
+        } catch {
+          return json({ error: 'The document could not be stamped. Please upload a clear JPG, PNG, WebP or PDF.' }, 400);
+        }
+        approvedPath = `${user.id}/${b.kind}-approved-${crypto.randomUUID()}.${stamped.extension}`;
+        if (!approvedDocumentPathOk(user.id, b.kind, approvedPath)) return json({ error: 'The stamped copy could not be used. Please try again.' }, 400);
+        const { error: uploadError } = await client.storage.from(TRUST_BUCKET).upload(approvedPath, stamped.bytes, { contentType: stamped.contentType, upsert: false });
+        if (uploadError) {
+          await client.storage.from(TRUST_BUCKET).remove([approvedPath]);
+          return json({ error: 'The stamped copy could not be stored. Please try again.' }, 400);
+        }
+        newStamp = true;
+      }
+
+      const changes: Record<string, unknown> = { share_document: b.share, updated_at: new Date().toISOString() };
+      if (newStamp) changes.approved_document_path = approvedPath;
+      let update = client.from('trust_items').update(changes).eq('id', item.id).eq('user_id', user.id);
+      if (b.share) {
+        update = update.eq('status', 'checked');
+        update = item.approved_document_path
+          ? update.eq('approved_document_path', item.approved_document_path)
+          : update.is('approved_document_path', null);
+      }
       const { data: saved, error } = await update.select('id').maybeSingle();
-      if (error) throw error;
-      if (!saved) return json({ error: 'The document changed. Refresh and try again.' }, 409);
+      if (error) {
+        if (newStamp) await client.storage.from(TRUST_BUCKET).remove([approvedPath!]);
+        throw error;
+      }
+      if (!saved) {
+        if (newStamp) await client.storage.from(TRUST_BUCKET).remove([approvedPath!]);
+        return json({ error: 'The document changed. Refresh and try again.' }, 409);
+      }
       return json({ ok: true });
     }
 

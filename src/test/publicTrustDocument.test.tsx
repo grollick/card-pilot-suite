@@ -54,4 +54,15 @@ describe("public approved Trust documents", () => {
     expect(screen.queryByRole("button", { name: "View approved licence document" })).not.toBeInTheDocument();
     cleanup();
   });
+  it("lets the signed-in owner open an unshared document without making it public", () => {
+    cleanup();
+    const template = CARD_TEMPLATES_V2.find((t) => t.id === "luxe")!;
+    const theme = resolveThemeFromJson(null, { primary: "#4361ee", secondary: "#6b7280", accent: "#7c3aed", background: "#ffffff" }, buildTemplateLook(template, {}, { keepColours: false }) as any);
+    const onOpen = vi.fn();
+    render(<CardSkin theme={theme} name="Example Pro" sections={[]} actions={[]} trust={trustTiles({ licence: { issuer: "Example Board" } })} trustDocumentOwner onTrustDocument={onOpen} />);
+    const tile = screen.getByRole("button", { name: "View your licence document" });
+    fireEvent.click(tile);
+    expect(onOpen).toHaveBeenCalledWith("licence");
+    cleanup();
+  });
 });

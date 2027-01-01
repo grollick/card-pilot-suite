@@ -83,7 +83,7 @@ import { templateForLayout, templateTextOf, templateSettingsFor, themeForPlan, w
 import { tierAtLeast } from "@/lib/planTiers";
 import CardSkin from "@/modules/card/skins/CardSkin";
 import { skinEmbedTheme, skinLook } from "@/lib/cardSkins";
-import { useCardTrust, trustApi } from "@/hooks/useTrust";
+import { ownDocumentUrl, useCardTrust, trustApi } from "@/hooks/useTrust";
 import { TrustDocumentViewer } from "@/modules/trust/components/TrustSettings";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { Helmet } from "react-helmet-async";
@@ -269,6 +269,17 @@ export default function PublicCard() {
     if (!data?.card?.id || trustOpening.current) return;
     trustOpening.current = true;
     try {
+      const shared = cardTrust.tiles.find((tile) => tile.id === kind)?.documentShared === true;
+      // The pro can always read their own private document. Visitors still get only a stamped
+      // copy the pro explicitly shared, and this branch can never run for somebody else's card.
+      if (!shared && user?.id && user.id === (data as any)?.profile?.id) {
+        const { data: item, error } = await (supabase as any).from("trust_items")
+          .select("document_path,approved_document_path").eq("user_id", user.id).eq("kind", kind).maybeSingle();
+        const path = item?.approved_document_path || item?.document_path;
+        if (error || !path) throw new Error("The document could not be opened.");
+        setTrustDocument({ url: await ownDocumentUrl(path), path, title: `${kind === "licence" ? "Licence" : "Insurance"} document` });
+        return;
+      }
       const result = await trustApi({ action: "public_document", cardId: data.card.id, kind });
       setTrustDocument({ url: result.url, path: result.pdf ? "approved.pdf" : "approved.png", title: `Approved ${kind} document` });
     } catch (e: any) { toast.error(e?.message || "This document could not be opened."); }
@@ -1009,6 +1020,7 @@ export default function PublicCard() {
                 fallbackServices={services.map((s) => ({ name: s.name, description: formatServiceDuration(s.duration_min), price: s.price as any }))}
                 reviews={publicReviews as any}
                 trust={cardTrust.available ? cardTrust.tiles : null}
+                trustDocumentOwner={isOwner}
                 onTrustDocument={openTrustDocument}
                 hours={hoursLine}
                 picks={picks}

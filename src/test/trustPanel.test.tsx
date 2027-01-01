@@ -54,10 +54,18 @@ describe("paid plans only", () => {
     fireEvent.click(sharing);
     expect(trustMutate).toHaveBeenCalledWith({ action: "share_document", kind: "licence", share: true }, expect.any(Object));
   });
-  it("cannot share a legacy approval without a stamped copy", () => {
+  it("creates the missing stamped copy when a legacy approval is shared", () => {
     items = [{ id: "example", kind: "licence", status: "checked", issuer: "Example Board", expires_on: null, document_path: "private.pdf" }];
     render(<MemoryRouter><TrustSettings /></MemoryRouter>);
-    expect(screen.getByRole("switch", { name: "Let visitors view my approved licence document" })).toBeDisabled();
+    const sharing = screen.getByRole("switch", { name: "Let visitors view my approved licence document" });
+    expect(sharing).toBeEnabled();
+    expect(screen.getByText("Turning this on creates a stamped copy from your approved document.")).toBeVisible();
+    fireEvent.click(sharing);
+    expect(trustMutate).toHaveBeenCalledWith({ action: "share_document", kind: "licence", share: true }, expect.any(Object));
+    const share = SERVER.slice(SERVER.indexOf("b.action === 'share_document'"), SERVER.indexOf("b.action === 'remove'"));
+    expect(share).toContain("stampDocument(new Uint8Array(await original.arrayBuffer()), extension, stampDate)");
+    expect(share).toContain("if (newStamp) changes.approved_document_path = approvedPath");
+    expect(share).toContain("update.is('approved_document_path', null)");
   });
   it.each([["free", false], ["starter", false], [null, false], ["made-up", false], ["growth", true], ["pro", true], ["pro_plus", true], ["agency", true]])("saved plan %s → %s", (key, allowed) => {
     expect(planHasTrust(key as string | null)).toBe(allowed);

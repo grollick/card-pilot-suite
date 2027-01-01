@@ -134,10 +134,10 @@ function TrustItemCard({ kind, item, userId }: { kind: TrustKind; item?: TrustIt
             <span>
               <span className="block font-medium">Let visitors view my approved {word} document</span>
               <span className="block text-xs text-muted-foreground">Shares the whole stamped copy on your public card, including any names, addresses and licence or policy numbers in it. Your original stays private. Turning this off stops new views; an already opened link can work for up to one minute.</span>
-              {!item.approved_document_path && <span className="block text-xs text-muted-foreground">A stamped approved copy is needed before you can share.</span>}
+              {!item.approved_document_path && <span className="block text-xs text-muted-foreground">Turning this on creates a stamped copy from your approved document.</span>}
             </span>
             <Switch aria-label={`Let visitors view my approved ${word} document`} checked={item.share_document === true}
-              disabled={save.isPending || !item.approved_document_path}
+              disabled={save.isPending}
               onCheckedChange={(share) => save.mutate({ action: "share_document", kind, share }, { onError: (e: any) => toast.error(e?.message || "That didn't save.") })} />
           </label>}
           {licence && (
