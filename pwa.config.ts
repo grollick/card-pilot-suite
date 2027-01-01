@@ -55,7 +55,10 @@ export const offlineWorker: Partial<VitePWAOptions> = {
       {
         // Public pictures only: signed files, the database, sign-in and functions never match.
         urlPattern: ({ url, request }) => request.method === "GET" && url.hostname.endsWith(".supabase.co")
-          && (url.pathname.startsWith("/storage/v1/object/public/") || url.pathname.startsWith("/storage/v1/render/image/public/")),
+          && (url.pathname.startsWith("/storage/v1/object/public/") || url.pathname.startsWith("/storage/v1/render/image/public/"))
+          // Videos and other files are left to the browser: a stored copy cannot answer the part-by-part
+          // requests a video player makes, and the whole file would be fetched again on every visit.
+          && /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(url.pathname),
         handler: "StaleWhileRevalidate",
         options: { cacheName: "public-photos", expiration: { maxEntries: 60, maxAgeSeconds: WEEK, purgeOnQuotaError: true }, cacheableResponse: { statuses: [0, 200] } },
       },

@@ -35,3 +35,17 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(openPushNotification(event.notification.data || {}));
 });
+
+// Earlier versions kept card videos beside the photos. A kept video cannot be played back in parts,
+// so anything that is not a picture is cleared out when this worker takes over.
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    try {
+      const store = await caches.open('public-photos');
+      const kept = await store.keys();
+      await Promise.all(kept
+        .filter(request => !/\.(png|jpe?g|webp|gif|avif|svg)$/i.test(new URL(request.url).pathname))
+        .map(request => store.delete(request)));
+    } catch (_) { /* nothing kept, nothing to clear */ }
+  })());
+});

@@ -107,6 +107,21 @@ describe("what the offline worker keeps", () => {
     for (let i = 0; i < rules.length; i++) expect(match(i, href)).toBe(false);
   });
 
+  it.each([
+    "https://yxsn.supabase.co/storage/v1/object/public/card-assets/u/cover-video-1.mp4",
+    "https://yxsn.supabase.co/storage/v1/object/public/card-assets/u/clip.webm",
+    "https://yxsn.supabase.co/storage/v1/object/public/card-assets/u/intro.MOV",
+  ])("leaves the card video %s to the browser, so it plays after a refresh", (href) => {
+    for (let i = 0; i < rules.length; i++) expect(match(i, href)).toBe(false);
+  });
+
+  it("clears videos an earlier version kept beside the photos", () => {
+    const worker = readFileSync("public/push-worker.js", "utf8");
+    expect(worker).toMatch(/addEventListener\('activate'/);
+    expect(worker).toContain("caches.open('public-photos')");
+    expect(match(3, "https://yxsn.supabase.co/storage/v1/render/image/public/card-assets/u/a.png?width=180")).toBe(true);
+  });
+
   it("keeps public card photos and fonts for a short time, with a size limit", () => {
     expect(match(3, "https://yxsn.supabase.co/storage/v1/object/public/card-assets/u/photo.jpg")).toBe(true);
     expect(match(2, "https://fonts.gstatic.com/s/inter/v1/a.woff2")).toBe(true);
