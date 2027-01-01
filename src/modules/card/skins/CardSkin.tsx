@@ -54,6 +54,9 @@ export interface CardSkinProps {
   contact?: SkinContactForm;
   /** The standard widgets a skin frames rather than redraws. */
   slots?: Partial<Record<Slot, React.ReactNode>>;
+  /** The "Send a photo, get a quote" block, when the card has it on. */
+  photoQuote?: React.ReactNode;
+  photoQuoteHeading?: string | null;
   /** Public card: the pro's project pages. */
   projectLinks?: Array<{ id: string; title: string; image?: string | null; location?: string | null }>;
   /**
@@ -458,6 +461,9 @@ export default function CardSkin(p: CardSkinProps) {
         {p.slots?.quote_request ? <div className="sk-embed sk-card">{p.slots.quote_request}</div> : <p className="sk-p">Customers fill in a short form here to ask you for a quote.</p>}
       </>, { id: "quote-request-section" });
     },
+    photo_quote: () => p.photoQuote
+      ? part("photo_quote", null, <>{head("photo_quote", p.photoQuoteHeading)}<div className="sk-embed sk-card">{p.photoQuote}</div></>, { id: "photo-quote-section" })
+      : null,
     social: () => {
       const links = ((sec("social")?.content?.links ?? []) as Array<{ platform?: string; url?: string }>).filter((l) => l?.url);
       if (!links.length && !p.editor) return null;
@@ -482,6 +488,11 @@ export default function CardSkin(p: CardSkinProps) {
   if (!order.includes("reviews")) {
     const before = order.findIndex((id) => ["booking", "contact", "quote_request", "social"].includes(id));
     order.splice(before === -1 ? order.length : before, 0, "reviews");
+  }
+  // Photo quote sits just before the ways to get in touch.
+  if (p.photoQuote) {
+    const before = order.findIndex((id) => ["booking", "contact", "quote_request", "social"].includes(id));
+    order.splice(before === -1 ? order.length : before, 0, "photo_quote");
   }
   if (!order.includes("projects") && p.projectLinks?.length) order.splice(Math.max(0, order.indexOf("reviews")), 0, "projects");
   const drawn = order.filter((id, i) => order.indexOf(id) === i && draw[id]).map((id) => draw[id]()).filter(Boolean);

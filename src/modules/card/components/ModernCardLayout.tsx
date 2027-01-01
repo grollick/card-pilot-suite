@@ -119,6 +119,8 @@ export interface ModernCardLayoutProps {
   submitting: boolean;
   handleFormSubmit: () => void;
   handleCtaClick: (cta: string) => void;
+  /** The "Send a photo, get a quote" block, when the card has it on. */
+  photoQuote?: React.ReactNode;
   onDownloadVCard: () => void;
   onTrackEvent: (eventType: string, meta?: any) => void;
 }
@@ -160,6 +162,7 @@ export default function ModernCardLayout({
   submitting,
   handleFormSubmit,
   handleCtaClick,
+  photoQuote,
   onDownloadVCard,
   onTrackEvent,
 }: ModernCardLayoutProps) {
@@ -647,6 +650,7 @@ export default function ModernCardLayout({
         )}
 
         {/* Quote Request */}
+        {photoQuote && <section className="mx-4 mt-6" id="photo-quote-section" data-card-section="photo_quote">{photoQuote}</section>}
         {enabledSections.has("quote_request") && (
           <motion.section initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.2 }} variants={fade} className="mx-4 mt-6" id="quote-request-section">
             <h2 className="text-lg font-bold text-foreground mb-3">{sectionContent("quote_request")?.heading || "Request a Quote"}</h2>

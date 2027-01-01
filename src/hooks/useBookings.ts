@@ -50,6 +50,8 @@ export function useUpdateService() {
       price?: number | null;
       description?: string | null;
       active?: boolean;
+      deposit_mode?: "none" | "fixed" | "percent" | null;
+      deposit_value?: number | null;
     }) => {
       const { error } = await supabase.from("booking_services").update(updates).eq("id", id);
       if (error) throw error;
@@ -98,6 +100,8 @@ export function useUpdateBooking() {
       id: string;
       status?: "pending" | "confirmed" | "completed" | "cancelled" | "no_show" | "requested";
       internal_notes?: string;
+      /** "Mark deposit received": sent with the new status. */
+      depositReceived?: boolean;
     }): Promise<BookingStatusResult | null> => {
       if (updates.internal_notes !== undefined) {
         const { error } = await supabase.from("bookings").update({ internal_notes: updates.internal_notes }).eq("id", id);
@@ -106,7 +110,7 @@ export function useUpdateBooking() {
       if (!updates.status) return null;
       // Status changes go through the server so it can check ownership and email the customer.
       const { data, error } = await supabase.functions.invoke("create-booking", {
-        body: { action: "update_status", bookingId: id, status: updates.status },
+        body: { action: "update_status", bookingId: id, status: updates.status, ...(updates.depositReceived ? { depositReceived: true } : {}) },
       });
       if (error || !data?.success) throw error || new Error(data?.error || "Couldn't update the booking");
       return data as BookingStatusResult;
@@ -114,6 +118,7 @@ export function useUpdateBooking() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["bookings"] });
       qc.invalidateQueries({ queryKey: ["contact-bookings"] });
+      qc.invalidateQueries({ queryKey: ["unapplied-deposits"] });
     },
   });
 }

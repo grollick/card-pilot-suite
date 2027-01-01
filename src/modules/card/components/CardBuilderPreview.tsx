@@ -22,9 +22,11 @@ import type { CardSection } from "@/hooks/useCard";
 import CardSectionWrapper from "./CardSectionWrapper";
 import CardButton from "./CardButton";
 import CardSkin from "../skins/CardSkin";
+import PhotoQuote from "./PhotoQuote";
+import { photoQuoteSettingsOf } from "@/lib/photoQuote";
 import { BrandLogoProvider } from "./BrandLogoContext";
 import type { BrandLogo } from "@/lib/brandLogoPick";
-import { skinLook } from "@/lib/cardSkins";
+import { skinLook, skinEmbedTheme } from "@/lib/cardSkins";
 import { useCardTrust } from "@/hooks/useTrust";
 import { useBookingPicks } from "@/hooks/useBookingPicks";
 import { getHeroBackgroundById, getHeroBackgroundForProfession } from "@/lib/heroBackgrounds";
@@ -34,6 +36,8 @@ import type { MetallicEffect } from "./CardThemeEditor";
 interface Props {
   /** The pro's brand logo (null when this card has its own): each logo spot draws the copy that reads there. */
   brandLogo?: BrandLogo | null;
+  /** The card's saved look, for the photo quote block shown in the preview of a Premium design. */
+  photoQuoteTheme?: unknown;
   profile: any;
   previewTheme: ResolvedCardTheme;
   currentThemeOverrides: CardThemeOverrides;
@@ -348,6 +352,7 @@ export const isVerifiedLevel = (level: unknown): boolean => level === "verified"
 
 export default function CardBuilderPreview({
   brandLogo = null,
+  photoQuoteTheme,
   profile, previewTheme, currentThemeOverrides, sections,
   coverUrl, coverOffsetY, coverFlipX, coverHeight, avatarUrl, avatarBgColor, avatarRotation,
   logoUrl, logoFrostedBg, logoPosition, logoSize, logoOpacity, logoPadding, logoNameGap = 8, logoVerticalAlign = "center", logoGlow = false, onEditLogo, onOpenTrust,
@@ -812,6 +817,10 @@ export default function CardBuilderPreview({
                         canBook={bookingOn && !!(ownHours as any[] | undefined)?.length}
                         trust={cardTrust.available ? cardTrust.tiles : null}
                         onTrust={onOpenTrust}
+                        photoQuote={photoQuoteSettingsOf(photoQuoteTheme).enabled
+                          ? <PhotoQuote preview hideHeading theme={skinEmbedTheme(previewTheme, skin)} cardId="" business={(editCompany ?? profile?.company) || "Your business"} themeJson={photoQuoteTheme} services={[]} />
+                          : undefined}
+                        photoQuoteHeading={photoQuoteSettingsOf(photoQuoteTheme).heading}
                         editor
                         slots={{
                           quote_calculator: sections.some((x) => x.id === "quote_calculator" && x.enabled)

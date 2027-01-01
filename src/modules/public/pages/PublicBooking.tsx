@@ -20,6 +20,12 @@ import ExampleCardBanner from "@/components/ExampleCardBanner";
 import NeedAnotherPro from "@/components/NeedAnotherPro";
 import { EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { formatServicePrice, formatServiceDuration } from "@/lib/serviceDisplay";
+import { useQuery } from "@tanstack/react-query";
+import { depositLine, formatDeposit } from "@/lib/deposits";
+
+/** What the server says a booking's deposit is. The pay links arrive only after the booking is made. */
+interface DepositInfo { on: boolean; amounts?: Record<string, number>; text?: string; policy?: string; paypal?: boolean; stripe?: boolean }
+interface DepositDue { amount: number; line: string; policy: string; paypal_url: string | null; stripe_url: string | null }
 import { isLongJob, longJobSpan, daySlots, dayHasFreeTime, workingDaysNeeded, lastBookableDate, isMultiDayBooking } from "@/lib/longJobBooking";
 
 function generateICS(
@@ -69,7 +75,18 @@ export default function PublicBooking() {
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", notes: "" });
   const [submitting, setSubmitting] = useState(false);
-  const [bookingResult, setBookingResult] = useState<{ start: Date; end: Date; longJob?: boolean; days?: number } | null>(null);
+  const [bookingResult, setBookingResult] = useState<{ start: Date; end: Date; longJob?: boolean; days?: number; deposit?: DepositDue | null } | null>(null);
+  // Deposit amounts come from the server, worked out from the pro's saved settings.
+  const { data: depositInfo } = useQuery({
+    queryKey: ["booking-deposit", handle],
+    enabled: !!handle && !!data && !data.isDemo && data.bookingEnabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data: info, error } = await supabase.functions.invoke("create-booking", { body: { action: "deposit_info", handle } });
+      if (error) return { on: false } as DepositInfo;
+      return (info ?? { on: false }) as DepositInfo;
+    },
+  });
 
   // The card's AI assistant hands over the service the customer was asking about (?service=<id>).
   const wantedService = useRef(searchParams.get("service"));
@@ -84,6 +101,7 @@ export default function PublicBooking() {
   const longJob = !!data && isLongJob(selectedService?.duration_min, data.availability);
   const longJobWindow = longJob && selectedDate && data ? longJobSpan(selectedDate, data.availability, selectedService?.duration_min) : null;
   const daysNeeded = longJob ? workingDaysNeeded(selectedService?.duration_min) : 1;
+  const depositAmount = depositInfo?.on && selectedServiceId ? depositInfo.amounts?.[selectedServiceId] ?? 0 : 0;
 
   // Times that can be offered on the selected date (shared rule with the calendar)
   const timeSlots = useMemo(() => {
@@ -183,7 +201,7 @@ export default function PublicBooking() {
         meta_json: { service: selectedService.name, ...visitorMeta },
       });
 
-      setBookingResult({ start: startDt, end: endDt, longJob, days: daysNeeded });
+      setBookingResult({ start: startDt, end: endDt, longJob, days: daysNeeded, deposit: (bookingData.deposit as DepositDue | null) ?? null });
       setNotificationRequest(bookingData.notificationRequest || null);
       setStep(4);
     } catch {
@@ -308,6 +326,7 @@ export default function PublicBooking() {
                         <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{formatServiceDuration(s.duration_min)}</span>
                           {formatServicePrice(s.price) && <span className="font-medium text-foreground">{formatServicePrice(s.price)}</span>}
+                          {depositInfo?.on && (depositInfo.amounts?.[s.id] ?? 0) > 0 && <span data-service-deposit>{formatDeposit(depositInfo.amounts![s.id])} deposit</span>}
                         </div>
                       </button>
                     ))
@@ -433,6 +452,17 @@ export default function PublicBooking() {
                     value={formData.notes}
                     onChange={(e) => setFormData((f) => ({ ...f, notes: e.target.value }))}
                   />
+                  {depositAmount > 0 && (
+                    <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-1.5" data-testid="deposit-notice">
+                      <p className="text-sm font-semibold text-foreground">{depositLine(depositAmount, { text: depositInfo?.text ?? "" })}</p>
+                      <p className="text-xs text-muted-foreground">
+                        You pay {data.businessName} directly on the next screen{depositInfo?.paypal && depositInfo?.stripe ? " by PayPal or card" : depositInfo?.paypal ? " by PayPal" : " by card"}. {data.businessName} confirms your booking once the deposit arrives.
+                      </p>
+                      {depositInfo?.policy && (
+                        <p className="text-xs text-foreground whitespace-pre-wrap" data-testid="deposit-policy"><span className="font-medium">{data.businessName}'s cancellation and refund policy:</span> {depositInfo.policy}</p>
+                      )}
+                    </div>
+                  )}
                   <Button
                     onClick={handleConfirm}
                     disabled={submitting || !formData.name}
@@ -440,7 +470,7 @@ export default function PublicBooking() {
                   >
                     {submitting ? (
                       <><Loader2 className="h-4 w-4 animate-spin mr-2" />Sending your request…</>
-                    ) : "Confirm Booking"}
+                    ) : depositAmount > 0 ? "Request booking and pay deposit" : "Confirm Booking"}
                   </Button>
                 </motion.div>
               )}
@@ -452,10 +482,43 @@ export default function PublicBooking() {
                     <Check className="h-8 w-8 text-[hsl(var(--primary))]" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold">Booking Requested!</h2>
+                    <h2 className="text-lg font-bold">{bookingResult.deposit ? "One more step: pay your deposit" : "Booking Requested!"}</h2>
                     {notificationRequest && <div className="mt-4"><PushOptIn proof={notificationRequest} /></div>}
-                    <p className="text-sm text-muted-foreground mt-1">{data.businessName} will confirm your booking.</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {bookingResult.deposit
+                        ? `Your time is held. ${data.businessName} will confirm your booking once your deposit arrives.`
+                        : `${data.businessName} will confirm your booking.`}
+                    </p>
                   </div>
+                  {bookingResult.deposit && (
+                    <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 text-left space-y-3" data-testid="deposit-due">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <p className="text-sm font-semibold">Deposit pending</p>
+                        <p className="text-2xl font-bold tabular-nums" data-testid="deposit-amount">{formatDeposit(bookingResult.deposit.amount)}</p>
+                      </div>
+                      <p className="text-sm text-foreground">{bookingResult.deposit.line}</p>
+                      {bookingResult.deposit.policy && (
+                        <p className="text-xs text-foreground whitespace-pre-wrap"><span className="font-medium">{data.businessName}'s cancellation and refund policy:</span> {bookingResult.deposit.policy}</p>
+                      )}
+                      <div className="flex flex-col gap-2">
+                        {bookingResult.deposit.paypal_url && (
+                          <Button asChild className="w-full min-h-[44px]">
+                            <a href={bookingResult.deposit.paypal_url} target="_blank" rel="noopener noreferrer" data-pay="paypal">Pay {formatDeposit(bookingResult.deposit.amount)} deposit with PayPal</a>
+                          </Button>
+                        )}
+                        {bookingResult.deposit.stripe_url && (
+                          <Button asChild variant={bookingResult.deposit.paypal_url ? "outline" : "default"} className="w-full min-h-[44px]">
+                            <a href={bookingResult.deposit.stripe_url} target="_blank" rel="noopener noreferrer" data-pay="stripe">Pay {formatDeposit(bookingResult.deposit.amount)} deposit by card</a>
+                          </Button>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        The payment page opens in a new tab and belongs to {data.businessName}. You pay them directly, not guzzl.pro.
+                        {bookingResult.deposit.stripe_url ? ` If the card page asks for an amount, enter ${formatDeposit(bookingResult.deposit.amount)}.` : ""}
+                        {" "}Any refund is between you and {data.businessName}.
+                      </p>
+                    </div>
+                  )}
                   <div className="p-4 rounded-xl border border-border bg-muted/20 text-sm text-left space-y-1">
                     <p><span className="text-muted-foreground">Service:</span> {selectedService?.name}</p>
                     {isMultiDayBooking(bookingResult.start, bookingResult.end) ? (

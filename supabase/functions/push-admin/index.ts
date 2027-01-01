@@ -43,6 +43,8 @@ Deno.serve(async req=>{
    for(const row of stuck||[])if(await isActiveAdmin(client,row.created_by,['admin','founder']))await expandBroadcast(client,row);
    // The same hourly visit sends licence and insurance expiry reminders; a failure there never holds up alerts.
    try{await client.rpc('send_trust_expiry_reminders');}catch{/* next hour */}
+   // And checks booking deposits still pending: a reminder to the pro, or a cancel only where the pro switched that on.
+   try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/create-booking',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'deposit_sweep'})});await r.text();}catch{/* next hour */}
    await dispatch(client);return json({ok:true});
   }
   const user=await activeUser(req,client);

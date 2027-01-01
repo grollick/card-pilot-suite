@@ -9,12 +9,18 @@ import { formatBookingTimes, queueCustomerEmail, validTimezone } from "./booking
 import { createRequestProof } from "../_shared/push/server.ts";
 import { CONFIRM_TOKEN_RE, confirmLink, hashConfirmToken, needsConfirmLink, newConfirmToken } from "./confirm.ts";
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from "../_shared/demoAccounts.ts";
+import { depositForBooking, depositForCustomer, depositInfo } from "./deposit.ts";
+import { depositFollowUp, depositSettingsOf, formatDeposit } from "../_shared/deposits.ts";
 
 const StatusSchema = z.object({
   action: z.literal("update_status"),
   bookingId: z.string().uuid(),
   status: z.enum(["pending", "confirmed", "completed", "cancelled", "no_show", "requested"]),
+  // "Mark deposit received": the pro says the customer's deposit reached them. Only ever the pro's word.
+  depositReceived: z.boolean().optional(),
 });
+
+const DepositInfoSchema = z.object({ action: z.literal("deposit_info"), handle: z.string().trim().min(1).max(100) });
 
 const ConfirmSchema = z.object({
   action: z.literal("confirm_customer"),
@@ -79,13 +85,16 @@ serve(async (req) => {
       const user = authData?.user;
       if (!user) return json({ error: "Please sign in again." }, 401);
 
-      const { bookingId, status } = parsed.data;
+      const { bookingId, status, depositReceived } = parsed.data;
       const { data: booking } = await client.from("bookings")
-        .select("id,user_id,customer_name,customer_email,start_datetime,end_datetime,timezone,service_id,booking_services(name)")
+        .select("id,user_id,customer_name,customer_email,start_datetime,end_datetime,timezone,service_id,deposit_status,booking_services(name)")
         .eq("id", bookingId).maybeSingle();
       if (!booking || booking.user_id !== user.id) return json({ error: "Booking not found" }, 404);
 
-      const { error: updErr } = await client.from("bookings").update({ status }).eq("id", bookingId);
+      const markReceived = depositReceived === true && booking.deposit_status === "pending";
+      const { error: updErr } = await client.from("bookings")
+        .update(markReceived ? { status, deposit_status: "received", deposit_received_at: new Date().toISOString() } : { status })
+        .eq("id", bookingId);
       if (updErr) {
         console.error("Booking status update failed", { bookingId, error: updErr.message });
         return json({ error: "Couldn't update the booking." }, 400);
@@ -108,6 +117,75 @@ serve(async (req) => {
         });
       }
       return json({ success: true, status, emailAttempted: Boolean(templateName), hasEmail: Boolean(email), emailQueued, customerEmail: email });
+    }
+    if (body?.action === "deposit_info") {
+      // What the public booking page shows about a deposit. Amounts only: never the pro's payment links.
+      const parsed = DepositInfoSchema.safeParse(body);
+      if (!parsed.success) return json({ on: false });
+      const url = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!url || !serviceKey) throw new Error("Missing server configuration");
+      const client = createClient(url, serviceKey);
+      const { data: pro } = await client.from("profiles").select("id,is_demo,is_suspended").eq("handle", parsed.data.handle.toLowerCase()).maybeSingle();
+      if (!pro || pro.is_demo || pro.is_suspended) return json({ on: false });
+      const { data: live } = await client.rpc("account_has_public_card", { p_user_id: pro.id });
+      if (live !== true) return json({ on: false });
+      return json(await depositInfo(client, pro.id));
+    }
+    if (body?.action === "deposit_sweep") {
+      // The hourly check (called by the server only): reminds the pro about deposits still pending,
+      // and cancels the booking only for a pro who switched that on.
+      const url = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!url || !serviceKey) throw new Error("Missing server configuration");
+      const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!bearer || bearer !== serviceKey) return json({ error: "Not allowed" }, 401);
+      const client = createClient(url, serviceKey);
+      const { data: waiting } = await client.from("bookings")
+        .select("id,user_id,status,customer_name,customer_email,start_datetime,end_datetime,timezone,created_at,deposit_amount,deposit_status,deposit_reminded_at,booking_services(name)")
+        .eq("deposit_status", "pending").in("status", ["requested", "pending"])
+        .lt("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString()).order("created_at").limit(200);
+      const owners = [...new Set((waiting ?? []).map((b: any) => b.user_id))];
+      const { data: pros } = owners.length
+        ? await client.from("profiles").select("id,name,company,handle,deposit_settings").in("id", owners)
+        : { data: [] };
+      let reminded = 0, cancelled = 0;
+      for (const b of waiting ?? []) {
+        const pro = (pros ?? []).find((p: any) => p.id === b.user_id);
+        if (!pro) continue;
+        const step = depositFollowUp(b as any, depositSettingsOf(pro.deposit_settings), Date.now());
+        if (step === "none") continue;
+        const who = String(b.customer_name || "A customer").trim().split(" ")[0];
+        const amount = formatDeposit(Number(b.deposit_amount));
+        if (step === "remind") {
+          const { data: claimed } = await client.from("bookings").update({ deposit_reminded_at: new Date().toISOString() })
+            .eq("id", b.id).is("deposit_reminded_at", null).eq("deposit_status", "pending").select("id");
+          if (!claimed?.length) continue;
+          await client.from("business_notifications").insert({
+            user_id: b.user_id, type: "booking_changed", title: `Deposit still pending from ${who}`,
+            body: `${amount} not marked received yet. The time is still held.`, urgency: "high", entity_type: "booking", entity_id: b.id, link: "/app/bookings",
+          });
+          reminded += 1;
+        } else {
+          const { data: claimed } = await client.from("bookings").update({ status: "cancelled" })
+            .eq("id", b.id).eq("deposit_status", "pending").in("status", ["requested", "pending"]).select("id");
+          if (!claimed?.length) continue;
+          await client.from("business_notifications").insert({
+            user_id: b.user_id, type: "booking_changed", title: `Booking cancelled: no deposit from ${who}`,
+            body: `${amount} was not marked received in time, so the time is open again.`, urgency: "high", entity_type: "booking", entity_id: b.id, link: "/app/bookings",
+          });
+          const email = b.customer_email?.trim();
+          if (email) {
+            const { date, shortDate, time } = formatBookingTimes(b.start_datetime, b.end_datetime, b.timezone);
+            await queueCustomerEmail(client, b.id, "booking-cancelled", email, `booking-cancelled-${b.id}`, {
+              customerName: who, serviceName: (b.booking_services as any)?.name || "", date, shortDate, time,
+              providerName: pro.company || pro.name || "", handle: pro.handle || "",
+            }).catch(() => false);
+          }
+          cancelled += 1;
+        }
+      }
+      return json({ ok: true, reminded, cancelled });
     }
     if (body?.action === "confirm_customer") {
       // The link in the booking email. The token is the only proof; nothing about the booking is returned.
@@ -325,6 +403,9 @@ serve(async (req) => {
       return json({ error: "That time was just taken. Please pick another time." }, 409);
     }
 
+    // ── Deposit: worked out here from the pro's saved settings and the saved service, never from the request ──
+    const deposit = selfBooked ? { offer: null, amount: 0 } : await depositForBooking(supabase, userId, service_id || null);
+
     // ── Create booking ──
     const bookingId = crypto.randomUUID();
     // Proof that the customer is real: a link in their booking email. Only its hash is saved.
@@ -346,6 +427,9 @@ serve(async (req) => {
         from_customer: !selfBooked,
         customer_confirm_hash: confirmToken ? await hashConfirmToken(confirmToken) : null,
         timezone: bookingTimezone,
+        // "Deposit pending": the time is held while the pro waits for the deposit on their own payment link.
+        deposit_amount: deposit.amount > 0 ? deposit.amount : null,
+        deposit_status: deposit.amount > 0 ? "pending" : null,
       })
       .select("id, start_datetime, end_datetime")
       .single();
@@ -403,7 +487,8 @@ serve(async (req) => {
     if (!(globalThis as any).EdgeRuntime?.waitUntil) await bg;
 
     const notificationRequest = await createRequestProof(supabase, "booking", bookingId);
-    return new Response(JSON.stringify({ success: true, data: booking, notificationRequest }), {
+    const depositDue = deposit.amount > 0 && deposit.offer ? depositForCustomer(deposit.offer, deposit.amount) : null;
+    return new Response(JSON.stringify({ success: true, data: booking, notificationRequest, deposit: depositDue }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

@@ -1,10 +1,12 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import DesktopGuidanceNotice from "@/components/DesktopGuidanceNotice";
 import { Plus, Trash2, Loader2, Download, ChevronDown, ChevronRight, Calculator, Bookmark, Sparkles, Save, X, Send } from "lucide-react";
 import { useCustomEstimateTemplates, useCreateEstimateTemplate, useDeleteEstimateTemplate } from "@/hooks/useEstimateTemplates";
 import EstimateAssistantSheet from "./EstimateAssistantSheet";
 import SendEstimateDialog from "@/modules/estimates/components/SendEstimateDialog";
 import EstimatePhotoUpload from "./EstimatePhotoUpload";
+import { usePhotoQuote } from "@/hooks/usePhotoQuotes";
+import { PhotoQuotePhotos } from "@/modules/crm/components/PhotoQuoteCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,9 +50,11 @@ interface Props {
   editId?: string | null;
   defaultLeadId?: string;
   defaultBookingId?: string;
+  /** "Reply with estimate" on a photo quote: the customer, service and photos come with it. */
+  photoQuoteId?: string;
 }
 
-export default function EstimateBuilderDialog({ open, onOpenChange, editId, defaultLeadId, defaultBookingId }: Props) {
+export default function EstimateBuilderDialog({ open, onOpenChange, editId, defaultLeadId, defaultBookingId, photoQuoteId }: Props) {
   const isEdit = !!editId;
   const { data: existing, isLoading: loadingExisting } = useEstimate(editId ?? undefined);
   const { data: contacts = [] } = useContacts();
@@ -141,6 +145,19 @@ export default function EstimateBuilderDialog({ open, onOpenChange, editId, defa
       resetForm();
     }
   }, [isEdit, existing, open]);
+
+  // A photo quote fills in the customer, the job type and the scope once; the pro can change all of them.
+  const { data: photoQuote } = usePhotoQuote(!editId && open ? photoQuoteId : undefined);
+  const filledFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open) { filledFrom.current = null; return; }
+    if (!photoQuote || filledFrom.current === photoQuote.id) return;
+    filledFrom.current = photoQuote.id;
+    if (photoQuote.lead_id) setLeadId(photoQuote.lead_id);
+    if (photoQuote.service) setJobType((v) => v || photoQuote.service);
+    const scopeText = photoQuote.summary || photoQuote.description;
+    if (scopeText) setScope((v) => v || scopeText);
+  }, [open, photoQuote]);
 
   function resetForm() {
     setLeadId(defaultLeadId ?? "");
@@ -276,6 +293,13 @@ export default function EstimateBuilderDialog({ open, onOpenChange, editId, defa
           </div>
         </DialogHeader>
 
+        {!isEdit && photoQuote && (
+          <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/30 space-y-2" data-testid="estimate-photo-quote">
+            <p className="text-xs font-medium">Customer's photos{photoQuote.service ? ` · ${photoQuote.service}` : ""}</p>
+            <PhotoQuotePhotos quote={photoQuote} size={64} />
+            {photoQuote.description && <p className="text-xs text-muted-foreground whitespace-pre-wrap">Customer wrote: {photoQuote.description}</p>}
+          </div>
+        )}
         {isEdit && loadingExisting ? (
           <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
         ) : (

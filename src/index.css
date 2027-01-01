@@ -992,3 +992,6 @@ img[src$="#guzzl-fit=contain"] {
 
 /* On a public card the admin screenshot button sits top-left, clear of the card's dock and assistant button. */
 body[data-public-card] [data-floating-camera] { top: calc(env(safe-area-inset-top, 0px) + 10px); left: 10px; right: auto; bottom: auto; z-index: 9999; }
+
+/* Photo quote: the hint text inside its fields follows the card's own text colour. */
+[data-photo-quote] ::placeholder { color: currentColor; opacity: 0.62; }

@@ -46,7 +46,7 @@ export const SKIN_HERO_TEMPLATES = ["luxe", "aurora"];
 /** Every part a skin draws. Each carries data-skin-section="<id>" on the card. */
 export const SKIN_SECTION_IDS = [
   "quick", "facts", "trust", "about", "video_intro", "services", "gallery", "projects", "quote_calculator", "reviews",
-  "booking", "contact", "quote_request", "social", "scan", "footer", "dock",
+  "photo_quote", "booking", "contact", "quote_request", "social", "scan", "footer", "dock",
 ] as const;
 
 /** Layout words for each section. Never a claim about the pro. */
@@ -56,42 +56,42 @@ const WORDS: Record<SkinId, Words> = {
     trust: ["Credentials", ""],
     about: ["The studio", "About"], services: ["The menu", "Services"], gallery: ["Recent work", "The portfolio"],
     reviews: ["Kind words", ""], booking: ["Reserve a time", "Next openings"], contact: ["Correspondence", "Tell me about the job"],
-    quote_request: ["By request", "Request a quote"], social: ["Elsewhere", "Follow along"], projects: ["Before and after", "The work"],
+    photo_quote: ["By photo", "Send a photo, get a quote"], quote_request: ["By request", "Request a quote"], social: ["Elsewhere", "Follow along"], projects: ["Before and after", "The work"],
     quote_calculator: ["Estimate", "Instant quote"], video_intro: ["On film", "Watch"], scan: ["In person", "Scan your card"],
   },
   glass: {
     trust: ["Checked", ""],
     about: ["About", "About me"], services: ["What I do", "Services"], gallery: ["Recent work", "On the job"],
     reviews: ["Reviews", ""], booking: ["Book", "Pick a time"], contact: ["Message", "Get in touch"],
-    quote_request: ["Quote", "Get a quote"], social: ["Social", "Find me online"], projects: ["Before and after", "The difference"],
+    photo_quote: ["Photo quote", "Send a photo, get a quote"], quote_request: ["Quote", "Get a quote"], social: ["Social", "Find me online"], projects: ["Before and after", "The difference"],
     quote_calculator: ["Estimate", "Instant quote"], video_intro: ["Video", "Watch"], scan: ["In person", "Scan your card"],
   },
   editorial: {
     trust: ["On the record", ""],
     about: ["The profile", "About"], services: ["The list", "Services"], gallery: ["The spread", "Recent work"],
     reviews: ["In their words", ""], booking: ["The calendar", "Pick a time"], contact: ["Write in", "Get in touch"],
-    quote_request: ["The brief", "Request a quote"], social: ["Follow", "Find me online"], projects: ["Before and after", "The work"],
+    photo_quote: ["In pictures", "Send a photo, get a quote"], quote_request: ["The brief", "Request a quote"], social: ["Follow", "Find me online"], projects: ["Before and after", "The work"],
     quote_calculator: ["The numbers", "Instant quote"], video_intro: ["The reel", "Watch"], scan: ["In person", "Scan your card"],
   },
   tiles: {
     trust: ["Trust", ""],
     about: ["About", "About me"], services: ["Services", "What I do"], gallery: ["Photos", "Recent work"],
     reviews: ["Reviews", ""], booking: ["Booking", "Pick a time"], contact: ["Message", "Get in touch"],
-    quote_request: ["Quote", "Get a quote"], social: ["Social", "Find me online"], projects: ["Before and after", "The difference"],
+    photo_quote: ["Photo quote", "Send a photo, get a quote"], quote_request: ["Quote", "Get a quote"], social: ["Social", "Find me online"], projects: ["Before and after", "The difference"],
     quote_calculator: ["Estimate", "Instant quote"], video_intro: ["Video", "Watch"], scan: ["In person", "Scan your card"],
   },
   technical: {
     trust: ["Sheet 0 / Verified", ""],
     about: ["Sheet A / Profile", "About"], services: ["Sheet B / Schedule", "Services"], gallery: ["Sheet C / Plates", "Recent work"],
     reviews: ["Notes", ""], booking: ["Sheet D / Calendar", "Pick a time"], contact: ["Sheet E / Enquiry", "Get in touch"],
-    quote_request: ["Sheet F / Quote", "Request a quote"], social: ["Links", "Find me online"], projects: ["Revisions", "Before and after"],
+    photo_quote: ["Site photos", "Send a photo, get a quote"], quote_request: ["Sheet F / Quote", "Request a quote"], social: ["Links", "Find me online"], projects: ["Revisions", "Before and after"],
     quote_calculator: ["Estimate", "Instant quote"], video_intro: ["Reel", "Watch"], scan: ["In person", "Scan your card"],
   },
   neon: {
     trust: ["Verified", ""],
     about: ["About", "About me"], services: ["On the menu", "Services"], gallery: ["Lately", "Recent work"],
     reviews: ["Word on the street", ""], booking: ["Open slots", "Pick a time"], contact: ["Message", "Get in touch"],
-    quote_request: ["Quote", "Get a quote"], social: ["Social", "Find me online"], projects: ["Before and after", "The difference"],
+    photo_quote: ["Photo quote", "Send a photo, get a quote"], quote_request: ["Quote", "Get a quote"], social: ["Social", "Find me online"], projects: ["Before and after", "The difference"],
     quote_calculator: ["Estimate", "Instant quote"], video_intro: ["Video", "Watch"], scan: ["In person", "Scan your card"],
   },
 };

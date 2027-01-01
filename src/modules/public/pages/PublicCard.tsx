@@ -63,6 +63,8 @@ import QuoteRequestForm from "@/modules/card/components/QuoteRequestForm";
 import SmartEngagementPopup from "@/modules/card/components/SmartEngagementPopup";
 import StickyActionBar from "@/modules/card/components/StickyActionBar";
 import CardReceptionist from "@/modules/card/components/CardReceptionist";
+import PhotoQuote, { usePhotoQuoteOn } from "@/modules/card/components/PhotoQuote";
+import { photoQuoteSettingsOf } from "@/lib/photoQuote";
 import GalleryLightbox from "@/modules/card/components/GalleryLightbox";
 import ProjectShowcase from "@/modules/card/components/ProjectShowcase";
 import { defaultCtaConfig } from "@/modules/card/components/CtaEditor";
@@ -223,6 +225,8 @@ export default function PublicCard() {
     photo: profile?.avatar_url, enabled: !!profile && (data as any)?.card?.status === "published" && !isDemo,
   });
   const offlineCopy = !!(data as any)?.offlineCopy;
+  // Photo quote: shown only when the pro switched it on and the server says the plan includes it.
+  const photoQuoteOn = usePhotoQuoteOn((data as any)?.card?.id, (data as any)?.card?.theme_json, (data as any)?.card?.status === "published") && !offlineCopy;
   const { data: publicReviews = [] } = usePublicReviews(profile?.id);
   const { data: dbProjects = [] } = usePublicProjects(profile?.id);
 
@@ -574,6 +578,16 @@ export default function PublicCard() {
     </Helmet>
   ) : null;
 
+  // The names a customer can pick from in a photo quote: bookable services first, then the ones listed on the card.
+  const photoQuoteServices = Array.from(new Set([
+    ...(services ?? []).map((sv: any) => String(sv.name ?? "")),
+    ...(((sectionContent("services")?.items as any[]) ?? []).map((it) => String(it?.name ?? ""))),
+  ].map((n) => n.trim()).filter(Boolean)));
+  const photoQuoteFor = (t: typeof theme, hideHeading: boolean) => photoQuoteOn && card ? (
+    <PhotoQuote theme={t} cardId={(card as any).id} business={(card as any)?.company || profile.company || profile.name || "This business"}
+      themeJson={card.theme_json} services={photoQuoteServices} handle={handle} isDemo={isDemo} hideHeading={hideHeading} />
+  ) : null;
+
   // AI receptionist: shown only when the pro switched it on and the server says the plan includes it.
   const receptionistEl = (
     <CardReceptionist
@@ -628,6 +642,7 @@ export default function PublicCard() {
           submitting={submitting}
           handleFormSubmit={handleFormSubmit}
           handleCtaClick={handleCtaClick}
+          photoQuote={photoQuoteFor(theme, false)}
           onDownloadVCard={() => {
             supabase.from("analytics_events").insert({
               user_id: profile.id,
@@ -1056,6 +1071,8 @@ export default function PublicCard() {
                 onAction={handleCtaClick}
                 fallbackServices={services.map((s) => ({ name: s.name, description: formatServiceDuration(s.duration_min), price: s.price as any }))}
                 reviews={publicReviews as any}
+                photoQuote={photoQuoteFor(embedTheme, true)}
+                photoQuoteHeading={photoQuoteSettingsOf(card?.theme_json).heading}
                 trust={cardTrust.available ? cardTrust.tiles : null}
                 trustDocumentOwner={isOwner}
                 onTrustSettings={() => navigate(TRUST_SETTINGS_PATH)}
@@ -1584,6 +1601,9 @@ export default function PublicCard() {
           </CardSlot>
 
           {/* ── Contact / Lead Capture ── */}
+          {/* Photo quote sits just before the ways to get in touch. */}
+          {photoQuoteOn && <div id="photo-quote-section" data-card-section="photo_quote">{photoQuoteFor(theme, false)}</div>}
+
           <CardSlot id="contact">
           {enabledSections.has("contact") && (
             <div id="contact-form-section">

@@ -1367,6 +1367,8 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          deposit_mode: string | null
+          deposit_value: number | null
           description: string | null
           duration_min: number
           id: string
@@ -1380,6 +1382,8 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          deposit_mode?: string | null
+          deposit_value?: number | null
           description?: string | null
           duration_min?: number
           id?: string
@@ -1392,6 +1396,8 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          deposit_mode?: string | null
+          deposit_value?: number | null
           description?: string | null
           duration_min?: number
           id?: string
@@ -1419,6 +1425,11 @@ export type Database = {
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
+          deposit_amount: number | null
+          deposit_invoice_id: string | null
+          deposit_received_at: string | null
+          deposit_reminded_at: string | null
+          deposit_status: string | null
           end_datetime: string
           from_customer: boolean
           id: string
@@ -1441,6 +1452,11 @@ export type Database = {
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
+          deposit_amount?: number | null
+          deposit_invoice_id?: string | null
+          deposit_received_at?: string | null
+          deposit_reminded_at?: string | null
+          deposit_status?: string | null
           end_datetime: string
           from_customer?: boolean
           id?: string
@@ -1462,6 +1478,11 @@ export type Database = {
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
+          deposit_amount?: number | null
+          deposit_invoice_id?: string | null
+          deposit_received_at?: string | null
+          deposit_reminded_at?: string | null
+          deposit_status?: string | null
           end_datetime?: string
           from_customer?: boolean
           id?: string
@@ -1477,6 +1498,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "bookings_deposit_invoice_id_fkey"
+            columns: ["deposit_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "bookings_lead_id_fkey"
             columns: ["lead_id"]
@@ -6295,6 +6323,7 @@ export type Database = {
           created_at: string
           current_org_id: string | null
           daily_report_enabled: boolean
+          deposit_settings: NonNullable<Json>
           email: string | null
           email_changed_at: string | null
           email_confirmed_at: string | null
@@ -6346,6 +6375,7 @@ export type Database = {
           created_at?: string
           current_org_id?: string | null
           daily_report_enabled?: boolean
+          deposit_settings?: NonNullable<Json>
           email?: string | null
           email_changed_at?: string | null
           email_confirmed_at?: string | null
@@ -6396,6 +6426,7 @@ export type Database = {
           created_at?: string
           current_org_id?: string | null
           daily_report_enabled?: boolean
+          deposit_settings?: NonNullable<Json>
           email?: string | null
           email_changed_at?: string | null
           email_confirmed_at?: string | null
@@ -6955,9 +6986,11 @@ export type Database = {
           description: string | null
           form_answers: Json | null
           id: string
+          kind: string
           lead_id: string | null
           location: string | null
           photo_urls: string[] | null
+          pro_summary: string | null
           project_type: string | null
           status: string
           timeline: string | null
@@ -6971,9 +7004,11 @@ export type Database = {
           description?: string | null
           form_answers?: Json | null
           id?: string
+          kind?: string
           lead_id?: string | null
           location?: string | null
           photo_urls?: string[] | null
+          pro_summary?: string | null
           project_type?: string | null
           status?: string
           timeline?: string | null
@@ -6986,9 +7021,11 @@ export type Database = {
           description?: string | null
           form_answers?: Json | null
           id?: string
+          kind?: string
           lead_id?: string | null
           location?: string | null
           photo_urls?: string[] | null
+          pro_summary?: string | null
           project_type?: string | null
           status?: string
           timeline?: string | null
@@ -10009,6 +10046,7 @@ export type Database = {
         | "business_card"
         | "marketplace"
         | "ai_assistant"
+        | "photo_quote"
       org_role: "owner" | "admin" | "member"
       priority_level: "critical" | "high" | "medium" | "low"
       recurring_billing_cycle: "per_visit" | "monthly" | "custom"
@@ -10241,6 +10279,7 @@ export const Constants = {
         "business_card",
         "marketplace",
         "ai_assistant",
+        "photo_quote",
       ],
       org_role: ["owner", "admin", "member"],
       priority_level: ["critical", "high", "medium", "low"],

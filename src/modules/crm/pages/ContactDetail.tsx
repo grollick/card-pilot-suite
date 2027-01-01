@@ -27,6 +27,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PhotoQuoteCard from "@/modules/crm/components/PhotoQuoteCard";
 import { format, formatDistanceToNow, addDays } from "date-fns";
 import ActivityComposer from "@/modules/crm/components/ActivityComposer";
 import ContactTimeline, { type TimelineFilter } from "@/modules/crm/components/ContactTimeline";
@@ -212,6 +213,7 @@ export default function ContactDetail() {
 
         {/* RIGHT COLUMN */}
         <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-8 space-y-4">
+          <PhotoQuoteCard leadId={contact.id} />
           <ActivityComposer contactId={contact.id} contactName={contact.name} />
 
           <Tabs value={rightTab} onValueChange={setRightTab}>
@@ -394,7 +396,7 @@ export default function ContactDetail() {
                     ["Email", contact.email],
                     ["Phone", contact.phone],
                     ["Company", contact.company],
-                    ["Source", contact.source === "ai_assistant" ? "AI assistant" : contact.source],
+                    ["Source", contact.source === "ai_assistant" ? "AI assistant" : contact.source === "photo_quote" ? "Photo quote" : contact.source],
                     ["Status", contact.status],
                     ["Lifecycle Stage", (contact as any).lifecycle_stage],
                     ["Lead Score", String((contact as any).lead_score ?? 0)],

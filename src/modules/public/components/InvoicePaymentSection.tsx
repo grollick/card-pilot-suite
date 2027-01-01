@@ -18,7 +18,8 @@ export const PAYMENT_METHOD_OPTIONS = [
   { value: "card", label: "Card", phrase: "card" },
   { value: "other", label: "Other", phrase: "another way" },
 ] as const;
-export const methodName = (m?: string | null) => PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? "Other";
+// A deposit paid at booking and later put on the invoice is named as that, not "Other".
+export const methodName = (m?: string | null) => m === "deposit" ? "Deposit paid at booking" : PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.label ?? "Other";
 export const methodPhrase = (m?: string | null) => PAYMENT_METHOD_OPTIONS.find((o) => o.value === m)?.phrase ?? "another way";
 
 export interface InvoiceReport {

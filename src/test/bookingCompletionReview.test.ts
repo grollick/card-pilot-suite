@@ -10,7 +10,8 @@ describe("completed booking review requests", () => {
   });
 
   it("queues the review request after the booking status is updated", () => {
-    const updateAt = createBooking.indexOf('.from("bookings").update({ status })');
+    // The status update (it may carry "deposit received" with it).
+    const updateAt = createBooking.indexOf('const { error: updErr } = await client.from("bookings")');
     const reviewAt = createBooking.indexOf('status === "completed" ? "review-request"');
     const queueAt = createBooking.indexOf("emailQueued = await queueCustomerEmail");
     expect(updateAt).toBeGreaterThan(-1);

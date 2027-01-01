@@ -136,3 +136,11 @@
 - [x] 6. Automatic logo clean-up on paid plans (transparent, white, dark, contrast pick, undo).
 - [x] Checks: Gary's card at 375px, three sample logos with an example.com account, all tests.
 - [ ] Not checked: a real email carrying the logo, a live invoice or estimate page, Gary's own admin view. Old unused brand-kit logo file left in storage; Gary's logo has no cleaned copies until he runs the clean-up.
+
+# Photo quote and booking deposits (batch 2, 2027-01-01)
+- [x] Photo quote: card block on every layout, private photos, lead with alert, contact page photos, Reply with estimate, AI summary for the pro.
+- [x] Deposits: settings, per-service choice, booking step, Deposit pending / received, apply to invoice, hourly reminder and optional auto-cancel.
+- [x] Live checks with example.com test accounts (customer, pro, another pro, Free); test data and files removed.
+- [ ] Not checked live: the hourly deposit reminder and auto-cancel (no way to run the hourly check by hand), a real payment on PayPal or Stripe, the emailed invoice page showing the deposit, a real phone camera. The reference "PremSignature" file was not attached, so the block follows each design's own style.
+- [ ] Photos of requests that were started but never sent stay in private storage; a clean-up was not asked for.
+

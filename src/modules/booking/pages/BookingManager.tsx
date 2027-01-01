@@ -35,6 +35,9 @@ import { useCard } from "@/hooks/useCard";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatServicePrice, formatServiceDuration } from "@/lib/serviceDisplay";
+import DepositSettingsCard from "@/modules/booking/components/DepositSettingsCard";
+import { useDepositSettings } from "@/hooks/useDeposits";
+import { depositFor, depositState, formatDeposit } from "@/lib/deposits";
 
 const statusColors: Record<string, string> = {
   requested: "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]",
@@ -57,6 +60,7 @@ export default function BookingManager() {
   const updateBooking = useUpdateBooking();
   const upsertAvailability = useUpsertAvailability();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const { data: depositSetup } = useDepositSettings();
   const { planKey, checkLimit } = usePlanLimits();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState("");
@@ -168,6 +172,31 @@ export default function BookingManager() {
       setBusyId(null);
     }
   };
+  // "Mark deposit received": the pro's own word that the money reached them. It also confirms the booking.
+  const handleDepositReceived = async (b: any) => {
+    setBusyId(b.id);
+    try {
+      const result = await updateBooking.mutateAsync({ id: b.id, status: b.status === "completed" ? "completed" : "confirmed", depositReceived: true });
+      toast.success(bookingStatusMessage(`Deposit of ${formatDeposit(Number(b.deposit_amount))} marked received`, result));
+    } catch {
+      toast.error("Couldn't update the booking. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+  const handleCancelBooking = (bookingId: string) => {
+    if (window.confirm("Cancel this booking? The time opens up again.")) handleStatusChange(bookingId, "cancelled");
+  };
+  const depositBadge = (b: any) => {
+    const state = b.status === "cancelled" ? "none" : depositState(b);
+    if (state === "none") return null;
+    return (
+      <span data-deposit={state} className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${state === "pending" ? "bg-[hsl(var(--warning))]/10 text-[hsl(var(--warning))]" : "bg-primary/10 text-primary"}`}>
+        {state === "pending" ? "Deposit pending" : "Deposit received"} · {formatDeposit(Number(b.deposit_amount))}
+      </span>
+    );
+  };
+  const depositWaiting = (b: any) => b.status !== "cancelled" && depositState(b) === "pending";
   const handleDecline = (bookingId: string) => {
     if (window.confirm("Decline this booking?")) handleStatusChange(bookingId, "cancelled");
   };
@@ -278,6 +307,8 @@ export default function BookingManager() {
         </div>
       )}
 
+      <DepositSettingsCard />
+
       {services.length > 0 && availability.length === 0 && (
         <div className="flex items-center justify-between gap-3 flex-wrap border-l-2 border-primary pl-4">
           <p className="text-sm font-medium">Set your hours so customers can book you</p>
@@ -333,7 +364,18 @@ export default function BookingManager() {
                       )}
                     </div>
                   )}
-                  {isWaiting(b.status) && (
+                  {depositBadge(b)}
+                  {depositWaiting(b) && (
+                    <div className="flex flex-col gap-2">
+                      <Button className="w-full min-h-[44px]" disabled={busyId === b.id} onClick={() => handleDepositReceived(b)}>
+                        {busyId === b.id ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}Mark deposit received
+                      </Button>
+                      <Button variant="outline" className="w-full min-h-[44px]" disabled={busyId === b.id} onClick={() => handleCancelBooking(b.id)}>
+                        Cancel booking
+                      </Button>
+                    </div>
+                  )}
+                  {isWaiting(b.status) && !depositWaiting(b) && (
                     <div className="flex flex-col gap-2">
                       <Button className="w-full min-h-[44px]" disabled={busyId === b.id} onClick={() => handleStatusChange(b.id, "confirmed")}>
                         {busyId === b.id ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}Confirm
@@ -354,7 +396,7 @@ export default function BookingManager() {
                     <th className="text-left p-3 font-medium text-muted-foreground text-xs ">Service</th>
                     <th className="text-left p-3 font-medium text-muted-foreground text-xs">Date & Time</th>
                     <th className="text-left p-3 font-medium text-muted-foreground text-xs">Status</th>
-                    <th className="w-32" />
+                    <th className="w-32" aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
@@ -376,13 +418,24 @@ export default function BookingManager() {
                         </div>
                       </td>
                       <td className="p-3">
-                        <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[b.status] ?? "bg-muted text-muted-foreground"}`}>
-                          {b.status}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${statusColors[b.status] ?? "bg-muted text-muted-foreground"}`}>
+                            {b.status}
+                          </span>
+                          {depositBadge(b)}
+                        </div>
                       </td>
                       <td className="p-3">
                         <div className="flex items-center justify-end gap-1">
-                          {isWaiting(b.status) && (
+                          {depositWaiting(b) && (
+                            <>
+                              <Button size="sm" disabled={busyId === b.id} onClick={() => handleDepositReceived(b)}>
+                                {busyId === b.id ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}Mark deposit received
+                              </Button>
+                              <Button size="sm" variant="outline" disabled={busyId === b.id} onClick={() => handleCancelBooking(b.id)}>Cancel booking</Button>
+                            </>
+                          )}
+                          {isWaiting(b.status) && !depositWaiting(b) && (
                             <Button size="sm" disabled={busyId === b.id} onClick={() => handleStatusChange(b.id, "confirmed")}>
                               {busyId === b.id ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}Confirm
                             </Button>
@@ -428,6 +481,29 @@ export default function BookingManager() {
                       <span className="font-medium text-foreground">{formatServicePrice(s.price)}</span>
                     )}
                   </div>
+                  {depositSetup?.settings.enabled && depositSetup.hasLink && (
+                    <div className="mt-3 pt-3 border-t border-border/60 space-y-2" data-service-deposit={s.id}>
+                      <div className="flex items-center gap-2">
+                        <Select value={s.deposit_mode ?? "default"}
+                          onValueChange={(mode) => updateService.mutate({ id: s.id, deposit_mode: mode === "default" ? null : (mode as "none" | "fixed" | "percent"), deposit_value: mode === "fixed" || mode === "percent" ? Number(s.deposit_value) || 0 : null })}>
+                          <SelectTrigger className="h-9 text-xs" aria-label={`Deposit for ${s.name}`}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="default">Deposit: my usual</SelectItem>
+                            <SelectItem value="none">No deposit</SelectItem>
+                            <SelectItem value="fixed">Fixed amount ($)</SelectItem>
+                            <SelectItem value="percent">Percent of price (%)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {(s.deposit_mode === "fixed" || s.deposit_mode === "percent") && (
+                          <Input type="number" min={0} className="h-9 w-24 text-xs" aria-label={`Deposit value for ${s.name}`} defaultValue={s.deposit_value ?? ""} key={`${s.id}-${s.deposit_mode}-${s.deposit_value}`}
+                            onBlur={(e) => { const n = Number(e.target.value) || 0; if (n !== Number(s.deposit_value)) updateService.mutate({ id: s.id, deposit_value: n }); }} />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">
+                        {depositFor(depositSetup.settings, s) > 0 ? `Customers are asked for ${formatDeposit(depositFor(depositSetup.settings, s))} when they book this.` : "No deposit is asked for this service."}
+                      </p>
+                    </div>
+                  )}
                 </motion.div>
               ))}
             </div>

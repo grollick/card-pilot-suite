@@ -247,6 +247,7 @@ export default function ContactsPage() {
             <SelectItem value="all">All Sources</SelectItem>
             <SelectItem value="card_form">Card Form</SelectItem>
             <SelectItem value="ai_assistant">AI assistant</SelectItem>
+            <SelectItem value="photo_quote">Photo quote</SelectItem>
             <SelectItem value="booking">Booking</SelectItem>
             <SelectItem value="manual">Manual</SelectItem>
             <SelectItem value="import">Import</SelectItem>

@@ -19,6 +19,8 @@ import {
 } from "@/hooks/useInvoices";
 import { methodName, methodPhrase } from "@/modules/public/components/InvoicePaymentSection";
 import { useInvoicePayments, useRecordPayment, useInvoicePaymentLink } from "@/hooks/useInvoicePayments";
+import { useApplyDeposit, useUnappliedDeposits } from "@/hooks/useDeposits";
+import { formatDeposit } from "@/lib/deposits";
 import { useContacts } from "@/hooks/useContacts";
 import { useJobs } from "@/hooks/useJobs";
 import { usePlanLimits } from "@/hooks/usePlanLimits";
@@ -651,6 +653,10 @@ function InvoicePaymentPanel({ invoice, invoiceId, grandTotal }: { invoice: any;
   const amountPaid = Number(invoice.amount_paid ?? 0);
   const remaining = Math.max(0, grandTotal - amountPaid);
   const isPaid = invoice.status === "paid";
+  // A deposit this customer paid at booking that is not on an invoice yet.
+  const { data: deposits = [] } = useUnappliedDeposits(invoice.lead_id);
+  const applyDeposit = useApplyDeposit();
+  const depositPaid = payments.filter((p: any) => p.payment_method === "deposit").reduce((n: number, p: any) => n + (Number(p.amount) || 0), 0);
 
   return (
     <div className="dash-card p-5 space-y-3">
@@ -673,6 +679,21 @@ function InvoicePaymentPanel({ invoice, invoiceId, grandTotal }: { invoice: any;
           </div>
         )}
       </div>
+
+      {depositPaid > 0 && (
+        <p className="text-xs text-foreground" data-testid="invoice-deposit-paid">Includes a {formatDeposit(depositPaid)} deposit already paid at booking.</p>
+      )}
+      {!isPaid && invoice.status !== "cancelled" && deposits.map((d) => (
+        <div key={d.id} className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-2" data-testid="invoice-apply-deposit">
+          <p className="text-xs text-foreground">
+            This customer paid a {formatDeposit(Number(d.deposit_amount))} deposit for their {format(new Date(d.start_datetime), "MMM d")} booking.
+          </p>
+          <Button size="sm" className="w-full" disabled={applyDeposit.isPending}
+            onClick={() => applyDeposit.mutate({ invoice: { id: invoiceId, grand_total: grandTotal, amount_paid: amountPaid, lead_id: invoice.lead_id, invoice_number: invoice.invoice_number }, deposit: d })}>
+            Apply {formatDeposit(Number(d.deposit_amount))} deposit to this invoice
+          </Button>
+        </div>
+      ))}
 
       {invoice.paid_at && (
         <p className="text-xs text-primary">

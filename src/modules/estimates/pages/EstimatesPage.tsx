@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useInvoices } from "@/hooks/useInvoices";
 import { invoiceByEstimate } from "@/lib/invoicedEstimates";
 import SendEstimateDialog from "@/modules/estimates/components/SendEstimateDialog";
@@ -75,6 +75,18 @@ export default function EstimatesPage() {
     return () => window.removeEventListener("estimate:send", onSend);
   }, []);
   const [editId, setEditId] = useState<string | null>(null);
+  // Arriving from a contact ("Send Estimate") or a photo quote ("Reply with estimate"): a new estimate opens for that customer.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [startFor, setStartFor] = useState<{ leadId?: string; quoteId?: string }>({});
+  useEffect(() => {
+    const lead = searchParams.get("lead");
+    const quote = searchParams.get("quote");
+    if (!lead && !quote) return;
+    setStartFor({ leadId: lead || undefined, quoteId: quote || undefined });
+    setEditId(null);
+    setDialogOpen(true);
+    setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete("lead"); next.delete("quote"); return next; }, { replace: true });
+  }, [searchParams, setSearchParams]);
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [confirmAction, setConfirmAction] = useState<{
@@ -551,8 +563,10 @@ export default function EstimatesPage() {
 
       <EstimateBuilderDialog
         open={dialogOpen}
-        onOpenChange={setDialogOpen}
+        onOpenChange={(o) => { setDialogOpen(o); if (!o) setStartFor({}); }}
         editId={editId}
+        defaultLeadId={startFor.leadId}
+        photoQuoteId={editId ? undefined : startFor.quoteId}
       />
       <SendEstimateDialog estimate={sendEstimate} onOpenChange={(o) => { if (!o) setSendEstimate(null); }} />
 
