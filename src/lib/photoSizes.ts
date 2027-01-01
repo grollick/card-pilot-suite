@@ -1,5 +1,5 @@
 import {
-  CARD_TEMPLATES_V2, COVER_VIDEO_LIMITS, MODERN_PHOTO_BOXES, ORIGINAL_PHOTO_BOXES, PROJECT_COMPARE_BOX, WHOLE_CARD_TEMPLATES, getWholeTemplate,
+  CARD_TEMPLATES_V2, COVER_VIDEO_LIMITS, MODERN_PHOTO_BOXES, ORIGINAL_PHOTO_BOXES, PROJECT_COMPARE_BOX, WHOLE_CARD_TEMPLATES, getWholeTemplate, videoLengthText,
   type PhotoBox, type TemplatePhotoBoxes,
 } from "./cardTemplates";
 
@@ -113,7 +113,7 @@ export function photoHintText(advice: PhotoAdvice): string {
   if (advice.spot === "logo") return `Square or wide logo, PNG or SVG with a transparent background works best, at least ${LOGO_MIN_PX} px.`;
   const size = `${advice.w} × ${advice.h} px (${advice.shape})`;
   if (advice.spot === "coverVideo") {
-    return `Best: ${size}, MP4 or WebM, up to ${COVER_VIDEO_LIMITS.maxSeconds} seconds and ${Math.round(COVER_VIDEO_LIMITS.maxBytes / 1024 / 1024)} MB.`;
+    return `Best: ${size}, MP4 or WebM, up to ${videoLengthText()} and ${Math.round(COVER_VIDEO_LIMITS.maxBytes / 1024 / 1024)} MB.`;
   }
   const line = `Best: ${size}, JPG or PNG, under 5 MB.`;
   return advice.shown ? line : `${line} ${NOT_SHOWN[advice.spot] ?? ""}`.trim();

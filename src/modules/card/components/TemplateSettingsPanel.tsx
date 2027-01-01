@@ -24,7 +24,7 @@ export const cardAssetPath = (url: string): string | null => {
 /** Why a chosen file cannot be a card video (the cover video or a clip), or null when it can. Length is checked separately, once the browser has read it. */
 export function coverVideoProblem(file: { type: string; size: number }): string | null {
   if (!(COVER_VIDEO_LIMITS.types as readonly string[]).includes(file.type)) return "Choose an MP4 or WebM video.";
-  if (file.size > COVER_VIDEO_LIMITS.maxBytes) return "That video is over 25 MB. Trim it or export it smaller, then try again.";
+  if (file.size > COVER_VIDEO_LIMITS.maxBytes) return `That video is over ${Math.round(COVER_VIDEO_LIMITS.maxBytes / 1024 / 1024)} MB. Trim it or export it smaller, then try again.`;
   return null;
 }
 

@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import PhotoSizeHint from "@/components/PhotoSizeHint";
 import { videoSizeOf } from "@/lib/photoSizes";
 import {
-  COVER_VIDEO_LIMITS, MAX_EXTRA_CLIPS, clipLimitProblem, clipTime, isVideoTemplate, type CardVideo, type CardVideoClip, type WholeCardTemplate,
+  COVER_VIDEO_LIMITS, MAX_EXTRA_CLIPS, clipLimitProblem, clipTime, isVideoTemplate, videoLengthText, type CardVideo, type CardVideoClip, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { cardAssetPath, coverVideoProblem } from "./TemplateSettingsPanel";
 
@@ -27,7 +27,7 @@ export const videoSeconds = (file: File) => new Promise<number>((resolve) => {
 
 /** Why a chosen file is too long, or null. A length the browser could not read is let through; the size limit still holds. */
 export const videoLengthProblem = (seconds: number): string | null =>
-  Number.isFinite(seconds) && seconds > COVER_VIDEO_LIMITS.maxSeconds + 0.5 ? `Keep the video to ${COVER_VIDEO_LIMITS.maxSeconds} seconds or less.` : null;
+  Number.isFinite(seconds) && seconds > COVER_VIDEO_LIMITS.maxSeconds + 0.5 ? `Keep the video to ${videoLengthText()} or less.` : null;
 
 /**
  * The card's videos, in the hero's settings: the cover video on any video template, and the extra
@@ -166,7 +166,7 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
             {busy === "clip" ? "Uploading" : video.clips.length >= MAX_EXTRA_CLIPS ? "All three clips added" : "Add a clip"}
           </Button>
           <p data-photo-hint="clip" className="text-[11px] leading-snug text-muted-foreground">
-            Each clip: MP4 or WebM, up to {COVER_VIDEO_LIMITS.maxSeconds} seconds and {Math.round(COVER_VIDEO_LIMITS.maxBytes / 1024 / 1024)} MB.
+            Each clip: MP4 or WebM, up to {videoLengthText()} and {Math.round(COVER_VIDEO_LIMITS.maxBytes / 1024 / 1024)} MB.
           </p>
         </div>
       )}

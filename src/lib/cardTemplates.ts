@@ -1333,7 +1333,11 @@ export function withTemplateSettings(themeJson: Record<string, any> | null | und
 }
 
 /** A card video (the cover video and each extra clip): what the editor accepts. The storage bucket refuses anything larger. */
-export const COVER_VIDEO_LIMITS = { maxBytes: 25 * 1024 * 1024, maxSeconds: 30, types: ["video/mp4", "video/webm"] } as const;
+export const COVER_VIDEO_LIMITS = { maxBytes: 100 * 1024 * 1024, maxSeconds: 120, types: ["video/mp4", "video/webm"] } as const;
+
+/** How to say the length limit in plain words: "2 minutes" rather than "120 seconds". */
+export const videoLengthText = (seconds: number = COVER_VIDEO_LIMITS.maxSeconds): string =>
+  seconds % 60 === 0 ? (seconds === 60 ? "1 minute" : `${seconds / 60} minutes`) : `${seconds} seconds`;
 
 // ── Card videos (theme_json.video): one cover video and up to three extra clips, shared by every video template ──
 

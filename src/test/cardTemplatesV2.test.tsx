@@ -596,11 +596,11 @@ describe("batch 2 templates", () => {
       expect(renderTop("cinematic", {}, VIDEO).querySelector("[data-v2-video]")).not.toBeNull();
     });
 
-    it("accepts MP4 or WebM up to 25 MB and 30 seconds, nothing else", () => {
-      expect(COVER_VIDEO_LIMITS).toMatchObject({ maxBytes: 25 * 1024 * 1024, maxSeconds: 30 });
-      expect(coverVideoProblem({ type: "video/mp4", size: 25 * 1024 * 1024 })).toBeNull();
+    it("accepts MP4 or WebM up to 100 MB and 2 minutes, nothing else", () => {
+      expect(COVER_VIDEO_LIMITS).toMatchObject({ maxBytes: 100 * 1024 * 1024, maxSeconds: 120 });
+      expect(coverVideoProblem({ type: "video/mp4", size: 100 * 1024 * 1024 })).toBeNull();
       expect(coverVideoProblem({ type: "video/webm", size: 1024 })).toBeNull();
-      expect(coverVideoProblem({ type: "video/mp4", size: 25 * 1024 * 1024 + 1 })).toMatch(/25 MB/);
+      expect(coverVideoProblem({ type: "video/mp4", size: 100 * 1024 * 1024 + 1 })).toMatch(/100 MB/);
       expect(coverVideoProblem({ type: "video/quicktime", size: 1024 })).toMatch(/MP4 or WebM/);
       expect(cardAssetPath("https://x.example.com/storage/v1/object/public/card-assets/u1/cover-video-1.mp4?t=2")).toBe("u1/cover-video-1.mp4");
     });

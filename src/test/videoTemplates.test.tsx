@@ -313,12 +313,13 @@ describe("card videos saved on the card", () => {
     expect(templateSettingsFor(many, "horizon").video).toBeUndefined();
   });
 
-  it("every video keeps the 25 MB and 30 second limits", () => {
-    expect(COVER_VIDEO_LIMITS).toMatchObject({ maxBytes: 25 * 1024 * 1024, maxSeconds: 30 });
-    expect(coverVideoProblem({ type: "video/mp4", size: 25 * 1024 * 1024 + 1 })).toMatch(/25 MB/);
+  it("every video keeps the 100 MB and 2 minute limits", () => {
+    expect(COVER_VIDEO_LIMITS).toMatchObject({ maxBytes: 100 * 1024 * 1024, maxSeconds: 120 });
+    expect(coverVideoProblem({ type: "video/mp4", size: 100 * 1024 * 1024 })).toBeNull();
+    expect(coverVideoProblem({ type: "video/mp4", size: 100 * 1024 * 1024 + 1 })).toMatch(/100 MB/);
     expect(coverVideoProblem({ type: "video/quicktime", size: 10 })).toMatch(/MP4 or WebM/);
-    expect(videoLengthProblem(30)).toBeNull();
-    expect(videoLengthProblem(31)).toMatch(/30 seconds/);
+    expect(videoLengthProblem(120)).toBeNull();
+    expect(videoLengthProblem(121)).toMatch(/2 minutes/);
     expect(videoLengthProblem(NaN)).toBeNull();
     expect(clipTime(22)).toBe("0:22");
     expect(clipTime(75.9)).toBe("1:15");
@@ -344,7 +345,7 @@ describe("video settings in the editor", () => {
     expect(document.querySelector(`[data-video-settings="${id}"]`)).not.toBeNull();
     expect(screen.getByRole("button", { name: id === "video-bubble" ? "Add your intro video" : "Add a cover video" })).toBeTruthy();
     expect(document.querySelector('[data-photo-hint="coverVideo"]')!.textContent).toBe(photoHintText(photoAdvice("coverVideo", id)));
-    expect(document.querySelector('[data-photo-hint="coverVideo"]')!.textContent).toMatch(/MP4 or WebM, up to 30 seconds and 25 MB\.$/);
+    expect(document.querySelector('[data-photo-hint="coverVideo"]')!.textContent).toMatch(/MP4 or WebM, up to 2 minutes and 100 MB\.$/);
     // Extra clips only where the template shows them.
     expect(!!document.querySelector("[data-video-clips]")).toBe(id === "video-split" || id === "video-showcase");
   });

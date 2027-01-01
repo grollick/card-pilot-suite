@@ -88,7 +88,7 @@ describe("picture size advice", () => {
     expect(photoHintText(photoAdvice("gallery", "story"))).toBe("Best: 900 × 1600 px (tall 9:16), JPG or PNG, under 5 MB.");
     expect(photoHintText(photoAdvice("compare", "before_after"))).toBe("Best: 1200 × 1200 px (square), JPG or PNG, under 5 MB.");
     expect(photoHintText(photoAdvice("compare", "horizon"))).toBe("Best: 1200 × 900 px (wide 4:3), JPG or PNG, under 5 MB.");
-    expect(photoHintText(photoAdvice("coverVideo", "cinematic"))).toBe("Best: 720 × 1280 px (tall 9:16), MP4 or WebM, up to 30 seconds and 25 MB.");
+    expect(photoHintText(photoAdvice("coverVideo", "cinematic"))).toBe("Best: 720 × 1280 px (tall 9:16), MP4 or WebM, up to 2 minutes and 100 MB.");
     expect(photoHintText(photoAdvice("logo"))).toBe(LOGO_TEXT);
   });
 
@@ -179,14 +179,14 @@ describe("picture size hints on screen", () => {
     const base = { settings: {}, fonts: {}, onSettings: () => {}, onFonts: () => {} };
     const noVideo = { cover: null, clips: [] };
     render(<CardVideoPanel template={getWholeTemplate("cinematic")!} video={noVideo} onChange={() => {}} />);
-    expect(hint("coverVideo")).toBe("Best: 720 × 1280 px (tall 9:16), MP4 or WebM, up to 30 seconds and 25 MB.");
+    expect(hint("coverVideo")).toBe("Best: 720 × 1280 px (tall 9:16), MP4 or WebM, up to 2 minutes and 100 MB.");
     cleanup();
     // The round video on Video Bubble is square; the band on Letterbox is wide.
     render(<CardVideoPanel template={getWholeTemplate("video-bubble")!} video={noVideo} onChange={() => {}} />);
-    expect(hint("coverVideo")).toBe("Best: 1080 × 1080 px (square), MP4 or WebM, up to 30 seconds and 25 MB.");
+    expect(hint("coverVideo")).toBe("Best: 1080 × 1080 px (square), MP4 or WebM, up to 2 minutes and 100 MB.");
     cleanup();
     render(<CardVideoPanel template={getWholeTemplate("letterbox")!} video={noVideo} onChange={() => {}} />);
-    expect(hint("coverVideo")).toBe("Best: 1280 × 720 px (wide 16:9), MP4 or WebM, up to 30 seconds and 25 MB.");
+    expect(hint("coverVideo")).toBe("Best: 1280 × 720 px (wide 16:9), MP4 or WebM, up to 2 minutes and 100 MB.");
     cleanup();
     render(<TemplateSettingsPanel template={getWholeTemplate("brand_studio")!} hasLogo={false} {...base} />);
     expect(hint("logo")).toBe(LOGO_TEXT);
