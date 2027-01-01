@@ -58,9 +58,11 @@ export function useVerificationChecklist() {
         supabase.from("leads").select("id").eq("user_id", uid).limit(5),
         supabase.from("bookings").select("id").eq("user_id", uid).limit(3),
         // What the badge really counts: a confirmed or completed booking with a customer who came in
-        // through the card, or a review left through the review form. The server makes the final call.
+        // through the card and confirmed it from their booking email, or a review left through the
+        // review form. The server makes the final call.
         supabase.from("bookings").select("id, leads!inner(from_customer)").eq("user_id", uid)
-          .in("status", ["confirmed", "completed"]).eq("from_customer", true).eq("leads.from_customer", true).limit(1),
+          .in("status", ["confirmed", "completed"]).eq("from_customer", true).eq("leads.from_customer", true)
+          .not("customer_confirmed_at", "is", null).limit(1),
         supabase.from("reviews").select("id").eq("user_id", uid).eq("from_customer", true).limit(1),
       ]);
 

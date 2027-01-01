@@ -7,12 +7,18 @@ import { tierOf } from "../_shared/planTiers.ts";
 import { contactBlocked, isByHandSource, FREE_CONTACT_CODE, FREE_CONTACT_MESSAGE } from "../_shared/freeLimits.ts";
 import { formatBookingTimes, queueCustomerEmail, validTimezone } from "./booking-email.ts";
 import { createRequestProof } from "../_shared/push/server.ts";
+import { CONFIRM_TOKEN_RE, confirmLink, hashConfirmToken, needsConfirmLink, newConfirmToken } from "./confirm.ts";
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from "../_shared/demoAccounts.ts";
 
 const StatusSchema = z.object({
   action: z.literal("update_status"),
   bookingId: z.string().uuid(),
   status: z.enum(["pending", "confirmed", "completed", "cancelled", "no_show", "requested"]),
+});
+
+const ConfirmSchema = z.object({
+  action: z.literal("confirm_customer"),
+  token: z.string().regex(CONFIRM_TOKEN_RE),
 });
 
 const json = (data: unknown, status = 200) =>
@@ -103,6 +109,22 @@ serve(async (req) => {
       }
       return json({ success: true, status, emailAttempted: Boolean(templateName), hasEmail: Boolean(email), emailQueued, customerEmail: email });
     }
+    if (body?.action === "confirm_customer") {
+      // The link in the booking email. The token is the only proof; nothing about the booking is returned.
+      const parsed = ConfirmSchema.safeParse(body);
+      if (!parsed.success) return json({ error: "This link isn't valid." }, 400);
+      const url = Deno.env.get("SUPABASE_URL");
+      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (!url || !serviceKey) throw new Error("Missing server configuration");
+      const client = createClient(url, serviceKey);
+      const { data: result, error } = await client.rpc("confirm_booking_customer", { p_hash: await hashConfirmToken(parsed.data.token) });
+      if (error) {
+        console.error("Booking confirmation failed", { error: error.message });
+        return json({ error: "We couldn't confirm that. Please try again." }, 500);
+      }
+      const r = (result ?? {}) as { ok?: boolean; expired?: boolean };
+      return json({ confirmed: r.ok === true, expired: r.expired === true });
+    }
     if (body.action === "capture_lead") {
       const parsed = LeadSchema.safeParse(body);
       if (!parsed.success) return new Response(JSON.stringify({ error: "Please check your contact details." }), {
@@ -130,9 +152,12 @@ serve(async (req) => {
         if (live !== true) return json({ error: "Card not found" }, 404);
       }
       // A pro filling in their own form is saved, but never counts as a customer contact.
-      const metaJson = callerIsOwner && !isByHandSource(input.source)
-        ? { ...input.metaJson, self_submitted: true }
-        : Object.fromEntries(Object.entries(input.metaJson).filter(([k]) => k !== "self_submitted"));
+      // `by_owner` (server-set, never taken from the request) tells the database the signed-in owner
+      // added this themselves; anything else that matches a saved contact is marked "not confirmed".
+      const callerMeta = Object.fromEntries(Object.entries(input.metaJson).filter(([k]) => k !== "self_submitted" && k !== "by_owner"));
+      const metaJson = !callerIsOwner ? callerMeta
+        : isByHandSource(input.source) ? { ...callerMeta, by_owner: true }
+        : { ...callerMeta, by_owner: true, self_submitted: true };
       // Free cap: only a contact the signed-in owner adds by hand (card scan) is limited.
       // A lead from a customer is always saved, whatever the plan or the count.
       if (isByHandSource(input.source)) {
@@ -302,6 +327,8 @@ serve(async (req) => {
 
     // ── Create booking ──
     const bookingId = crypto.randomUUID();
+    // Proof that the customer is real: a link in their booking email. Only its hash is saved.
+    const confirmToken = needsConfirmLink({ selfBooked, email: customer_email }) ? newConfirmToken() : null;
     const { data: booking, error: bookingError } = await supabase
       .from("bookings")
       .insert({
@@ -317,6 +344,7 @@ serve(async (req) => {
         status: "requested",
         // Server-set: this booking came from a customer through the booking form.
         from_customer: !selfBooked,
+        customer_confirm_hash: confirmToken ? await hashConfirmToken(confirmToken) : null,
         timezone: bookingTimezone,
       })
       .select("id, start_datetime, end_datetime")
@@ -364,6 +392,7 @@ serve(async (req) => {
           time,
           providerName,
           handle: providerProfile?.handle || handle,
+          confirmUrl: confirmToken ? confirmLink(providerProfile?.handle || handle, confirmToken) : undefined,
         });
       } catch (emailErr) {
         // Non-fatal — booking was already created

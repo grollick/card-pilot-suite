@@ -41,6 +41,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { captureLead } from "@/lib/captureLead";
 import { obfuscateEmail, maskPhone, detectBot } from "@/lib/contactProtection";
 import { toast } from "sonner";
+import { useBookingConfirmLink } from "@/hooks/useBookingConfirmLink";
 import ExampleCardBanner from "@/components/ExampleCardBanner";
 import { ExampleCardContext, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
 import { downloadVCard } from "@/lib/vcard";
@@ -177,6 +178,7 @@ export default function PublicCard() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data, isLoading, isError } = usePublicCard(handle, cardSlug);
+  useBookingConfirmLink();
 
   // Card pages carry their own description; take the site-wide default out while one is shown.
   useEffect(() => {

@@ -26,6 +26,8 @@ interface BookingConfirmationProps {
   time?: string
   providerName?: string
   handle?: string
+  /** Link that proves this request came from the person at this address. */
+  confirmUrl?: string
 }
 
 const BookingConfirmationEmail = ({
@@ -35,6 +37,7 @@ const BookingConfirmationEmail = ({
   time,
   providerName,
   handle,
+  confirmUrl,
 }: BookingConfirmationProps) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -79,7 +82,24 @@ const BookingConfirmationEmail = ({
             </Text>
           )}
         </Section>
-        {handle && (
+        {confirmUrl ? (
+          <>
+            <Button style={button} href={confirmUrl}>
+              Yes, this was me →
+            </Button>
+            <Text style={confirmNote}>
+              One tap tells {providerName || 'the provider'} this request really came from you. Your
+              booking request stands either way. Didn't ask for this? Just ignore this email.
+            </Text>
+            {handle && (
+              <Text style={confirmNote}>
+                <Link href={`https://guzzl.pro/${handle}`} style={findProLink}>
+                  View business card
+                </Link>
+              </Text>
+            )}
+          </>
+        ) : handle && (
           <Button
             style={button}
             href={`https://guzzl.pro/${handle}`}
@@ -182,6 +202,12 @@ const button = {
   borderRadius: '10px',
   padding: '14px 28px',
   textDecoration: 'none',
+}
+const confirmNote = {
+  fontSize: '13px',
+  color: 'hsl(220, 9%, 46%)',
+  lineHeight: '1.6',
+  margin: '16px 0 0',
 }
 const hr = {
   borderColor: '#eaeaea',

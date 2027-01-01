@@ -185,7 +185,7 @@ export default function TrustSettings() {
           <TrustItemCard kind="licence" item={of("licence")} userId={user.id} />
           <TrustItemCard kind="insurance" item={of("insurance")} userId={user.id} />
           <p className="text-xs text-muted-foreground">
-            The panel shows on cards using a Premium design. Your customer rating appears there with 3 or more customer reviews, and jobs booked with 5 or more confirmed bookings made through your card.
+            The panel shows on cards using a Premium design. Your customer rating appears there with 3 or more customer reviews, and jobs booked with 5 or more confirmed bookings made through your card. A booking counts once the customer taps "Yes, this was me" in their booking email.
             We remind you 30 and 7 days before anything expires.
           </p>
         </>

@@ -1,4 +1,4 @@
 # supabase/functions
 - A picture fetched from another website goes through `fetchPublicImage` in `_shared/safeUrl.ts` (https, DNS-checked on every redirect hop, size, time and picture-type limits), and AI functions take only an uploaded or app-stored image (`isOwnImageUrl`), so the server never fetches an address the caller chose unchecked.
 - Edge functions and database triggers are the only writers of `autopilot_log`, `daily_metrics`, `automation_runs`, new `scheduled_followups` and recurring-plan visit counters (browsers have read access only), so shown totals cannot be faked.
-- Admin actions check the role through `_shared/adminAccess.ts` (role and not suspended), and only `create-booking` sets `bookings.from_customer`, so a suspended admin's open session and a pro's self-made booking never count.
+- Admin actions check the role through `_shared/adminAccess.ts` (role and not suspended), and only `create-booking` sets `bookings.from_customer` and, through the emailed link (`create-booking/confirm.ts`), `customer_confirmed_at`, which every badge, jobs and referral count requires, so a suspended admin's open session and a booking nobody proved never count.

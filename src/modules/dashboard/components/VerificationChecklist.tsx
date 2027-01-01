@@ -14,7 +14,7 @@ const STEPS = [
   { key: "hasAvatar", label: "Upload a profile photo", path: "/app/settings" },
   { key: "hasPhone", label: "Add phone number", path: "/app/settings" },
   { key: "hasCard", label: "Publish your card", path: "/app/card" },
-  { key: "hasActivity", label: "Get a confirmed booking or a customer review", path: "" },
+  { key: "hasActivity", label: "Get a booking your customer confirmed by email, or a customer review", path: "" },
 ] as const;
 
 export default function VerificationChecklist() {

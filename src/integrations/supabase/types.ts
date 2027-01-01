@@ -1408,6 +1408,8 @@ export type Database = {
       bookings: {
         Row: {
           created_at: string
+          customer_confirm_hash: string | null
+          customer_confirmed_at: string | null
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
@@ -1428,6 +1430,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          customer_confirm_hash?: string | null
+          customer_confirmed_at?: string | null
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
@@ -1447,6 +1451,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          customer_confirm_hash?: string | null
+          customer_confirmed_at?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
@@ -2651,6 +2657,7 @@ export type Database = {
           occurred_at: string
           org_id: string | null
           related_id: string | null
+          sender_unconfirmed: boolean
           title: string
           user_id: string
         }
@@ -2665,6 +2672,7 @@ export type Database = {
           occurred_at?: string
           org_id?: string | null
           related_id?: string | null
+          sender_unconfirmed?: boolean
           title: string
           user_id: string
         }
@@ -2678,6 +2686,7 @@ export type Database = {
           occurred_at?: string
           org_id?: string | null
           related_id?: string | null
+          sender_unconfirmed?: boolean
           title?: string
           user_id?: string
         }
@@ -9220,6 +9229,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      confirm_booking_customer: { Args: { p_hash: string }; Returns: Json }
       create_notification: {
         Args: {
           p_body: string
