@@ -403,14 +403,22 @@ function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: Sec
   const { user } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const replaceIndex = useRef<number | null>(null);
-  const [pending, setPending] = useState<{ src: string; index: number | null } | null>(null);
+  const [pending, setPending] = useState<{ src: string; index: number | null; remaining: File[]; position: number; total: number } | null>(null);
   const [uploading, setUploading] = useState(false);
   useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.src); }, [pending]);
   const images = draft.images || [];
   // Each picture's real size, read once its preview loads, for the gentle "a bit small" and "will be cropped" notes.
   const [sizes, setSizes] = useState<Record<string, { w: number; h: number }>>({});
   const advice = photoAdvice("gallery", photoTemplateId);
-  const pickPhoto = (index: number | null) => { replaceIndex.current = index; fileInput.current?.click(); };
+  const pickPhoto = (index: number | null) => {
+    replaceIndex.current = index;
+    if (fileInput.current) { fileInput.current.multiple = index === null; fileInput.current.click(); }
+  };
+  const nextPhoto = () => {
+    if (!pending) return;
+    const [file, ...remaining] = pending.remaining;
+    setPending(file ? { src: URL.createObjectURL(file), index: null, remaining, position: pending.position + 1, total: pending.total } : null);
+  };
   const uploadPhoto = async (blob: Blob, fit?: MediaFit) => {
     if (!user || !pending || uploading) return;
     setUploading(true);
@@ -421,7 +429,7 @@ function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: Sec
       const { data } = supabase.storage.from("card-assets").getPublicUrl(path);
       const url = data.publicUrl + (fit === "contain" ? "#guzzl-fit=contain" : "");
       setDraft({ ...draft, images: pending.index === null ? [...images, { url, caption: "" }] : images.map((img, i) => i === pending.index ? { ...img, url } : img) });
-      setPending(null);
+      nextPhoto();
       toast.success("Photo added. Save Changes to keep it on your card.");
     } catch (error: any) {
       toast.error(error?.message || "The photo did not upload. Try again.");
@@ -443,12 +451,14 @@ function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: Sec
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">Upload photos from your phone or computer. Choose how each one fits before adding it.</p>
-      <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Gallery photo file" onChange={(e) => {
-        const file = e.target.files?.[0]; e.target.value = "";
+      <p className="text-xs text-muted-foreground">Select several photos at once from your phone or computer. Choose how each one fits before adding it. Cancel skips that photo.</p>
+      <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Gallery photo file" onChange={(e) => {
+        const selected = Array.from(e.target.files ?? []); e.target.value = "";
+        const valid = selected.filter((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type));
+        if (valid.length !== selected.length) toast.error("Choose JPG, PNG or WebP photos. Other files were skipped.");
+        const [file, ...remaining] = replaceIndex.current === null ? valid : valid.slice(0, 1);
         if (!file) return;
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { toast.error("Choose a JPG, PNG or WebP photo."); return; }
-        setPending({ src: URL.createObjectURL(file), index: replaceIndex.current });
+        setPending({ src: URL.createObjectURL(file), index: replaceIndex.current, remaining, position: 1, total: remaining.length + 1 });
       }} />
       <Button type="button" variant="outline" className="w-full h-11" disabled={uploading || !!pending} onClick={() => pickPhoto(null)}>
         {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} {uploading ? "Uploading photo" : "Upload photo"}
@@ -487,7 +497,7 @@ function GalleryEditor({ draft, setDraft, photoTemplateId = null }: { draft: Sec
       <Button variant="outline" size="sm" disabled={uploading || !!pending} className="w-full" onClick={addImage}>
         <Plus className="h-4 w-4 mr-1" /> Add image link
       </Button>
-      <ImageCropDialog open={!!pending} imageSrc={pending?.src ?? ""} title="Fit gallery photo" best={{ aspect: advice.box[0] / advice.box[1], label: "Best fit" }} onClose={() => { if (!uploading) setPending(null); }} onCropComplete={uploadPhoto} />
+      <ImageCropDialog key={pending?.src ?? "empty"} open={!!pending} imageSrc={pending?.src ?? ""} title={pending && pending.total > 1 ? `Fit gallery photo (${pending.position} of ${pending.total})` : "Fit gallery photo"} best={{ aspect: advice.box[0] / advice.box[1], label: "Best fit" }} onClose={() => { if (!uploading) nextPhoto(); }} onCropComplete={uploadPhoto} />
     </div>
   );
 }
