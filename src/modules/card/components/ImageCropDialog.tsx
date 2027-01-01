@@ -12,6 +12,8 @@ import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Circle, Square, RectangleHorizontal, Loader2, Maximize } from "lucide-react";
+import MediaFitChoices from "./MediaFitChoices";
+import { wholeMediaRect, type MediaFit } from "@/lib/mediaFit";
 
 type PresetItem = {
   label: string;
@@ -39,7 +41,7 @@ interface ImageCropDialogProps {
   open: boolean;
   imageSrc: string;
   onClose: () => void;
-  onCropComplete: (blob: Blob) => void;
+  onCropComplete: (blob: Blob, fit?: MediaFit) => void;
   aspect?: number;
   title?: string;
   /** The shape the card's template shows this picture in, offered first when it is not one of the usual shapes. */
@@ -70,6 +72,18 @@ async function getCroppedBlob(imageSrc: string, crop: Area): Promise<Blob> {
   });
 }
 
+export async function getWholeBlob(imageSrc: string, aspect: number): Promise<Blob> {
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  await new Promise<void>((resolve, reject) => { image.onload = () => resolve(); image.onerror = reject; image.src = imageSrc; });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(Math.max(image.width, image.height * aspect)));
+  canvas.height = Math.max(1, Math.round(canvas.width / aspect));
+  const r = wholeMediaRect(image.width, image.height, canvas.width, canvas.height);
+  canvas.getContext("2d")!.drawImage(image, r.x, r.y, r.width, r.height);
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not prepare the picture")), "image/png"));
+}
+
 export default function ImageCropDialog({
   open,
   imageSrc,
@@ -83,19 +97,22 @@ export default function ImageCropDialog({
   const [zoom, setZoom] = useState(1);
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
   const [processing, setProcessing] = useState(false);
+  const [fit, setFit] = useState<MediaFit>("cover");
+  const [error, setError] = useState<string | null>(null);
   const isWide = _initialAspect > 1.1;
   const usual = isWide ? COVER_PRESETS : PROFILE_PRESETS;
-  const presets: PresetItem[] = best && Math.abs((usual[0].aspect ?? 0) - best.aspect) > 0.02
+  const presets: PresetItem[] = best
     ? [{ label: best.label, value: "best", aspect: best.aspect, shape: "rect", icon: RectangleHorizontal }, ...usual]
     : usual;
   const [activePreset, setActivePreset] = useState(presets[0].value);
   // Each time it opens, start from the first shape (the template's own when there is one).
   const firstPreset = presets[0].value;
-  useEffect(() => { if (open) setActivePreset(firstPreset); }, [open, firstPreset]);
+  useEffect(() => { if (open) { setActivePreset(firstPreset); setFit("cover"); setCrop({ x: 0, y: 0 }); setZoom(1); setCroppedArea(null); setError(null); } }, [open, firstPreset, imageSrc]);
   const [customW, setCustomW] = useState("16");
   const [customH, setCustomH] = useState("9");
 
   const currentPreset = presets.find((p) => p.value === activePreset) ?? presets[0];
+  const wholeAspect = best?.aspect ?? _initialAspect;
 
   const resolvedAspect = (() => {
     if (activePreset !== "free") return currentPreset.aspect;
@@ -116,29 +133,28 @@ export default function ImageCropDialog({
   };
 
   const handleConfirm = async () => {
-    if (!croppedArea) return;
+    if (fit === "cover" && !croppedArea) return;
     setProcessing(true);
     try {
-      const blob = await getCroppedBlob(imageSrc, croppedArea);
-      onCropComplete(blob);
+      const blob = fit === "contain" ? await getWholeBlob(imageSrc, wholeAspect) : await getCroppedBlob(imageSrc, croppedArea!);
+      onCropComplete(blob, fit);
     } catch {
-      const res = await fetch(imageSrc);
-      const blob = await res.blob();
-      onCropComplete(blob);
+      setError("The picture could not be prepared. Try another picture.");
     } finally {
       setProcessing(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog modal={false} open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="p-4 pb-2">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
+        <div className="px-4 pb-3"><MediaFitChoices value={fit} onChange={setFit} /></div>
 
         {/* Aspect ratio presets */}
-        <div className="px-4 pb-2 flex flex-wrap gap-1.5">
+        {fit === "cover" && <div className="px-4 pb-2 flex flex-wrap gap-1.5">
           {presets.map((preset) => {
             const Icon = preset.icon;
             const isActive = activePreset === preset.value;
@@ -157,10 +173,10 @@ export default function ImageCropDialog({
               </button>
             );
           })}
-        </div>
+        </div>}
 
         {/* Custom ratio inputs when Free is selected */}
-        {activePreset === "free" && (
+        {fit === "cover" && activePreset === "free" && (
           <div className="px-4 pb-2 flex items-center gap-2">
             <Label className="text-xs text-muted-foreground shrink-0">Ratio</Label>
             <Input
@@ -194,7 +210,7 @@ export default function ImageCropDialog({
         )}
 
         <div className="relative w-full h-72 bg-muted">
-          <Cropper
+          {fit === "contain" ? <div className="absolute inset-4 flex items-center justify-center"><div style={{ aspectRatio: wholeAspect, width: `min(100%, ${256 * wholeAspect}px)`, maxHeight: 256, background: "#0b1020" }}><img src={imageSrc} alt="Whole upload preview" style={{ width: "100%", height: "100%", aspectRatio: wholeAspect, objectFit: "contain" }} /></div></div> : <Cropper
             image={imageSrc}
             crop={crop}
             zoom={zoom}
@@ -204,10 +220,10 @@ export default function ImageCropDialog({
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={onCropDone}
-          />
+          />}
         </div>
 
-        <div className="px-4 py-3 space-y-1">
+        {fit === "cover" && <div className="px-4 py-3 space-y-1">
           <div className="flex items-center justify-between">
             <Label className="text-xs text-muted-foreground">Zoom</Label>
             <span className="text-xs text-muted-foreground">{zoom.toFixed(1)}×</span>
@@ -220,7 +236,8 @@ export default function ImageCropDialog({
             onValueChange={([v]) => setZoom(v)}
             className="w-full"
           />
-        </div>
+        </div>}
+        {error && <p role="alert" className="px-4 py-2 text-sm text-destructive">{error}</p>}
 
         <DialogFooter className="p-4 pt-2 gap-2">
           <Button variant="outline" size="sm" onClick={onClose} disabled={processing}>

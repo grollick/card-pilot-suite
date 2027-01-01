@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Play, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,15 @@ import {
   COVER_VIDEO_LIMITS, MAX_EXTRA_CLIPS, clipLimitProblem, clipTime, isVideoTemplate, videoLengthText, type CardVideo, type CardVideoClip, type WholeCardTemplate,
 } from "@/lib/cardTemplates";
 import { cardAssetPath, coverVideoProblem } from "./TemplateSettingsPanel";
+import MediaFitChoices from "./MediaFitChoices";
+import { mediaFitOf, type MediaFit } from "@/lib/mediaFit";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
+export function videoPreviewRatio(template: WholeCardTemplate, clips: number, kind: "cover" | "clip") {
+  if (template.id === "video-showcase") return kind === "clip" || clips > 0 ? 186 / 336 : 358 / 324;
+  const box = template.photo?.video ?? template.photo?.cover;
+  return box ? box[0] / box[1] : 16 / 9;
+}
 
 const BUCKET = "card-assets";
 
@@ -48,6 +57,9 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
   const clipRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"cover" | "clip" | null>(null);
   const [videoPx, setVideoPx] = useState<{ w: number; h: number } | null>(null);
+  const [pending, setPending] = useState<{ file: File; kind: "cover" | "clip"; url: string } | null>(null);
+  const [fit, setFit] = useState<MediaFit>("cover");
+  useEffect(() => () => { if (pending) URL.revokeObjectURL(pending.url); }, [pending]);
 
   if (!isVideoTemplate(template)) {
     return (
@@ -64,6 +76,16 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
   const wantsClips = (template!.video?.clips ?? 0) > 0;
   const namesShow = wantsClips; // Split Screen and Showcase Wall print the clip's name on the card.
   const removeFile = async (url: string) => { const path = cardAssetPath(url); if (path) await supabase.storage.from(BUCKET).remove([path]); };
+  const choose = async (file: File, kind: "cover" | "clip") => {
+    if (coverRef.current) coverRef.current.value = "";
+    if (clipRef.current) clipRef.current.value = "";
+    const problem = coverVideoProblem(file) || (kind === "clip" ? clipLimitProblem(video.clips.length) : null);
+    if (problem) { toast.error(problem); return; }
+    const tooLong = videoLengthProblem(await videoSeconds(file));
+    if (tooLong) { toast.error(tooLong); return; }
+    setFit("cover");
+    setPending({ file, kind, url: URL.createObjectURL(file) });
+  };
 
   /** Checks a file, uploads it to the pro's own folder and returns the saved clip. */
   const store = async (file: File, kind: "cover" | "clip"): Promise<CardVideoClip | null> => {
@@ -77,7 +99,7 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
     const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, cacheControl: "31536000" });
     if (error) throw error;
     const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-    return { url: data.publicUrl, label: "", seconds: Number.isFinite(seconds) ? Math.round(seconds * 10) / 10 : null };
+    return { url: data.publicUrl, label: "", fit, seconds: Number.isFinite(seconds) ? Math.round(seconds * 10) / 10 : null };
   };
 
   const uploadCover = async (file: File) => {
@@ -90,6 +112,7 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
       onChange({ ...video, cover: { ...saved, label: video.cover?.label ?? "" } });
       if (old) await removeFile(old);
       toast.success(`${mainLabel} added.`);
+      setPending(null);
     } catch (err: any) {
       toast.error(err?.message || "The video did not upload. Try again.");
     } finally {
@@ -106,6 +129,7 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
       if (!saved) return;
       onChange({ ...video, clips: [...video.clips, saved] });
       toast.success("Clip added.");
+      setPending(null);
     } catch (err: any) {
       toast.error(err?.message || "The clip did not upload. Try again.");
     } finally {
@@ -125,8 +149,8 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
         <p className="text-xs leading-snug text-muted-foreground">
           It plays silently and loops; visitors tap the sound button to hear it. On a slow connection, or with reduced motion on, they see your {template!.id === "video-bubble" ? "profile photo" : "cover photo"} instead.
         </p>
-        {video.cover && <video src={video.cover.url} muted playsInline controls preload="metadata" className="aspect-video w-full rounded-lg bg-black" />}
-        <input ref={coverRef} type="file" accept="video/mp4,video/webm" className="sr-only" aria-label={`${mainLabel} file`} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); }} />
+        {video.cover && <><video src={video.cover.url} muted playsInline controls preload="metadata" className="w-full rounded-lg bg-black" style={{ aspectRatio: videoPreviewRatio(template!, video.clips.length, "cover"), objectFit: mediaFitOf(video.cover.fit) }} /><MediaFitChoices value={mediaFitOf(video.cover.fit)} onChange={(fit) => onChange({ ...video, cover: { ...video.cover!, fit } })} /></>}
+        <input ref={coverRef} type="file" accept="video/mp4,video/webm" className="sr-only" aria-label={`${mainLabel} file`} onChange={(e) => { const f = e.target.files?.[0]; if (f) choose(f, "cover"); }} />
         <div className="flex gap-2">
           <Button type="button" variant="outline" className="h-11 flex-1" disabled={!!busy} onClick={() => coverRef.current?.click()}>
             {busy === "cover" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Upload className="mr-2 h-4 w-4" aria-hidden />}
@@ -150,7 +174,7 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
             {template!.id === "video-showcase" ? "The first two play beside your cover video." : "Visitors tap one to play it in the player."} A spot with no clip shows a gallery photo.
           </p>
           {video.clips.map((clip, i) => (
-            <div key={clip.url} data-video-clip className="flex items-center gap-2">
+            <div key={clip.url} data-video-clip className="space-y-2"><div className="flex items-center gap-2">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden><Play className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">{nameField(clip.label, (label) => onChange({ ...video, clips: video.clips.map((c, j) => (j === i ? { ...c, label } : c)) }), `Clip ${i + 1} name`)}</div>
               {clip.seconds ? <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{clipTime(clip.seconds)}</span> : null}
@@ -158,9 +182,9 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
                 onClick={async () => { onChange({ ...video, clips: video.clips.filter((_, j) => j !== i) }); await removeFile(clip.url); toast.success("Clip removed."); }}>
                 <Trash2 className="h-4 w-4" aria-hidden />
               </Button>
-            </div>
+            </div><video src={clip.url} muted playsInline controls preload="metadata" className="w-full rounded-lg bg-black" style={{ aspectRatio: videoPreviewRatio(template!, video.clips.length, "clip"), objectFit: mediaFitOf(clip.fit) }} /><MediaFitChoices value={mediaFitOf(clip.fit)} onChange={(fit) => onChange({ ...video, clips: video.clips.map((c, j) => j === i ? { ...c, fit } : c) })} /></div>
           ))}
-          <input ref={clipRef} type="file" accept="video/mp4,video/webm" className="sr-only" aria-label="Extra clip file" onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadClip(f); }} />
+          <input ref={clipRef} type="file" accept="video/mp4,video/webm" className="sr-only" aria-label="Extra clip file" onChange={(e) => { const f = e.target.files?.[0]; if (f) choose(f, "clip"); }} />
           <Button type="button" variant="outline" className="h-11 w-full" disabled={!!busy || video.clips.length >= MAX_EXTRA_CLIPS} onClick={() => clipRef.current?.click()}>
             {busy === "clip" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Plus className="mr-2 h-4 w-4" aria-hidden />}
             {busy === "clip" ? "Uploading" : video.clips.length >= MAX_EXTRA_CLIPS ? "All three clips added" : "Add a clip"}
@@ -170,6 +194,14 @@ export default function CardVideoPanel({ template, video, onChange, onBrowseVide
           </p>
         </div>
       )}
+      <Dialog modal={false} open={!!pending} onOpenChange={(open) => { if (!open && !busy) setPending(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Fit your video</DialogTitle></DialogHeader>
+          <MediaFitChoices value={fit} onChange={setFit} />
+          {pending && <div className="flex justify-center"><video aria-label="Video fit preview" src={pending.url} muted playsInline controls preload="metadata" style={{ aspectRatio: videoPreviewRatio(template!, video.clips.length + (pending.kind === "clip" ? 1 : 0), pending.kind), width: `min(100%, ${320 * videoPreviewRatio(template!, video.clips.length + (pending.kind === "clip" ? 1 : 0), pending.kind)}px)`, maxHeight: 320, objectFit: fit, background: "#0b1020" }} /></div>}
+          <DialogFooter><Button type="button" variant="outline" disabled={!!busy} onClick={() => setPending(null)}>Cancel</Button><Button type="button" disabled={!!busy} onClick={() => { if (pending) pending.kind === "cover" ? uploadCover(pending.file) : uploadClip(pending.file); }}>{busy ? "Uploading" : "Use this video"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

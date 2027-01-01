@@ -1343,14 +1343,14 @@ export const videoLengthText = (seconds: number = COVER_VIDEO_LIMITS.maxSeconds)
 
 /** The most extra clips a card keeps. Split Screen shows three, Showcase Wall two. */
 export const MAX_EXTRA_CLIPS = 3;
-export interface CardVideoClip { url: string; /** The pro's own name for the clip. */ label: string; /** Its real length, read when it was uploaded. */ seconds: number | null }
+export interface CardVideoClip { url: string; /** The pro's own name for the clip. */ label: string; /** Its real length, read when it was uploaded. */ seconds: number | null; fit?: "cover" | "contain" }
 export interface CardVideo { cover: CardVideoClip | null; clips: CardVideoClip[] }
 
 const clipOf = (raw: any): CardVideoClip | null => {
   const url = typeof raw?.url === "string" ? raw.url.trim() : "";
   if (!url) return null;
   const seconds = Number(raw.seconds);
-  return { url, label: typeof raw.label === "string" ? raw.label.trim().slice(0, 40) : "", seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : null };
+  return { url, label: typeof raw.label === "string" ? raw.label.trim().slice(0, 40) : "", seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : null, ...(raw.fit === "contain" || raw.fit === "cover" ? { fit: raw.fit } : {}) };
 };
 
 /**

@@ -6,6 +6,7 @@ import { clipTime, type CardVideo } from "@/lib/cardTemplates";
 import { canPlayCoverVideo, nameWords } from "./CardTemplateV2Parts";
 import type { CardAction } from "./CardTemplateHero";
 import type { CardTemplateV2Props } from "./CardTemplateV2";
+import { mediaFitOf, type MediaFit } from "@/lib/mediaFit";
 
 /**
  * The video templates: Reel, Split Screen, Video Bubble, Letterbox and Showcase Wall. Each is drawn
@@ -21,6 +22,7 @@ import type { CardTemplateV2Props } from "./CardTemplateV2";
 // ── What a frame can show ──
 
 export interface VideoMedia {
+  fit?: MediaFit;
   /** The clip, when there is one. */
   video?: string;
   /** The picture under it, and the whole of it when there is no clip or it may not play. */
@@ -143,19 +145,20 @@ export function VideoFrame({ bus, media, pick, lead, still, advance, blank, filt
   }, [bus, many, still, ok, plays, seen, i, media.length]);
 
   const pos: React.CSSProperties = { objectPosition: m?.position ?? "center", filter };
+  const videoPos: React.CSSProperties = { filter, objectFit: mediaFitOf(m?.fit), objectPosition: "center", ...(m?.fit === "contain" ? { background: "#0b1020" } : {}) };
   return (
     <div ref={box} data-v2v-frame={lead ? "lead" : ""} style={{ position: "absolute", inset: 0, overflow: "hidden", background: blank }}>
       {bare ? null : m?.photo
         ? <img key={m.photo} className="v2v-kb" src={m.photo} alt="" loading="lazy" style={{ ...fill, ...pos, animationDelay: delay ? `${delay}s` : undefined, ...(m.flip ? { scale: "-1 1" } : {}) }} />
         // A clip that may not play still shows its first frame.
-        : m?.video && !plays && near && !savesData() ? <video src={`${m.video}#t=0.1`} muted playsInline preload="metadata" aria-hidden tabIndex={-1} style={{ ...fill, ...pos }} /> : null}
+        : m?.video && !plays && near && !savesData() ? <video src={`${m.video}#t=0.1`} muted playsInline preload="metadata" aria-hidden tabIndex={-1} style={{ ...fill, ...videoPos }} /> : null}
       {plays && near && (
         <video
           key={m!.video} ref={vid} data-v2-video src={m!.video} poster={m!.photo || undefined} autoPlay loop={!many} muted playsInline preload="metadata" aria-hidden tabIndex={-1}
           onLoadedMetadata={lead ? (e) => bus.set({ duration: e.currentTarget.duration || m!.seconds || 0 }) : undefined}
           onTimeUpdate={lead ? (e) => bus.set({ time: e.currentTarget.currentTime }) : undefined}
           onEnded={many ? () => bus.set({ index: (i + 1) % media.length }) : undefined}
-          style={{ ...fill, ...pos }}
+          style={{ ...fill, ...videoPos }}
         />
       )}
     </div>
@@ -369,13 +372,13 @@ export function drawVideoTemplate(x: VideoCtx): JSX.Element {
   const blank = `linear-gradient(135deg, ${mixHex(c.bg, "#FFFFFF", 0.14)}, ${mixHex(c.bg, "#FFFFFF", 0.04)})`;
 
   const cover: VideoMedia = {
-    video: video.cover?.url, photo: p.coverUrl || null, label: video.cover?.label, seconds: video.cover?.seconds,
+    video: video.cover?.url, fit: video.cover?.fit, photo: p.coverUrl || null, label: video.cover?.label, seconds: video.cover?.seconds,
     position: p.coverUrl ? `center ${p.coverOffsetY ?? 0}%` : "center", flip: !!p.coverUrl && p.coverFlipX,
   };
   /** Extra clips, each falling back to the gallery photo in the same place. */
   const extras = (n: number): VideoMedia[] => Array.from({ length: n }, (_, i): VideoMedia | null => {
     const clip = video.clips[i], photo = gallery[i];
-    if (clip) return { video: clip.url, label: clip.label, seconds: clip.seconds };
+    if (clip) return { video: clip.url, fit: clip.fit, label: clip.label, seconds: clip.seconds };
     return photo ? { photo: photo.url, label: photo.caption } : null;
   }).filter(Boolean) as VideoMedia[];
   const fonts = VIDEO_FONT_URL[id] ? <FontLink href={VIDEO_FONT_URL[id]} /> : null;
@@ -504,7 +507,7 @@ export function drawVideoTemplate(x: VideoCtx): JSX.Element {
       const hello = txt("hello") || (secs ? `My ${secs}-second hello` : "");
       const greeting = txt("greeting");
       const three = rest.slice(0, 3);
-      const face: VideoMedia = { video: video.cover?.url, photo: p.avatarUrl || null, seconds: video.cover?.seconds };
+      const face: VideoMedia = { video: video.cover?.url, fit: video.cover?.fit, photo: p.avatarUrl || null, seconds: video.cover?.seconds };
       return top({ color: ink, overflow: "hidden", ...type, textAlign: "center", paddingBottom: 44, background: ref("radial-gradient(120% 70% at 50% 0%,#fff1e6,#fffaf5 60%)", `radial-gradient(120% 70% at 50% 0%, ${mixHex(c.acc, c.bg, 0.9)}, ${c.bg} 60%)`) }, <>
         {fonts}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, padding: "18px 18px 0", minHeight: 15 }}>

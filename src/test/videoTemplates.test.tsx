@@ -73,6 +73,11 @@ beforeEach(() => { cleanup(); Watcher.all = []; vi.stubGlobal("IntersectionObser
 afterEach(() => { Object.defineProperty(navigator, "connection", { value: undefined, configurable: true }); });
 
 describe("the video templates", () => {
+  it.each([...VIDEO_TEMPLATE_IDS])("%s respects whole-upload fit for its cover and clips", (id) => {
+    const root = draw(id, { cover: { ...COVER, fit: "contain" }, clips: CLIPS.map((clip) => ({ ...clip, fit: "contain" })) });
+    expect(playing(root).length).toBeGreaterThan(0);
+    for (const video of playing(root)) expect(video.style.objectFit).toBe("contain");
+  });
   it("are five new Pro templates beside Cinematic, each with a Premium design that matches its tone", () => {
     expect([...VIDEO_TEMPLATE_IDS]).toEqual(["cinematic", ...NEW_IDS]);
     expect(CARD_TEMPLATES_V2.filter(isVideoTemplate).map((t) => t.id)).toEqual([...VIDEO_TEMPLATE_IDS]);

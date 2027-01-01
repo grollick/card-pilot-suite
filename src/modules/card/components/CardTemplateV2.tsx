@@ -1032,7 +1032,7 @@ export default function CardTemplateV2(p: CardTemplateV2Props) {
       return top({ color: "#FFFFFF", overflow: "hidden" }, <>
         <div style={{ position: "relative", overflow: "hidden" }}>
           <div className="v2-kb" style={{ position: "absolute", inset: 0 }}>{cover({ width: "100%", height: "100%" })}</div>
-          {video && <VideoFrame bus={videoBus} media={[{ video, photo: p.coverUrl || null, position: `center ${p.coverOffsetY ?? 0}%`, flip: !!p.coverFlipX }]} lead bare still={p.still} blank="transparent" />}
+          {video && <VideoFrame bus={videoBus} media={[{ video, fit: p.settings?.video?.cover?.fit, photo: p.coverUrl || null, position: `center ${p.coverOffsetY ?? 0}%`, flip: !!p.coverFlipX }]} lead bare still={p.still} blank="transparent" />}
           <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 0, height: 120, background: `linear-gradient(180deg, ${rgba(bg, 0.55)}, ${rgba(bg, 0)})` }} />
           <div style={{ position: "relative", display: "flex", flexDirection: "column" }}>
             <div style={{ height: "min(300px, 77cqw)", position: "relative" }}>

@@ -12,6 +12,7 @@ import LogoUploader from "./LogoUploader";
 import ImageCropDialog from "./ImageCropDialog";
 import PhotoSizeHint from "@/components/PhotoSizeHint";
 import { imageSizeOf, photoAdvice } from "@/lib/photoSizes";
+import type { MediaFit } from "@/lib/mediaFit";
 
 const BG_PRESETS = [
   { label: "None", value: "transparent" },
@@ -193,7 +194,7 @@ export default function CardPhotoTools({
     if (cameraInputRef.current) cameraInputRef.current.value = "";
   };
 
-  const handleCroppedUpload = useCallback(async (blob: Blob) => {
+  const handleCroppedUpload = useCallback(async (blob: Blob, fit?: MediaFit) => {
     setCropSrc(null);
     if (!user) return;
     setUploading(true);
@@ -201,7 +202,7 @@ export default function CardPhotoTools({
       setAvatarPx(await imageSizeOf(blob));
       const file = new File([blob], "avatar.png", { type: "image/png" });
       const path = `${user.id}/avatar.png`;
-      const url = await uploadFile(file, path);
+      const url = await uploadFile(file, path) + (fit === "contain" ? "#guzzl-fit=contain" : "");
       await supabase.from("profiles").update({ avatar_url: url }).eq("id", user.id);
       onAvatarChange(url);
       setBgRemoved(false);
@@ -224,7 +225,7 @@ export default function CardPhotoTools({
     if (coverCameraInputRef.current) coverCameraInputRef.current.value = "";
   };
 
-  const handleCroppedCoverUpload = useCallback(async (blob: Blob) => {
+  const handleCroppedCoverUpload = useCallback(async (blob: Blob, fit?: MediaFit) => {
     setCoverCropSrc(null);
     if (!user) return;
     setUploading(true);
@@ -232,7 +233,7 @@ export default function CardPhotoTools({
       setCoverPx(await imageSizeOf(blob));
       const file = new File([blob], "cover.png", { type: "image/png" });
       const path = `${user.id}/cover.png`;
-      const url = await uploadFile(file, path);
+      const url = await uploadFile(file, path) + (fit === "contain" ? "#guzzl-fit=contain" : "");
       onCoverChange(url);
       toast.success("Cover photo uploaded!");
     } catch (err: any) {
@@ -744,7 +745,7 @@ export default function CardPhotoTools({
         onClose={() => setCropSrc(null)}
         onCropComplete={handleCroppedUpload}
         aspect={1}
-        best={avatarBest.shown && avatarBest.ratio !== 1 ? { aspect: avatarBest.ratio, label: `Best fit (${avatarBest.shape})` } : null}
+        best={avatarBest.shown ? { aspect: avatarBest.box[0] / avatarBest.box[1], label: "Best fit" } : null}
         title="Crop Profile Photo"
       />
 
@@ -755,7 +756,7 @@ export default function CardPhotoTools({
         onClose={() => setCoverCropSrc(null)}
         onCropComplete={handleCroppedCoverUpload}
         aspect={16 / 9}
-        best={coverBest.shown ? { aspect: coverBest.ratio, label: `Best fit (${coverBest.shape})` } : null}
+        best={coverBest.shown ? { aspect: coverBest.box[0] / coverBest.box[1], label: "Best fit" } : null}
         title="Crop Cover Photo"
       />
     </div>

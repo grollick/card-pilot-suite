@@ -951,6 +951,14 @@ body[data-card-editor-desktop] [data-floating-camera] {
 .v2v-reel-h { height: min(844px, max(560px, 216.41cqw)); }
 @supports (height: 100svh) { .v2v-reel-h { height: max(560px, min(844px, 216.41cqw, 100svh)); } }
 .v2v-kb { animation: v2v-kb 14s ease-in-out infinite alternate; }
+/* Only pictures explicitly saved as whole uploads: keep that choice across layouts and sizes. */
+img[src$="#guzzl-fit=contain"] {
+  object-fit: contain !important;
+  object-position: center !important;
+  animation: none !important;
+}
+.v2-kb:has(img[src$="#guzzl-fit=contain"]),
+.v2v-kb:has(img[src$="#guzzl-fit=contain"]) { animation: none !important; transform: none !important; }
 .v2v-prog { animation: v2v-prog 8s linear both; }
 .v2v-ring { animation: v2v-spin 8s linear infinite; }
 .v2v-eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
