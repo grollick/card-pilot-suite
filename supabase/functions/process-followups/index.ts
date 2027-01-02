@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "../_shared/contact.ts";
+import { REVIEW_TRIGGER } from "../_shared/reviewBooster.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +36,8 @@ serve(async (req) => {
       .from("scheduled_followups")
       .select("*")
       .eq("status", "pending")
+      // Review requests have their own sender and rules (review-booster); they are never sent from here.
+      .neq("trigger_type", REVIEW_TRIGGER)
       .lte("send_at", new Date().toISOString())
       .limit(50);
 

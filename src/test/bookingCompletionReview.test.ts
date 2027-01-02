@@ -9,13 +9,11 @@ describe("completed booking review requests", () => {
     expect(migration).toContain("DROP TRIGGER IF EXISTS trg_booking_completed_review_request ON public.bookings");
   });
 
-  it("queues the review request after the booking status is updated", () => {
-    // The status update (it may carry "deposit received" with it).
-    const updateAt = createBooking.indexOf('const { error: updErr } = await client.from("bookings")');
-    const reviewAt = createBooking.indexOf('status === "completed" ? "review-request"');
-    const queueAt = createBooking.indexOf("emailQueued = await queueCustomerEmail");
-    expect(updateAt).toBeGreaterThan(-1);
-    expect(reviewAt).toBeGreaterThan(updateAt);
-    expect(queueAt).toBeGreaterThan(reviewAt);
+  it("sends nothing from the status update itself: the database queues the request for the review booster", () => {
+    expect(createBooking).not.toContain('status === "completed" ? "review-request"');
+    const booster = readFileSync("drizzle/migrations/0069_review_booster_and_quote_cleanups.sql", "utf8");
+    expect(booster).toContain("CREATE TRIGGER trg_queue_review_request AFTER UPDATE OF status ON public.bookings");
+    // The new rule can never abort the status update the way the old hook did.
+    expect(booster).toContain("RAISE WARNING 'queue_review_request failed: %', SQLERRM;");
   });
 });

@@ -20,7 +20,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...a: unkno
 const fn = (name: string) => readFileSync(`supabase/functions/${name}`, "utf8");
 
 describe("emails go out from guzzl.pro's own verified address", () => {
-  const senders = ["send-email/index.ts", "process-followups/index.ts", "send-review-request/index.ts", "track-card-view/index.ts"];
+  const senders = ["send-email/index.ts", "process-followups/index.ts", "_shared/reviewRequests.ts", "track-card-view/index.ts"];
 
   it.each(senders)("%s no longer uses the Resend test sender", (file) => {
     const src = fn(file);
@@ -41,7 +41,7 @@ describe("emails go out from guzzl.pro's own verified address", () => {
     expect(senderNameFor({ name: "Mike Reynolds" })).toBe("Mike Reynolds via guzzl.pro");
     expect(senderNameFor(null)).toBe("guzzl.pro");
     expect(fn("send-email/index.ts")).toContain("replyTo = isEmail(profile.email) ? profile.email.trim() : BUSINESS_CONTACT_EMAIL");
-    expect(fn("send-review-request/index.ts")).toContain("replyTo: profile?.email ? customerReplyTo(profile.email)");
+    expect(fn("_shared/reviewRequests.ts")).toContain("replyTo: pro.email ? customerReplyTo(pro.email)");
     expect(fn("process-followups/index.ts")).toContain("replyTo: profile.email ? customerReplyTo(profile.email)");
   });
 
@@ -64,10 +64,10 @@ describe("emails go out from guzzl.pro's own verified address", () => {
   });
 
   it("a review request goes out once per booking and is counted per account", () => {
-    const src = fn("send-review-request/index.ts");
-    expect(src).toContain("`review-request-${booking.id}`");
-    expect(src).toContain('.eq("metadata->>booking_id", booking.id)');
-    expect(src).toContain('.eq("metadata->>user_id", booking.user_id)');
+    const src = fn("_shared/reviewRequests.ts");
+    expect(src).toContain("`${reminder ? 'review-reminder' : 'review-ask'}-${ask.id}`");
+    expect(src).toContain("REVIEW_LIMITS.perAccountPerHour");
+    expect(fn("send-review-request/index.ts")).not.toContain("sendManagedTemplateEmail");
   });
 });
 

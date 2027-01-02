@@ -45,6 +45,10 @@ Deno.serve(async req=>{
    try{await client.rpc('send_trust_expiry_reminders');}catch{/* next hour */}
    // And checks booking deposits still pending: a reminder to the pro, or a cancel only where the pro switched that on.
    try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/create-booking',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'deposit_sweep'})});await r.text();}catch{/* next hour */}
+   // And deletes photo-quote uploads older than a day that were never sent.
+   try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/photo-quote',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'sweep'})});await r.text();}catch{/* next hour */}
+   // And sends the review requests that are due (a completed booking or job queued them) and their one reminder.
+   try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/review-booster',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'process'})});await r.text();}catch{/* next hour */}
    await dispatch(client);return json({ok:true});
   }
   const user=await activeUser(req,client);

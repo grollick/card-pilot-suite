@@ -6348,6 +6348,7 @@ export type Database = {
           profession_id: string | null
           referral_code: string | null
           referred_by: string | null
+          review_settings: NonNullable<Json>
           service_area: string | null
           signup_source: string | null
           signup_utm_campaign: string | null
@@ -6400,6 +6401,7 @@ export type Database = {
           profession_id?: string | null
           referral_code?: string | null
           referred_by?: string | null
+          review_settings?: NonNullable<Json>
           service_area?: string | null
           signup_source?: string | null
           signup_utm_campaign?: string | null
@@ -6451,6 +6453,7 @@ export type Database = {
           profession_id?: string | null
           referral_code?: string | null
           referred_by?: string | null
+          review_settings?: NonNullable<Json>
           service_area?: string | null
           signup_source?: string | null
           signup_utm_campaign?: string | null
@@ -7383,13 +7386,18 @@ export type Database = {
       }
       scheduled_followups: {
         Row: {
+          booking_id: string | null
           created_at: string
           id: string
+          job_id: string | null
           lead_id: string | null
           opened_at: string | null
           recipient_email: string | null
           recipient_name: string | null
+          reminder_at: string | null
+          reminder_sent_at: string | null
           replied_at: string | null
+          review_clicks: NonNullable<Json>
           send_at: string
           sent_at: string | null
           status: string
@@ -7401,13 +7409,18 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          booking_id?: string | null
           created_at?: string
           id?: string
+          job_id?: string | null
           lead_id?: string | null
           opened_at?: string | null
           recipient_email?: string | null
           recipient_name?: string | null
+          reminder_at?: string | null
+          reminder_sent_at?: string | null
           replied_at?: string | null
+          review_clicks?: NonNullable<Json>
           send_at: string
           sent_at?: string | null
           status?: string
@@ -7418,13 +7431,18 @@ export type Database = {
           variant_id?: string | null
         }
         Update: {
+          booking_id?: string | null
           created_at?: string
           id?: string
+          job_id?: string | null
           lead_id?: string | null
           opened_at?: string | null
           recipient_email?: string | null
           recipient_name?: string | null
+          reminder_at?: string | null
+          reminder_sent_at?: string | null
           replied_at?: string | null
+          review_clicks?: NonNullable<Json>
           send_at?: string
           sent_at?: string | null
           status?: string
@@ -9796,6 +9814,10 @@ export type Database = {
         Returns: boolean
       }
       my_plan_has_trust: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_review_booster_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       normalize_twilio_status: { Args: { p_status: string }; Returns: string }
       onboard_business: {
         Args: { p_business_name: string; p_city: string; p_region: string }
@@ -9805,6 +9827,13 @@ export type Database = {
       owns_lead: {
         Args: { _lead_id: string; _user_id: string }
         Returns: boolean
+      }
+      photo_quote_unsent_uploads: {
+        Args: { p_before: string; p_limit?: number }
+        Returns: {
+          created_at: string
+          name: string
+        }[]
       }
       plan_tier_of: { Args: { p_plan: string }; Returns: string }
       process_sms_webhook: {

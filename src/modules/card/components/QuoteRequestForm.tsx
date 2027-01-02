@@ -151,27 +151,16 @@ export default function QuoteRequestForm({
         activityDescription: quoteDescription,
         handle,
         metaJson: visitorMeta,
-      });
-
-      const leadId = result?.lead_id;
-
-      // Store quote request details
-      if (leadId) {
-        await supabase.from("quote_requests" as any).insert({
-          user_id: profileId,
-          lead_id: leadId,
-          project_type: form.project_type || null,
+        // The details are saved by the server together with the lead; the browser cannot save them itself.
+        quote: {
+          projectType: form.project_type || null,
           budget: form.budget || null,
           location: form.location || null,
           timeline: form.timeline || null,
           description: form.description || null,
-          photo_urls: photoUrls,
-          form_answers: {
-            ...form,
-            photo_count: photoUrls.length,
-          },
-        });
-      }
+          photoUrls,
+        },
+      });
 
       setNotificationRequest(result?.notificationRequest || null);
       setSubmitted(true);

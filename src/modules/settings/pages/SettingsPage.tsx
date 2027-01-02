@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import GuzzlLogo from "@/components/brand/GuzzlLogo";
+import ReviewBoosterSettings from "@/modules/reviews/components/ReviewBoosterSettings";
 import { useShowAllTools } from "@/hooks/useShowAllTools";
 
 export default function SettingsPage() {
@@ -41,7 +42,7 @@ export default function SettingsPage() {
   const queryClient = useQueryClient();
   // The open tab lives in the address, so a link or an alert can land on it.
   const [searchParams, setSearchParams] = useSearchParams();
-  const TABS = ["profile", "marketplace", "brand", "trust", "notifications", "data"];
+  const TABS = ["profile", "marketplace", "brand", "trust", "reviews", "notifications", "data"];
   const tab = TABS.includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "profile";
   const { data: profile, isLoading } = useProfile();
   const [showReOnboard, setShowReOnboard] = useState(false);
@@ -117,6 +118,7 @@ export default function SettingsPage() {
           <TabsTrigger value="marketplace">Marketplace</TabsTrigger>
           <TabsTrigger value="brand">Brand Kit</TabsTrigger>
           <TabsTrigger value="trust">Trust</TabsTrigger>
+          <TabsTrigger value="reviews">Reviews</TabsTrigger>
           <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="data">Data</TabsTrigger>
         </TabsList>
@@ -234,6 +236,10 @@ export default function SettingsPage() {
 
         <TabsContent value="trust" className="mt-4">
           <TrustSettings />
+        </TabsContent>
+
+        <TabsContent value="reviews" className="mt-4">
+          <ReviewBoosterSettings />
         </TabsContent>
 
         <TabsContent value="notifications" className="mt-4 space-y-4">

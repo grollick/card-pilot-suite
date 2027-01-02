@@ -144,3 +144,10 @@
 - [ ] Not checked live: the hourly deposit reminder and auto-cancel (no way to run the hourly check by hand), a real payment on PayPal or Stripe, the emailed invoice page showing the deposit, a real phone camera. The reference "PremSignature" file was not attached, so the block follows each design's own style.
 - [ ] Photos of requests that were started but never sent stay in private storage; a clean-up was not asked for.
 
+
+# Batch 3: review booster and batch 2 clean-ups
+- [x] Quote requests saved by the server only; direct visitor insert removed; test added.
+- [x] Photo-quote uploads never sent are deleted after 24 hours from the hourly check; selection test added.
+- [x] Review booster: Settings > Reviews, queue on completed booking or job, 90-day rule, unsubscribes, Free refused, review page, dashboard counts, 5-star hook.
+- [ ] The older automatic follow-up email job is refused on every run (it was already failing before this batch); waits on the owner saying whether to repair it.
+- [ ] Real delivery of a review request to a real inbox not tested (needs the owner to name a test address).

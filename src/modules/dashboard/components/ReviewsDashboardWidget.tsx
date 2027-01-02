@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { useReviewStats, useToggleReviewPublic, useDeleteReview, type Review } from "@/hooks/useReviews";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { useReviewBoosterStats } from "@/hooks/useReviewBooster";
 
 const fadeUp = {
   initial: { opacity: 0, y: 12 },
@@ -32,7 +33,11 @@ export default function ReviewsDashboardWidget() {
     toast.success("Review rejected");
   };
 
-  if (total === 0 && pending === 0) return null;
+  // This month's real counts from the review booster. Nothing is shown until there is something to count.
+  const { data: booster } = useReviewBoosterStats();
+  const hasBooster = !!booster && (booster.sent > 0 || booster.card_reviews > 0);
+
+  if (total === 0 && pending === 0 && !hasBooster) return null;
 
   return (
     <motion.div {...fadeUp} className="dash-card">
@@ -68,6 +73,25 @@ export default function ReviewsDashboardWidget() {
           </div>
         </div>
 
+        {hasBooster && (
+          <div className="mb-4 rounded-lg border border-border p-3" data-testid="review-booster-stats">
+            <p className="text-2xs text-muted-foreground uppercase tracking-wider font-medium mb-2">Review requests this month</p>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {[
+                ["Sent", booster.sent],
+                ["Opened", booster.opened],
+                ["Tapped Google", booster.google],
+                ["Card reviews", booster.card_reviews],
+              ].map(([label, value]) => (
+                <div key={label as string}>
+                  <p className="text-lg font-bold tabular-nums">{value}</p>
+                  <p className="text-2xs text-muted-foreground">{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Pending approvals */}
         {pendingReviews.length > 0 && (
           <div className="space-y-2">
@@ -88,7 +112,7 @@ export default function ReviewsDashboardWidget() {
                   )}
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-[hsl(var(--success))] hover:text-[hsl(var(--success))]" onClick={() => handleApprove(review.id)} title="Approve">
+                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-primary hover:text-primary" onClick={() => handleApprove(review.id)} title="Approve">
                     <CheckCircle2 className="h-4 w-4" />
                   </Button>
                   <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive" onClick={() => handleReject(review.id)} title="Reject">

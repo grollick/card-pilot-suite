@@ -13,6 +13,8 @@ interface CaptureLeadParams {
   activityDescription?: string | null;
   handle?: string | null;
   metaJson?: Record<string, unknown>;
+  /** Quote form details: saved by the server with the lead. */
+  quote?: { projectType?: string | null; budget?: string | null; location?: string | null; timeline?: string | null; description?: string | null; photoUrls: string[] };
 }
 
 interface CaptureLeadResult {

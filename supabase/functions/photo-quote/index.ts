@@ -7,8 +7,8 @@ import { checkAiAccess, effectiveTier } from '../_shared/aiAccess.ts';
 import { tierAtLeast, KEY_FOR_TIER } from '../_shared/planTiers.ts';
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from '../_shared/demoAccounts.ts';
 import {
-  PHOTO_QUOTE_ACTIVITY, PHOTO_QUOTE_LIMITS, PHOTO_QUOTE_MIN_TIER, PHOTO_QUOTE_SOURCE,
-  photoQuoteDescription, photoQuoteSettingsOf, stripImageMetadata, withoutPrices,
+  PHOTO_QUOTE_ACTIVITY, PHOTO_QUOTE_LIMITS, UNSENT_UPLOAD_HOURS, PHOTO_QUOTE_MIN_TIER, PHOTO_QUOTE_SOURCE,
+  photoQuoteDescription, photoQuoteSettingsOf, stripImageMetadata, unsentUploadPaths, withoutPrices,
 } from './shared.ts';
 
 /**
@@ -226,6 +226,29 @@ Deno.serve(async (req) => {
       });
       if (saveErr) console.error('photo-quote save failed', saveErr.message);
       return json({ ok: true });
+    }
+
+    if (body?.action === 'sweep') {
+      // The hourly clean-up (called by the server only): photos from a request that was started
+      // more than a day ago and never sent are deleted. A sent request's photos are never touched.
+      const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      const bearer = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!bearer || !sameText(bearer, key)) return json({ error: 'Not allowed' }, 401);
+      const now = Date.now();
+      const { data: old, error } = await client.rpc('photo_quote_unsent_uploads', { p_before: new Date(now - UNSENT_UPLOAD_HOURS * 60 * 60 * 1000).toISOString(), p_limit: 500 });
+      if (error) throw new Error(error.message);
+      const rows = (old ?? []) as { name: string; created_at: string | null }[];
+      // Checked a second time against the saved requests before anything is deleted.
+      const ids = [...new Set(rows.map((r) => r.name.split('/')[1]).filter(Boolean))];
+      const sent: string[] = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        const { data, error: sentErr } = await client.from('quote_requests').select('id').in('id', ids.slice(i, i + 100));
+        if (sentErr) throw new Error(sentErr.message);
+        sent.push(...(data ?? []).map((r: { id: string }) => r.id));
+      }
+      const paths = unsentUploadPaths(rows, sent, now);
+      for (let i = 0; i < paths.length; i += 100) await removeAll(client, paths.slice(i, i + 100));
+      return json({ ok: true, removed: paths.length });
     }
 
     if (body?.action === 'describe') {

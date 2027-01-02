@@ -21,6 +21,7 @@ import AIBusinessCoachWidget from "@/modules/dashboard/components/AIBusinessCoac
 import AIBusinessAssistant from "@/modules/dashboard/components/AIBusinessAssistant";
 import FirstLeadGuaranteeWidget from "@/modules/dashboard/components/FirstLeadGuaranteeWidget";
 import AIReceptionistWidget from "@/modules/dashboard/components/AIReceptionistWidget";
+import ReviewsDashboardWidget from "@/modules/dashboard/components/ReviewsDashboardWidget";
 import DailyNotesWidget from "@/modules/dashboard/components/DailyNotesWidget";
 import SecondSessionBanner from "@/modules/dashboard/components/SecondSessionBanner";
 import PushOptIn from "@/modules/notifications/components/PushOptIn";
@@ -108,6 +109,7 @@ const WIDGET_COMPONENTS: Record<string, React.ComponentType<any>> = {
   "first-lead-guarantee": FirstLeadGuaranteeWidget,
   "first-lead-assistant": FirstLeadAssistant,
   "ai-receptionist": AIReceptionistWidget,
+  "reviews": ReviewsDashboardWidget,
   "kpi-cards": RevenueKPICards,
   "ai-coach": AIBusinessCoachWidget,
   "health-score": BusinessHealthScore,
@@ -180,7 +182,7 @@ export default function DashboardHome() {
       {/* Dynamic widget grid */}
       <div className="grid grid-cols-12 gap-4">
         {widgets
-          .filter(w => w.visible && (showAllTools || ["hero-header", "kpi-cards", "first-lead-assistant", "ai-receptionist", "activity-feed"].includes(w.id)))
+          .filter(w => w.visible && (showAllTools || ["hero-header", "kpi-cards", "first-lead-assistant", "ai-receptionist", "reviews", "activity-feed"].includes(w.id)))
           .map(widget => {
             const content = renderWidget(widget.id);
             if (!content) return null;

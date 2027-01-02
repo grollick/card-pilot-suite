@@ -10,6 +10,7 @@ import { createRequestProof } from "../_shared/push/server.ts";
 import { CONFIRM_TOKEN_RE, confirmLink, hashConfirmToken, needsConfirmLink, newConfirmToken } from "./confirm.ts";
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from "../_shared/demoAccounts.ts";
 import { depositForBooking, depositForCustomer, depositInfo } from "./deposit.ts";
+import { ownQuotePhotoUrls } from "./quote.ts";
 import { depositFollowUp, depositSettingsOf, formatDeposit } from "../_shared/deposits.ts";
 
 const StatusSchema = z.object({
@@ -64,6 +65,15 @@ const LeadSchema = z.object({
   activityTitle: z.string().max(300).default("Contact form submitted"),
   activityDescription: z.string().max(10000).nullish(),
   metaJson: z.record(z.unknown()).default({}),
+  // The quote form's details. Saved here, by the server, after the same checks as the lead itself.
+  quote: z.object({
+    projectType: z.string().trim().max(200).nullish(),
+    budget: z.string().trim().max(200).nullish(),
+    location: z.string().trim().max(300).nullish(),
+    timeline: z.string().trim().max(200).nullish(),
+    description: z.string().trim().max(5000).nullish(),
+    photoUrls: z.array(z.string().max(600)).max(10).default([]),
+  }).optional(),
 });
 
 serve(async (req) => {
@@ -101,8 +111,9 @@ serve(async (req) => {
       }
 
       const templateName = status === "confirmed" ? "booking-confirmed"
-        : status === "cancelled" ? "booking-cancelled"
-        : status === "completed" ? "review-request" : null;
+        : status === "cancelled" ? "booking-cancelled" : null;
+      // A completed booking queues its review request in the database (queue_review_request); the
+      // review booster sends it after the pro's chosen delay, so nothing is emailed from here.
       const email = booking.customer_email?.trim() || null;
       let emailQueued = false;
       if (templateName && email) {
@@ -260,6 +271,17 @@ serve(async (req) => {
       if (error || !result?.lead_id) return new Response(JSON.stringify({ error: "We couldn't save your message. Please try again." }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+      if (input.quote && input.activityType === "quote_requested") {
+        const q = input.quote;
+        const photos = ownQuotePhotoUrls(q.photoUrls, url);
+        const { error: quoteErr } = await client.from("quote_requests").insert({
+          user_id: owner.id, lead_id: result.lead_id, kind: "form",
+          project_type: q.projectType || null, budget: q.budget || null, location: q.location || null,
+          timeline: q.timeline || null, description: q.description || null, photo_urls: photos,
+          form_answers: { name: input.name, email: input.email || null, phone: input.phone || null, photo_count: photos.length },
+        });
+        if (quoteErr) console.error("Quote request details not saved", { lead: result.lead_id, error: quoteErr.message });
+      }
       const bg = runInBackground([() => notifyLeadOwner(client, result.lead_id, crypto.randomUUID(), input.activityTitle, input.activityDescription)]);
       if (!(globalThis as any).EdgeRuntime?.waitUntil) await bg;
       // Only the owner learns whether the contact was already saved; a visitor gets the id their own

@@ -142,3 +142,24 @@ export function withoutPrices(summary: string): string {
   const money = /[$€£]\s?\d|\d[\d,.]*\s?(dollars?|bucks|cad|usd|eur|gbp)\b/i;
   return summary.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter((s) => s && !money.test(s)).join(" ").slice(0, PHOTO_QUOTE_LIMITS.summaryChars);
 }
+
+/** How long photos from a request that was started but never sent are kept. */
+export const UNSENT_UPLOAD_HOURS = 24;
+
+/**
+ * Which stored photos to delete: uploads older than a day whose request was never sent.
+ * A photo of a sent request is never picked, whatever its age; nor is anything outside the
+ * owner/request/file layout, or a file with no readable date.
+ */
+export function unsentUploadPaths(objects: { name: string; created_at: string | null }[], sentRequestIds: Iterable<string>, now: number): string[] {
+  const sent = new Set(Array.from(sentRequestIds, (id) => id.toLowerCase()));
+  const cutoff = now - UNSENT_UPLOAD_HOURS * 60 * 60 * 1000;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  return objects.filter((o) => {
+    const parts = (o.name || "").toLowerCase().split("/");
+    if (parts.length !== 3 || !uuid.test(parts[0]) || !uuid.test(parts[1]) || !/^\d\.jpg$/.test(parts[2])) return false;
+    const made = o.created_at ? new Date(o.created_at).getTime() : NaN;
+    if (!Number.isFinite(made) || made >= cutoff) return false;
+    return !sent.has(parts[1]);
+  }).map((o) => o.name);
+}

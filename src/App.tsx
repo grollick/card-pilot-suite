@@ -139,6 +139,7 @@ const ReviewsPage = lazy(() => import("@/modules/marketplace/pages/ReviewsPage")
 const MarketplacePerformancePage = lazy(() => import("@/modules/marketplace/pages/MarketplacePerformancePage"));
 const JobRequestsPage = lazy(() => import("@/modules/marketplace/pages/JobRequestsPage"));
 const RequestStatusPage = lazy(() => import("@/modules/public/pages/RequestStatusPage"));
+const ReviewLanding = lazy(() => import("@/modules/public/pages/ReviewLanding"));
 
 // Public Marketplace
 // The earlier marketplace home is kept in MarketplaceHome.tsx; /marketplace now shows the customer Find a pro page.
@@ -310,6 +311,7 @@ const App = () => (
             <Route path="/discover/:profession/:city" element={<LazyRoute><DiscoverPage /></LazyRoute>} />
             <Route path="/request-service" element={<LazyRoute><RequestServicePage /></LazyRoute>} />
             <Route path="/request-status/:token" element={<LazyRoute><RequestStatusPage /></LazyRoute>} />
+            <Route path="/review/:handle" element={<LazyRoute><ReviewLanding /></LazyRoute>} />
             <Route path="/project/:projectId" element={<LazyRoute><PublicProjectPage /></LazyRoute>} />
             <Route path="/portal/:token" element={<LazyRoute><ClientPortal /></LazyRoute>} />
             <Route path="/pay/:token" element={<LazyRoute><PublicInvoicePage /></LazyRoute>} />

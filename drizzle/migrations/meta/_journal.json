@@ -484,6 +484,13 @@
       "when": 1798846159477,
       "tag": "0068_photo_quote_and_booking_deposits",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798848441719,
+      "tag": "0069_review_booster_and_quote_cleanups",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
-import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "../_shared/contact.ts";
 import { isEmailUnconfirmed } from "../_shared/emailConfirmed.ts";
 import { isAccountSuspended } from "../_shared/accountStatus.ts";
 
@@ -90,99 +88,11 @@ serve(async (req) => {
       });
     }
 
-    // One review request per booking, ever.
-    const { count: alreadySent } = await supabase
-      .from("email_send_log")
-      .select("id", { count: "exact", head: true })
-      .eq("template_name", "review-request")
-      .eq("metadata->>booking_id", booking.id)
-      .in("status", ["sent", "suppressed"]);
-    if ((alreadySent ?? 0) > 0) {
-      return new Response(JSON.stringify({ skipped: true, reason: "Already sent for this booking" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Rate limit: max 10 review requests per account per hour
-    const oneHourAgo = new Date(Date.now() - 3600_000).toISOString();
-    const { count } = await supabase
-      .from("email_send_log")
-      .select("id", { count: "exact", head: true })
-      .eq("template_name", "review-request")
-      .eq("metadata->>user_id", booking.user_id)
-      .gte("created_at", oneHourAgo);
-
-    if ((count ?? 0) >= 10) {
-      return new Response(JSON.stringify({ error: "Rate limit exceeded" }), {
-        status: 429,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (!booking.customer_email) {
-      return new Response(JSON.stringify({ skipped: true, reason: "No customer email" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Get the card owner's profile for branding
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("name, handle, company, email")
-      .eq("id", booking.user_id)
-      .single();
-
-    const ownerName = (profile?.company || profile?.name || "").trim();
-    const serviceName = (booking as any).booking_services?.name || "";
-
-    // Sent from guzzl.pro's verified address with the pro's name; replies go to the pro.
-    const outcome = await sendManagedTemplateEmail(
-      supabase as any,
-      "review-request",
-      booking.customer_email,
-      `review-request-${booking.id}`,
-      {
-        customerName: (booking.customer_name || "").split(" ")[0] || undefined,
-        providerName: ownerName || undefined,
-        serviceName: serviceName || undefined,
-        handle: profile?.handle || undefined,
-      },
-      {
-        fromName: ownerName ? `${ownerName.slice(0, 40)} via guzzl.pro` : undefined,
-        replyTo: profile?.email ? customerReplyTo(profile.email) : BUSINESS_CONTACT_EMAIL,
-        proUserId: booking.user_id,
-        metadata: { user_id: booking.user_id, booking_id: booking.id, email_type: "review_request" },
-      },
-    );
-
-    if (outcome.status === "suppressed") {
-      return new Response(JSON.stringify({ skipped: true, reason: "This address cannot receive email" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (outcome.status === "failed") {
-      console.error("Review request not sent:", outcome.error instanceof Error ? outcome.error.message : outcome.error);
-      return new Response(JSON.stringify({ error: "Failed to send email" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Log activity if there's a linked lead
-    if (booking.lead_id) {
-      await supabase.from("contact_activities").insert({
-        user_id: booking.user_id,
-        lead_id: booking.lead_id,
-        activity_type: "email",
-        title: "Review request sent",
-        description: `Automatic review request sent after ${serviceName || "the appointment"} was completed.`,
-      });
-    }
-
-    return new Response(JSON.stringify({ success: true }), {
+    // Review requests are now queued by the database when a booking or job is marked completed and sent
+    // by the review booster (_shared/reviewRequests.ts) after the pro's chosen delay, under one set of
+    // rules: paid plans only, once per customer in 90 days, never to an unsubscribed address. Nothing is
+    // sent from here any more, so a request can never go out twice or around those rules.
+    return new Response(JSON.stringify({ skipped: true, reason: "Review requests are sent by the review booster" }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

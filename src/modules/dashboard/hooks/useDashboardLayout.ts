@@ -32,6 +32,7 @@ export const DEFAULT_WIDGETS_DESKTOP: WidgetConfig[] = [
   { id: "activity-feed", label: "Activity Feed", icon: "Activity", visible: true, size: "half", order: 11 },
   { id: "growth-trends", label: "Growth Trends", icon: "BarChart3", visible: true, size: "full", order: 12 },
   { id: "ai-receptionist", label: "AI assistant", icon: "Sparkles", visible: true, size: "half", order: 13 },
+  { id: "reviews", label: "Reviews", icon: "Star", visible: true, size: "half", order: 14 },
 ];
 
 export const DEFAULT_WIDGETS_MOBILE: WidgetConfig[] = [
@@ -49,6 +50,7 @@ export const DEFAULT_WIDGETS_MOBILE: WidgetConfig[] = [
   { id: "activity-feed", label: "Activity Feed", icon: "Activity", visible: true, size: "full", order: 11 },
   { id: "growth-trends", label: "Growth Trends", icon: "BarChart3", visible: true, size: "full", order: 12 },
   { id: "ai-receptionist", label: "AI assistant", icon: "Sparkles", visible: true, size: "full", order: 13 },
+  { id: "reviews", label: "Reviews", icon: "Star", visible: true, size: "full", order: 14 },
 ];
 
 /** Keep backward compat export */

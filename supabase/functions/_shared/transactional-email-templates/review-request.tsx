@@ -9,15 +9,17 @@ import {
   Head,
   Heading,
   Html,
+  Link,
   Preview,
-  Section,
   Text,
   Hr,
 } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
 import { ProLogo } from './pro-logo.tsx'
 
-const SITE_NAME = 'guzzl.pro'
+// One ask, the same for every customer of the pro: one button to the review page, where the
+// public review links and the private message sit side by side. No rating step, no filtering.
+// The unsubscribe footer is added by the mail service to every copy.
 
 interface ReviewRequestProps {
   /** The pro's logo, chosen on the server. */
@@ -26,77 +28,66 @@ interface ReviewRequestProps {
   proLogoPlate?: string
   customerName?: string
   providerName?: string
-  serviceName?: string
-  handle?: string
+  /** The pro's own wording, with the placeholders already filled in. */
+  message?: string
+  /** The pro's review page on guzzl.pro. */
+  reviewUrl?: string
+  /** How the customer can reach the business. */
+  contactLine?: string
+  reminder?: boolean
 }
 
 const ReviewRequestEmail = ({
-  customerName,
-  providerName,
-  serviceName,
-  handle, proLogoUrl, proLogoPlate
-}: ReviewRequestProps) => (
-  <Html lang="en" dir="ltr">
-    <Head />
-    <Preview>
-      How was your experience with {providerName || 'your service provider'}?
-    </Preview>
-    <Body style={main}>
-      <Container style={container}>
-        <ProLogo url={proLogoUrl} plate={proLogoPlate} name={providerName} />
-        <Text style={brand}>
-          <span style={brandBold}>guzzl</span>
-          <span style={brandDot}>.pro</span>
-        </Text>
-        <Heading style={h1}>
-          {customerName ? `Hi ${customerName},` : 'Hi,'} how did it go? ⭐
-        </Heading>
-        <Text style={text}>
-          {serviceName
-            ? `Your ${serviceName} with ${providerName || 'your provider'} has been marked as complete.`
-            : `Your appointment with ${providerName || 'your provider'} has been marked as complete.`}
-        </Text>
-        <Text style={text}>
-          We'd love to hear how it went! Your feedback helps other customers make
-          informed decisions and helps {providerName || 'the provider'} continue
-          improving their service.
-        </Text>
-        {handle && (
-          <Button style={button} href={`https://guzzl.pro/${handle}?review=1`}>
-            Leave a Review →
-          </Button>
-        )}
-        <Text style={smallText}>
-          It only takes 30 seconds — and it means a lot.
-        </Text>
-        <Hr style={hr} />
-        <Text style={footer}>
-          This email was sent by {SITE_NAME} on behalf of{' '}
-          {providerName || 'a service professional'}.
-        </Text>
-        <Section style={ctaBanner}>
-          <Text style={ctaText}>Are you a service professional?</Text>
-          <Button style={ctaButton} href="https://guzzl.pro/onboarding">
-            Get Your Free guzzl.pro Business Card →
-          </Button>
-        </Section>
-      </Container>
-    </Body>
-  </Html>
-)
+  customerName, providerName, message, reviewUrl, contactLine, reminder, proLogoUrl, proLogoPlate,
+}: ReviewRequestProps) => {
+  const business = providerName || 'your service provider'
+  return (
+    <Html lang="en" dir="ltr">
+      <Head />
+      <Preview>How did {business} do?</Preview>
+      <Body style={main}>
+        <Container style={container}>
+          <ProLogo url={proLogoUrl} plate={proLogoPlate} name={providerName} />
+          <Heading style={h1}>How did {business} do?</Heading>
+          {reminder && <Text style={note}>A quick reminder, in case you missed it.</Text>}
+          <Text style={text}>
+            {message || `${customerName ? `Hi ${customerName}` : 'Hi'}, thanks for choosing ${business}. If you have a minute, a review would mean a lot to us.`}
+          </Text>
+          {reviewUrl && (
+            <Button style={button} href={reviewUrl}>
+              Leave a review
+            </Button>
+          )}
+          <Text style={smallText}>
+            Prefer to tell {business} something privately? You can do that on the same page.
+          </Text>
+          <Hr style={hr} />
+          <Text style={footer}>
+            You're getting this because {business} finished a job for you.
+            {contactLine ? ` ${business}: ${contactLine}.` : ''}
+          </Text>
+          <Text style={footer}>
+            Powered by <Link href="https://guzzl.pro" style={footerLink}>guzzl.pro</Link>
+          </Text>
+        </Container>
+      </Body>
+    </Html>
+  )
+}
 
 export const template = {
   component: ReviewRequestEmail,
   subject: (data: Record<string, any>) =>
     data?.providerName
-      ? `How was your experience with ${data.providerName}?`
-      : 'How was your experience?',
+      ? `${data?.reminder ? 'Reminder: how' : 'How'} did ${data.providerName} do?`
+      : 'How did it go?',
   displayName: 'Review request',
   previewData: {
     customerName: 'Sarah',
-    providerName: "Mike's Cleaning Co.",
-    serviceName: 'Deep Cleaning',
-    handle: 'mike-cleaning',
+    providerName: "Example: Mike's Cleaning Co.",
+    message: "Hi Sarah, thanks for choosing Mike's Cleaning Co. If you have a minute, a review would mean a lot to us.",
+    reviewUrl: 'https://guzzl.pro/review/example',
+    contactLine: '555-0100, mike@example.com',
   },
 } satisfies TemplateEntry
 
@@ -105,18 +96,6 @@ const main = {
   fontFamily: "'Inter', 'DM Sans', Arial, sans-serif",
 }
 const container = { padding: '40px 32px' }
-const brand = {
-  fontSize: '24px',
-  fontWeight: '400' as const,
-  margin: '0 0 32px',
-}
-const brandBold = {
-  fontWeight: '800' as const,
-  color: 'hsl(230, 76%, 55%)',
-}
-const brandDot = {
-  color: 'hsl(222, 47%, 11%)',
-}
 const h1 = {
   fontSize: '22px',
   fontWeight: 'bold' as const,
@@ -125,15 +104,21 @@ const h1 = {
 }
 const text = {
   fontSize: '15px',
-  color: 'hsl(220, 9%, 46%)',
+  color: 'hsl(220, 13%, 28%)',
   lineHeight: '1.6',
-  margin: '0 0 20px',
+  margin: '0 0 24px',
+  whiteSpace: 'pre-line' as const,
+}
+const note = {
+  fontSize: '13px',
+  color: 'hsl(220, 9%, 40%)',
+  margin: '0 0 12px',
 }
 const smallText = {
   fontSize: '13px',
-  color: 'hsl(220, 9%, 46%)',
+  color: 'hsl(220, 9%, 40%)',
   lineHeight: '1.5',
-  margin: '16px 0 0',
+  margin: '20px 0 0',
 }
 const button = {
   backgroundColor: 'hsl(230, 76%, 55%)',
@@ -146,32 +131,12 @@ const button = {
 }
 const hr = {
   borderColor: '#eaeaea',
-  margin: '32px 0',
+  margin: '32px 0 16px',
 }
 const footer = {
   fontSize: '12px',
-  color: '#999999',
+  color: '#6b7280',
   lineHeight: '1.5',
+  margin: '0 0 6px',
 }
-const ctaBanner = {
-  backgroundColor: '#f0f2ff',
-  borderRadius: '10px',
-  padding: '20px 24px',
-  textAlign: 'center' as const,
-  margin: '24px 0 0',
-}
-const ctaText = {
-  fontSize: '14px',
-  color: 'hsl(222, 47%, 11%)',
-  fontWeight: '600' as const,
-  margin: '0 0 12px',
-}
-const ctaButton = {
-  backgroundColor: 'hsl(230, 76%, 55%)',
-  color: '#ffffff',
-  fontSize: '13px',
-  fontWeight: '600' as const,
-  borderRadius: '8px',
-  padding: '10px 20px',
-  textDecoration: 'none',
-}
+const footerLink = { color: '#6b7280', textDecoration: 'underline' }
