@@ -1,5 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { timingSafeEqual } from "node:crypto";
+import { crossedWindow } from "../_shared/noBacklog.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,9 +14,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Auth guard: only allow calls with service role key (cron-only endpoint)
-  const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
-  if (token !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
+  // Only the scheduler (its managed secret) or this project's own server code may run this.
+  // The old schedule carried a fixed key that stopped matching, so every run was refused.
+  const bearer = new TextEncoder().encode((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+  const expected = new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "");
+  const fromServer = expected.length > 0 && bearer.length === expected.length && timingSafeEqual(bearer, expected);
+  if (!fromServer && authenticateCronRequest(req)) {
+    console.warn("REFUSED_RUN: the caller's key did not match");
     return new Response(JSON.stringify({ error: "Forbidden" }), {
       status: 403,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -41,6 +48,7 @@ serve(async (req) => {
     }
 
     let totalExecuted = 0;
+    const now = Date.now();
 
     // Group rules by user
     const rulesByUser = new Map<string, typeof rules>();
@@ -51,29 +59,22 @@ serve(async (req) => {
     }
 
     for (const [userId, userRules] of rulesByUser) {
-      // Find the minimum idle_days across this user's rules
-      const minIdleDays = Math.min(...userRules.map(r => (r.trigger_config as any).idle_days ?? 7));
-      const cutoff = new Date(Date.now() - minIdleDays * 86400000).toISOString();
+      // No backlog: a rule acts only on contacts that reached its idle mark in the last 24 hours.
+      // Contacts that went idle earlier (while this check was down, or before the rule existed) are
+      // left alone, and a contact gets the action once instead of again every day.
+      for (const rule of userRules) {
+        const requiredDays = Number((rule.trigger_config as any).idle_days ?? 7);
+        const window = crossedWindow(requiredDays, now);
+        const { data: idleLeads } = await supabase
+          .from("leads")
+          .select("id, name, last_activity_at")
+          .eq("user_id", userId)
+          .eq("status", "open")
+          .gte("last_activity_at", window.from)
+          .lte("last_activity_at", window.to)
+          .limit(100);
 
-      // Fetch contacts that have been idle
-      const { data: idleLeads } = await supabase
-        .from("leads")
-        .select("id, name, last_activity_at")
-        .eq("user_id", userId)
-        .eq("status", "open")
-        .or(`last_activity_at.is.null,last_activity_at.lt.${cutoff}`)
-        .limit(100);
-
-      if (!idleLeads || idleLeads.length === 0) continue;
-
-      for (const lead of idleLeads) {
-        const leadIdleDays = lead.last_activity_at
-          ? Math.floor((Date.now() - new Date(lead.last_activity_at).getTime()) / 86400000)
-          : 999;
-
-        for (const rule of userRules) {
-          const requiredDays = (rule.trigger_config as any).idle_days ?? 7;
-          if (leadIdleDays < requiredDays) continue;
+        for (const lead of idleLeads ?? []) {
 
           // Call the run-automations function for this lead
           const res = await fetch(

@@ -1,3 +1,5 @@
+import ReminderConsent from "@/components/ReminderConsent";
+import { refFor } from "@/lib/referralLink";
 import PushOptIn from "@/modules/notifications/components/PushOptIn";
 import type { RequestProof } from "@/lib/push";
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -74,6 +76,8 @@ export default function PublicBooking() {
   });
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", notes: "" });
+  // Starts empty: the customer ticks it themselves or no reminder is ever sent.
+  const [remindMe, setRemindMe] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [bookingResult, setBookingResult] = useState<{ start: Date; end: Date; longJob?: boolean; days?: number; deposit?: DepositDue | null } | null>(null);
   // Deposit amounts come from the server, worked out from the pro's saved settings.
@@ -93,8 +97,8 @@ export default function PublicBooking() {
   useEffect(() => {
     const id = wantedService.current;
     if (!id || !data) return;
-    wantedService.current = null;
-    if (data.services.some((s) => s.id === id)) { setSelectedServiceId(id); setStep((n) => (n === 1 ? 2 : n)); }
+    // Kept until the service list has it, so a list that arrives a moment later still picks it.
+    if (data.services.some((s) => s.id === id)) { wantedService.current = null; setSelectedServiceId(id); setStep((n) => (n === 1 ? 2 : n)); }
   }, [data]);
 
   const selectedService = data?.services.find((s) => s.id === selectedServiceId);
@@ -163,6 +167,10 @@ export default function PublicBooking() {
           start_datetime: startDt.toISOString(),
           end_datetime: endDt.toISOString(),
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+          remind_me: remindMe,
+          // The friend's share code, or the reminder email this booking came from; the server checks both.
+          ref: refFor(handle),
+          reminder: searchParams.get("rm"),
         },
       });
 
@@ -452,6 +460,7 @@ export default function PublicBooking() {
                     value={formData.notes}
                     onChange={(e) => setFormData((f) => ({ ...f, notes: e.target.value }))}
                   />
+                  <ReminderConsent id="reminder-consent-booking" business={data.businessName} checked={remindMe} onChange={setRemindMe} className="text-muted-foreground" />
                   {depositAmount > 0 && (
                     <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-1.5" data-testid="deposit-notice">
                       <p className="text-sm font-semibold text-foreground">{depositLine(depositAmount, { text: depositInfo?.text ?? "" })}</p>

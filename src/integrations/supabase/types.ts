@@ -1375,6 +1375,8 @@ export type Database = {
           name: string
           org_id: string | null
           price: number | null
+          reminder_message: string | null
+          reminder_months: number | null
           updated_at: string
           user_id: string
         }
@@ -1390,6 +1392,8 @@ export type Database = {
           name: string
           org_id?: string | null
           price?: number | null
+          reminder_message?: string | null
+          reminder_months?: number | null
           updated_at?: string
           user_id: string
         }
@@ -1404,6 +1408,8 @@ export type Database = {
           name?: string
           org_id?: string | null
           price?: number | null
+          reminder_message?: string | null
+          reminder_months?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -1437,6 +1443,7 @@ export type Database = {
           lead_id: string | null
           notes: string | null
           org_id: string | null
+          reminder_followup_id: string | null
           service_id: string | null
           start_datetime: string
           status: Database["public"]["Enums"]["booking_status"]
@@ -1464,6 +1471,7 @@ export type Database = {
           lead_id?: string | null
           notes?: string | null
           org_id?: string | null
+          reminder_followup_id?: string | null
           service_id?: string | null
           start_datetime: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -1490,6 +1498,7 @@ export type Database = {
           lead_id?: string | null
           notes?: string | null
           org_id?: string | null
+          reminder_followup_id?: string | null
           service_id?: string | null
           start_datetime?: string
           status?: Database["public"]["Enums"]["booking_status"]
@@ -1517,6 +1526,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bookings_reminder_followup_id_fkey"
+            columns: ["reminder_followup_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_followups"
             referencedColumns: ["id"]
           },
           {
@@ -3078,6 +3094,98 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      customer_referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          lead_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          lead_id: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          lead_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_referral_codes_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_referrals: {
+        Row: {
+          code_id: string
+          created_at: string
+          friend_rewarded_at: string | null
+          id: string
+          referred_lead_id: string
+          referrer_lead_id: string
+          referrer_rewarded_at: string | null
+          reward_text: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code_id: string
+          created_at?: string
+          friend_rewarded_at?: string | null
+          id?: string
+          referred_lead_id: string
+          referrer_lead_id: string
+          referrer_rewarded_at?: string | null
+          reward_text: string
+          user_id: string
+        }
+        Update: {
+          code_id?: string
+          created_at?: string
+          friend_rewarded_at?: string | null
+          id?: string
+          referred_lead_id?: string
+          referrer_lead_id?: string
+          referrer_rewarded_at?: string | null
+          reward_text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_referrals_code_id_fkey"
+            columns: ["code_id"]
+            isOneToOne: false
+            referencedRelation: "customer_referral_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_referrals_referred_lead_id_fkey"
+            columns: ["referred_lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customer_referrals_referrer_lead_id_fkey"
+            columns: ["referrer_lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       customer_waitlist: {
         Row: {
@@ -5465,6 +5573,8 @@ export type Database = {
           phone: string | null
           preferred_contact_method: string | null
           preferred_language: string | null
+          reminder_consent_at: string | null
+          reminder_consent_source: string | null
           source: Database["public"]["Enums"]["lead_source"]
           stage_id: string | null
           status: string
@@ -5494,6 +5604,8 @@ export type Database = {
           phone?: string | null
           preferred_contact_method?: string | null
           preferred_language?: string | null
+          reminder_consent_at?: string | null
+          reminder_consent_source?: string | null
           source?: Database["public"]["Enums"]["lead_source"]
           stage_id?: string | null
           status?: string
@@ -5522,6 +5634,8 @@ export type Database = {
           phone?: string | null
           preferred_contact_method?: string | null
           preferred_language?: string | null
+          reminder_consent_at?: string | null
+          reminder_consent_source?: string | null
           source?: Database["public"]["Enums"]["lead_source"]
           stage_id?: string | null
           status?: string
@@ -6322,6 +6436,7 @@ export type Database = {
           company: string | null
           created_at: string
           current_org_id: string | null
+          customer_referral_settings: Json | null
           daily_report_enabled: boolean
           deposit_settings: NonNullable<Json>
           email: string | null
@@ -6375,6 +6490,7 @@ export type Database = {
           company?: string | null
           created_at?: string
           current_org_id?: string | null
+          customer_referral_settings?: Json | null
           daily_report_enabled?: boolean
           deposit_settings?: NonNullable<Json>
           email?: string | null
@@ -6427,6 +6543,7 @@ export type Database = {
           company?: string | null
           created_at?: string
           current_org_id?: string | null
+          customer_referral_settings?: Json | null
           daily_report_enabled?: boolean
           deposit_settings?: NonNullable<Json>
           email?: string | null
@@ -9812,6 +9929,13 @@ export type Database = {
       join_customer_waitlist: {
         Args: { p_area: string; p_email: string; p_trade: string }
         Returns: boolean
+      }
+      leftover_test_sign_ins: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          id: string
+        }[]
       }
       my_plan_has_trust: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_review_booster_stats: {

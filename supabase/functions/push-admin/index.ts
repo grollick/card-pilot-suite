@@ -49,6 +49,8 @@ Deno.serve(async req=>{
    try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/photo-quote',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'sweep'})});await r.text();}catch{/* next hour */}
    // And sends the review requests that are due (a completed booking or job queued them) and their one reminder.
    try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/review-booster',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'process'})});await r.text();}catch{/* next hour */}
+   // And sends the service reminders that came due in the last day, to customers who asked for them.
+   try{const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;const r=await fetch(Deno.env.get('SUPABASE_URL')!+'/functions/v1/card-growth',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key,apikey:key},body:JSON.stringify({action:'process_reminders'})});await r.text();}catch{/* next hour */}
    await dispatch(client);return json({ok:true});
   }
   const user=await activeUser(req,client);

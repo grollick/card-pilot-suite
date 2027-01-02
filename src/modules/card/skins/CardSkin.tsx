@@ -1,3 +1,4 @@
+import ReminderConsent from "@/components/ReminderConsent";
 import React, { useEffect, useRef, useState } from "react";
 import {
   BadgeCheck, CalendarCheck, ChevronLeft, ChevronRight, Facebook, Globe, ImagePlus, Instagram,
@@ -24,7 +25,7 @@ import "./cardSkins.css";
 
 export interface SkinReview { id: string; reviewer_name?: string | null; review_text?: string | null; rating?: number | null; owner_response?: string | null; from_customer?: boolean | null }
 export interface SkinContactForm {
-  values: { name: string; phone: string; email: string; message: string };
+  values: { name: string; phone: string; email: string; message: string; remind?: boolean };
   onChange: (patch: Partial<SkinContactForm["values"]>) => void;
   onSubmit: () => void;
   sent: boolean; submitting: boolean;
@@ -449,6 +450,7 @@ export default function CardSkin(p: CardSkinProps) {
             {field("phone", "Phone", "Your number", { type: "tel", autoComplete: "tel" })}
             {field("email", "Email", "you@example.com", { type: "email", autoComplete: "email" })}
             {field("message", "The job", "What do you need done?", { area: true })}
+            {f && <ReminderConsent id="reminder-consent-skin" business={company || p.name} checked={f.values.remind === true} onChange={(remind) => f.onChange({ remind })} className="sk-consent" />}
             <button type="button" className="sk-btn sk-btn-send" onClick={f?.onSubmit} disabled={!!f?.submitting}>{f?.submitting ? "Sending…" : skin === "luxe" ? "Send" : "Send request"}</button>
           </div>
         )}

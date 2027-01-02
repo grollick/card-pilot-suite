@@ -24,6 +24,7 @@
 .sk-hint { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; margin-top: 16px; padding: 10px 14px; border: 1.5px dashed currentColor; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; letter-spacing: 0; text-transform: none; font-style: normal; }
 .sk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sk-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
+.sk-consent { color: inherit; margin: 2px 0 12px; }
 .sk-snap { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
 .sk-snap::-webkit-scrollbar { display: none; }
 .sk-snap > * { scroll-snap-align: start; flex: none; }

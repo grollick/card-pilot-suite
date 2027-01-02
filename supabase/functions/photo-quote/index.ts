@@ -10,6 +10,7 @@ import {
   PHOTO_QUOTE_ACTIVITY, PHOTO_QUOTE_LIMITS, UNSENT_UPLOAD_HOURS, PHOTO_QUOTE_MIN_TIER, PHOTO_QUOTE_SOURCE,
   photoQuoteDescription, photoQuoteSettingsOf, stripImageMetadata, unsentUploadPaths, withoutPrices,
 } from './shared.ts';
+import { recordReminderConsent, tagReferral } from '../_shared/customerExtras.ts';
 
 /**
  * Photo quote on a public card. No login for the customer. The card and its owner are loaded here
@@ -33,6 +34,9 @@ const Send = z.object({
   phone: z.string().trim().max(50).nullish(),
   service: z.string().trim().max(PHOTO_QUOTE_LIMITS.serviceChars).nullish(),
   description: z.string().trim().max(PHOTO_QUOTE_LIMITS.descriptionChars).nullish(),
+  // The customer's own tick on "Send me reminders" (only an explicit true is saved) and the friend's share code.
+  remindMe: z.boolean().optional(),
+  ref: z.string().max(40).nullish(),
   ...bot,
 });
 const Describe = z.object({ action: z.literal('describe'), quoteId: z.string().uuid() });
@@ -225,6 +229,11 @@ Deno.serve(async (req) => {
         form_answers: { name: input.name, email, phone, photo_count: kept.length },
       });
       if (saveErr) console.error('photo-quote save failed', saveErr.message);
+      await recordReminderConsent(client, loaded.owner.id, leadId, input.remindMe, 'photo_quote');
+      await tagReferral(client, {
+        ownerId: loaded.owner.id, code: input.ref, friendLeadId: leadId, friendIsNew: (result as any)?.is_existing === false,
+        friendName: input.name, email, phone,
+      });
       return json({ ok: true });
     }
 

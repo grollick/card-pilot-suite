@@ -1,3 +1,4 @@
+import ReminderConsent from "@/components/ReminderConsent";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -27,6 +28,19 @@ export default function ReviewLanding() {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [form, setForm] = useState({ name: "", contact: "", message: "", website: "" });
+  // The reminders box starts empty: the customer ticks it themselves or no reminder is ever sent.
+  const [remindMe, setRemindMe] = useState(false);
+  const [remindSaved, setRemindSaved] = useState(false);
+  // The customer's own share link, when the pro runs "Share and you both save" and they came from their email.
+  const { data: share } = useQuery({
+    queryKey: ["review-share", handle, token],
+    enabled: !!handle && !!token,
+    retry: false,
+    queryFn: async () => {
+      const { data } = await supabase.functions.invoke("card-growth", { body: { action: "share_link", handle, token } });
+      return (data ?? null) as { active?: boolean; link?: string; reward?: string } | null;
+    },
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ["review-page", handle, token],
@@ -69,7 +83,7 @@ export default function ReviewLanding() {
       body: {
         action: "message", handle, token, message: form.message.trim(),
         name: form.name.trim() || null, email: isEmail ? contact : null, phone: !isEmail && contact ? contact : null,
-        website: form.website, elapsedMs: Date.now() - loadedAt.current,
+        remindMe, website: form.website, elapsedMs: Date.now() - loadedAt.current,
       },
     });
     setSending(false);
@@ -120,9 +134,34 @@ export default function ReviewLanding() {
             )}
             <div className="space-y-1"><Label htmlFor="rv-message" className="text-xs">Your message</Label>
               <Textarea id="rv-message" rows={4} maxLength={REVIEW_LIMITS.privateMessageChars} value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} /></div>
+            {!token && <ReminderConsent id="reminder-consent-review" business={data.business} checked={remindMe} onChange={setRemindMe} className="text-muted-foreground" />}
             {/* Left empty by people; filled in by robots. */}
             <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
             <Button type="button" onClick={send} disabled={sending} className="w-full">{sending ? "Sending..." : "Send privately"}</Button>
+          </div>
+        )}
+        {token && !data.example && (
+          <div className="mt-8 rounded-xl border border-border bg-card p-4 space-y-3 text-left" data-testid="review-extras">
+            {remindSaved
+              ? <p className="text-sm" role="status" data-testid="review-remind-saved">Done. {data.business} can send you reminders. Every one has an unsubscribe link.</p>
+              : <ReminderConsent id="reminder-consent-review-link" business={data.business} checked={remindMe} onChange={(on) => {
+                  setRemindMe(on);
+                  if (!on) return;
+                  void supabase.functions.invoke("review-booster", { body: { action: "consent", handle, token } })
+                    .then(({ data: r }) => { if ((r as { ok?: boolean })?.ok) setRemindSaved(true); else { setRemindMe(false); toast.error("We couldn't save that. Please try again."); } });
+                }} className="text-muted-foreground" />}
+            {share?.active && share.link && (
+              <div className="border-t border-border pt-3 space-y-2" data-testid="review-share">
+                <p className="text-sm font-semibold">Share and you both save</p>
+                <p className="text-xs text-muted-foreground">Send a friend your link. When they book or send a request through it, you both get: {share.reward}. The reward comes from {data.business}.</p>
+                <div className="flex items-center gap-2">
+                  <Input readOnly value={share.link} aria-label="Your share link" onFocus={(e) => e.currentTarget.select()} />
+                  <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={async () => {
+                    try { await navigator.clipboard.writeText(share.link!); toast.success("Link copied"); } catch { toast.error("Couldn't copy. Press and hold the link to copy it."); }
+                  }}>Copy</Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

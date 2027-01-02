@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "../_shared/contact.ts";
 import { REVIEW_TRIGGER } from "../_shared/reviewBooster.ts";
+import { REMINDER_TRIGGER } from "../_shared/repeatBusiness.ts";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { timingSafeEqual } from "node:crypto";
 import { followupCutoff, followupDue, followupSkipReason } from "./due.ts";
@@ -46,7 +47,7 @@ serve(async (req) => {
       .from("scheduled_followups")
       .update({ status: "skipped", sent_at: nowIso })
       .eq("status", "pending")
-      .neq("trigger_type", REVIEW_TRIGGER)
+      .not("trigger_type", "in", `(${REVIEW_TRIGGER},${REMINDER_TRIGGER})`)
       .lt("send_at", cutoff)
       .select("id");
     if (missedErr) throw missedErr;
@@ -58,8 +59,8 @@ serve(async (req) => {
       .from("scheduled_followups")
       .select("*")
       .eq("status", "pending")
-      // Review requests have their own sender and rules (review-booster); they are never sent from here.
-      .neq("trigger_type", REVIEW_TRIGGER)
+      // Review requests and service reminders have their own senders and rules; they are never sent from here.
+      .not("trigger_type", "in", `(${REVIEW_TRIGGER},${REMINDER_TRIGGER})`)
       .lte("send_at", nowIso)
       .gte("send_at", cutoff)
       .order("send_at")

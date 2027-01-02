@@ -222,7 +222,7 @@ describe("review booster: who gets asked", () => {
     expect(migration).toContain("scheduled_followups_review_booking_key");
     expect(migration).toContain("EXCEPTION WHEN OTHERS THEN");
     // The ordinary follow-up sender leaves review requests to their own rules.
-    expect(read("supabase/functions/process-followups/index.ts")).toContain('.neq("trigger_type", REVIEW_TRIGGER)');
+    expect(read("supabase/functions/process-followups/index.ts")).toContain('.not("trigger_type", "in", `(${REVIEW_TRIGGER},${REMINDER_TRIGGER})`)');
     // They go out from the hourly check, and only the server can start that.
     expect(read("supabase/functions/push-admin/index.ts")).toContain("body:JSON.stringify({action:'process'})");
     const booster = read("supabase/functions/review-booster/index.ts");

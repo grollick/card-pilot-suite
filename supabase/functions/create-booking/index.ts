@@ -12,6 +12,8 @@ import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from "../_shared/demoAccounts
 import { depositForBooking, depositForCustomer, depositInfo } from "./deposit.ts";
 import { ownQuotePhotoUrls } from "./quote.ts";
 import { depositFollowUp, depositSettingsOf, formatDeposit } from "../_shared/deposits.ts";
+import { isNewCustomer, recordReminderConsent, reminderIdFromToken, tagReferral } from "../_shared/customerExtras.ts";
+import { REMINDER_TRIGGER } from "../_shared/repeatBusiness.ts";
 
 const StatusSchema = z.object({
   action: z.literal("update_status"),
@@ -65,6 +67,10 @@ const LeadSchema = z.object({
   activityTitle: z.string().max(300).default("Contact form submitted"),
   activityDescription: z.string().max(10000).nullish(),
   metaJson: z.record(z.unknown()).default({}),
+  // The customer's own tick on "Send me reminders". Only an explicit true is ever saved.
+  remindMe: z.boolean().optional(),
+  // The share code of the friend who sent them, when they came through a share link.
+  ref: z.string().max(40).nullish(),
   // The quote form's details. Saved here, by the server, after the same checks as the lead itself.
   quote: z.object({
     projectType: z.string().trim().max(200).nullish(),
@@ -282,6 +288,14 @@ serve(async (req) => {
         });
         if (quoteErr) console.error("Quote request details not saved", { lead: result.lead_id, error: quoteErr.message });
       }
+      if (!callerIsOwner && input.source === "card_form") {
+        // The customer's yes to reminders, and the friend who sent them. Neither can stop the message being saved.
+        await recordReminderConsent(client, owner.id, result.lead_id, input.remindMe, "contact_form");
+        await tagReferral(client, {
+          ownerId: owner.id, code: input.ref, friendLeadId: result.lead_id, friendIsNew: result.is_existing === false,
+          friendName: input.name, email: input.email, phone: input.phone,
+        });
+      }
       const bg = runInBackground([() => notifyLeadOwner(client, result.lead_id, crypto.randomUUID(), input.activityTitle, input.activityDescription)]);
       if (!(globalThis as any).EdgeRuntime?.waitUntil) await bg;
       // Only the owner learns whether the contact was already saved; a visitor gets the id their own
@@ -299,6 +313,9 @@ serve(async (req) => {
       start_datetime,
       end_datetime,
       timezone,
+      remind_me,
+      ref,
+      reminder,
     } = body;
     const bookingTimezone = validTimezone(timezone);
 
@@ -428,6 +445,18 @@ serve(async (req) => {
     // ── Deposit: worked out here from the pro's saved settings and the saved service, never from the request ──
     const deposit = selfBooked ? { offer: null, amount: 0 } : await depositForBooking(supabase, userId, service_id || null);
 
+    // Asked before the booking is saved: was this person already one of the pro's contacts?
+    const friendIsNew = !selfBooked && typeof ref === "string" && ref
+      ? await isNewCustomer(supabase, userId, customer_email, customer_phone) : false;
+    // A booking made from a reminder email carries that reminder's signed link, so it can be counted.
+    let reminderFollowupId: string | null = null;
+    const reminderId = selfBooked ? null : reminderIdFromToken(reminder);
+    if (reminderId) {
+      const { data: sentReminder } = await supabase.from("scheduled_followups").select("id")
+        .eq("id", reminderId).eq("user_id", userId).eq("trigger_type", REMINDER_TRIGGER).maybeSingle();
+      reminderFollowupId = sentReminder?.id ?? null;
+    }
+
     // ── Create booking ──
     const bookingId = crypto.randomUUID();
     // Proof that the customer is real: a link in their booking email. Only its hash is saved.
@@ -452,6 +481,7 @@ serve(async (req) => {
         // "Deposit pending": the time is held while the pro waits for the deposit on their own payment link.
         deposit_amount: deposit.amount > 0 ? deposit.amount : null,
         deposit_status: deposit.amount > 0 ? "pending" : null,
+        reminder_followup_id: reminderFollowupId,
       })
       .select("id, start_datetime, end_datetime")
       .single();
@@ -461,6 +491,16 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Failed to create booking" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (!selfBooked) {
+      // The customer's yes to reminders, and the friend who sent them. Neither can stop the booking.
+      const { data: saved } = await supabase.from("bookings").select("lead_id").eq("id", bookingId).maybeSingle();
+      await recordReminderConsent(supabase, userId, saved?.lead_id, remind_me, "booking_form");
+      await tagReferral(supabase, {
+        ownerId: userId, code: ref, friendLeadId: saved?.lead_id, friendIsNew,
+        friendName: customer_name, email: customer_email, phone: customer_phone,
       });
     }
 

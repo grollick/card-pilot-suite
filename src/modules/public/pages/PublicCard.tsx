@@ -60,6 +60,8 @@ import QRShareDialog from "@/modules/card/components/QRShareDialog";
 import NFCShareDialog from "@/modules/card/components/NFCShareDialog";
 import WalletPassDialog from "@/modules/card/components/WalletPassDialog";
 import QuoteRequestForm from "@/modules/card/components/QuoteRequestForm";
+import ReferralBanner from "@/modules/repeat/components/ReferralBanner";
+import ReminderConsent from "@/components/ReminderConsent";
 import SmartEngagementPopup from "@/modules/card/components/SmartEngagementPopup";
 import StickyActionBar from "@/modules/card/components/StickyActionBar";
 import CardReceptionist from "@/modules/card/components/CardReceptionist";
@@ -182,6 +184,15 @@ function PromoBanner({ userId, palette, fonts }: { userId: string; palette: any;
 }
 
 export default function PublicCard() {
+  return (
+    <>
+      <ReferralBanner />
+      <PublicCardPage />
+    </>
+  );
+}
+
+function PublicCardPage() {
   const { handle, cardSlug } = useParams();
   const navigate = useNavigate();
   // The admin screenshot button moves to the top corner here, so it can never sit on the card's dock or assistant button.
@@ -204,7 +215,7 @@ export default function PublicCard() {
   }, []);
 
   const [formSent, setFormSent] = useState(false);
-  const [formData, setFormData] = useState({ name: "", phone: "", email: "", message: "" });
+  const [formData, setFormData] = useState<{ name: string; phone: string; email: string; message: string; remind?: boolean }>({ name: "", phone: "", email: "", message: "" });
   const [honeypot, setHoneypot] = useState("");
   const [formLoadTime] = useState(() => Date.now());
   const [submitting, setSubmitting] = useState(false);
@@ -476,6 +487,7 @@ export default function PublicCard() {
         activityDescription: formData.message || null,
         handle: handle ?? null,
         metaJson: visitorMeta,
+        remindMe: formData.remind === true,
       });
 
       setFormSent(true);
@@ -1717,6 +1729,8 @@ export default function PublicCard() {
                         color: ink.primary,
                       }}
                     />
+                    <ReminderConsent business={(card as any)?.company || profile.company || profile.name || ""} checked={formData.remind === true}
+                      onChange={(remind) => setFormData((f) => ({ ...f, remind }))} style={{ color: ink.secondary }} />
                     <CardButton
                       theme={theme}
                       fullWidth

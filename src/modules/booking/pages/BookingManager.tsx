@@ -1,7 +1,12 @@
 import { isMultiDayBooking } from "@/lib/longJobBooking";
 import PageHelpBanner from "@/components/PageHelpBanner";
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Textarea } from "@/components/ui/textarea";
+import { tierAtLeast } from "@/lib/planTiers";
+import { DEFAULT_REMINDER_MESSAGE, REMINDER_LIMITS, REPEAT_MIN_TIER, fillReminderMessage, monthsLabel } from "@/lib/repeatBusiness";
+
+const REMINDER_CHOICES = [1, 2, 3, 6, 12, 18, 24];
 import {
   Calendar, Clock, Plus, Settings, Loader2, CheckCircle2,
   XCircle, AlertCircle, MoreHorizontal, User, Phone, Mail
@@ -62,6 +67,7 @@ export default function BookingManager() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const { data: depositSetup } = useDepositSettings();
   const { planKey, checkLimit } = usePlanLimits();
+  const canRemind = tierAtLeast(planKey, REPEAT_MIN_TIER);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState("");
   const queryClient = useQueryClient();
@@ -504,6 +510,35 @@ export default function BookingManager() {
                       </p>
                     </div>
                   )}
+                  <div className="mt-3 pt-3 border-t border-border/60 space-y-2" data-service-reminder={s.id}>
+                    {canRemind ? (
+                      <>
+                        <Select value={String((s as any).reminder_months ?? 0)}
+                          onValueChange={(v) => updateService.mutate({ id: s.id, reminder_months: Number(v) || null })}>
+                          <SelectTrigger className="h-9 text-xs" aria-label={`Reminder for ${s.name}`}><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="0">Remind customers: off</SelectItem>
+                            {REMINDER_CHOICES.map((m) => <SelectItem key={m} value={String(m)}>Remind customers {monthsLabel(m)} after</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        {(s as any).reminder_months ? (
+                          <>
+                            <Textarea rows={2} maxLength={REMINDER_LIMITS.messageChars} aria-label={`Reminder message for ${s.name}`}
+                              defaultValue={(s as any).reminder_message || DEFAULT_REMINDER_MESSAGE} key={`${s.id}-${(s as any).reminder_message ?? ""}`}
+                              onBlur={(e) => { const v = e.target.value.trim(); const next = !v || v === DEFAULT_REMINDER_MESSAGE ? null : v; if (next !== ((s as any).reminder_message ?? null)) updateService.mutate({ id: s.id, reminder_message: next }); }} />
+                            <p className="text-[11px] text-muted-foreground">
+                              <span className="font-semibold">Example:</span> {fillReminderMessage((s as any).reminder_message || DEFAULT_REMINDER_MESSAGE, { firstName: "Sam", business: "your business", service: s.name, months: (s as any).reminder_months })} Then a Book button for this service.
+                              Sent once per finished booking, by email, only to customers who ticked the reminders box themselves.
+                            </p>
+                          </>
+                        ) : null}
+                      </>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground" data-testid="service-reminder-locked">
+                        Remind customers when their next {s.name} is due. Comes with Pro and above. <Link to="/app/plans" className="underline underline-offset-4">See plans</Link>
+                      </p>
+                    )}
+                  </div>
                 </motion.div>
               ))}
             </div>

@@ -5,6 +5,7 @@ import { db, json, corsHeaders } from '../_shared/push/server.ts';
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from '../_shared/demoAccounts.ts';
 import { REVIEW_LIMITS, REVIEW_TRIGGER, firstNameOf, reviewPageFor, reviewSettingsOf } from '../_shared/reviewBooster.ts';
 import { askIdFromToken, processReviewAsks } from '../_shared/reviewRequests.ts';
+import { recordReminderConsent } from '../_shared/customerExtras.ts';
 
 /**
  * The pro's public review page (guzzl.pro/review/{handle}). No login.
@@ -25,8 +26,12 @@ const Message = z.object({
   email: z.string().trim().email().max(255).nullish().or(z.literal('')),
   phone: z.string().trim().max(50).nullish(),
   message: z.string().trim().min(1).max(REVIEW_LIMITS.privateMessageChars),
+  // The customer's own tick on "Send me reminders". Only an explicit true is ever saved.
+  remindMe: z.boolean().optional(),
   website: z.string().max(200).optional(), elapsedMs: z.number().optional(),
 });
+// The reminders box on its own, for a customer who came from their email link.
+const Consent = z.object({ action: z.literal('consent'), handle, token: z.string().max(120) });
 
 type Pro = { id: string; name: string | null; company: string | null; handle: string; is_demo: boolean; review_settings: unknown };
 
@@ -133,6 +138,19 @@ Deno.serve(async (req) => {
         console.error('review-booster message failed', error?.message);
         return json({ error: "We couldn't send that. Please try again." }, 400);
       }
+      await recordReminderConsent(client, pro.id, (result as any).lead_id, input.remindMe, 'review_page');
+      return json({ ok: true });
+    }
+
+    if (body?.action === 'consent') {
+      // The customer ticked the reminders box on the review page they reached from their own email link.
+      const p = Consent.safeParse(body);
+      if (!p.success) return json({ ok: false }, 400);
+      const pro = await loadPro(client, p.data.handle);
+      if (!pro || pro.is_demo) return json({ ok: false });
+      const ask = await askFor(client, pro, p.data.token);
+      if (!ask?.lead_id) return json({ ok: false });
+      await recordReminderConsent(client, pro.id, ask.lead_id, true, 'review_page');
       return json({ ok: true });
     }
 

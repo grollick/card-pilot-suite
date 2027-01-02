@@ -15,6 +15,7 @@ import { template as bookingCancelled } from './booking-cancelled.tsx'
 import { template as welcome } from './welcome.tsx'
 import { template as estimateSent } from './estimate-sent.tsx'
 import { template as reviewRequest } from './review-request.tsx'
+import { template as serviceReminder } from './service-reminder.tsx'
 import { template as platformInvite } from './platform-invite.tsx'
 import { template as newLead } from './new-lead.tsx'
 import { template as leadReminder } from './lead-reminder.tsx'
@@ -34,6 +35,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'welcome': welcome,
   'estimate-sent': estimateSent,
   'review-request': reviewRequest,
+  'service-reminder': serviceReminder,
   'platform-invite': platformInvite,
   'new-lead': newLead,
   'lead-reminder': leadReminder,

@@ -2,6 +2,9 @@ import { escapeHtml } from "../_shared/auth.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { automationRunProblem } from "../_shared/ownership.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { timingSafeEqual } from "node:crypto";
+import { crossedWindow, dueInLastDay, lateCutoff } from "../_shared/noBacklog.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,9 +17,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Auth guard: only allow calls with service role key (cron-only endpoint)
-  const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
-  if (token !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
+  // Only the scheduler (its managed secret) or this project's own server code may run this.
+  // The old schedule carried a fixed key that stopped matching, so every run was refused.
+  const bearer = new TextEncoder().encode((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+  const expected = new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "");
+  const fromServer = expected.length > 0 && bearer.length === expected.length && timingSafeEqual(bearer, expected);
+  if (!fromServer && authenticateCronRequest(req)) {
+    console.warn("REFUSED_RUN: the caller's key did not match");
     return new Response(JSON.stringify({ error: "Forbidden" }), {
       status: 403,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -36,15 +43,30 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     // 1. Process scheduled automation_runs that are due
     // ═══════════════════════════════════════════
+    // No backlog: a run more than 24 hours past its time is marked skipped, never carried out late.
+    const { data: missedRuns } = await supabase
+      .from("automation_runs")
+      .update({ status: "skipped", executed_at: now.toISOString() })
+      .eq("status", "scheduled")
+      .lt("scheduled_for", lateCutoff(now.getTime()))
+      .select("id");
+    if (missedRuns?.length) console.log("Automation runs skipped as too old", missedRuns.length);
+
     const { data: dueRuns } = await supabase
       .from("automation_runs")
       .select("*, automation_rules(*)")
       .eq("status", "scheduled")
       .lte("scheduled_for", now.toISOString())
+      .gte("scheduled_for", lateCutoff(now.getTime()))
       .limit(50);
 
     for (const run of dueRuns ?? []) {
       const rule = run.automation_rules;
+      // Checked again row by row, so nothing older than a day can slip through.
+      if (!dueInLastDay(run.scheduled_for, now.getTime())) {
+        await supabase.from("automation_runs").update({ status: "skipped", executed_at: now.toISOString() }).eq("id", run.id);
+        continue;
+      }
       if (!rule || !rule.enabled) {
         await supabase
           .from("automation_runs")
@@ -181,15 +203,16 @@ serve(async (req) => {
     for (const rule of rebookRules ?? []) {
       const triggerConfig = rule.trigger_config as Record<string, any>;
       const daysSince = triggerConfig.days_since_completed ?? 30;
-      const cutoffDate = new Date(now.getTime() - daysSince * 86400000).toISOString();
+      // No backlog: only bookings that reached the mark in the last 24 hours, never every older one.
+      const rebookWindow = crossedWindow(Number(daysSince), now.getTime());
 
-      // Find completed bookings older than X days with no recent automation run
       const { data: eligibleBookings } = await supabase
         .from("bookings")
         .select("id, user_id, lead_id, customer_name, customer_email, service_id, booking_services(name)")
         .eq("user_id", rule.user_id)
         .eq("status", "completed")
-        .lte("end_datetime", cutoffDate)
+        .gte("end_datetime", rebookWindow.from)
+        .lte("end_datetime", rebookWindow.to)
         .not("lead_id", "is", null)
         .limit(20);
 
@@ -234,15 +257,16 @@ serve(async (req) => {
     for (const rule of winbackRules ?? []) {
       const triggerConfig = rule.trigger_config as Record<string, any>;
       const inactiveDays = triggerConfig.inactive_days ?? 60;
-      const cutoffDate = new Date(now.getTime() - inactiveDays * 86400000).toISOString();
+      // No backlog: only contacts that reached the mark in the last 24 hours, never every older one.
+      const quietWindow = crossedWindow(Number(inactiveDays), now.getTime());
 
-      // Find contacts with no recent activity
       const { data: inactiveContacts } = await supabase
         .from("leads")
         .select("id, name, email, last_activity_at")
         .eq("user_id", rule.user_id)
         .eq("status", "open")
-        .or(`last_activity_at.lte.${cutoffDate},last_activity_at.is.null`)
+        .gte("last_activity_at", quietWindow.from)
+        .lte("last_activity_at", quietWindow.to)
         .limit(20);
 
       for (const contact of inactiveContacts ?? []) {

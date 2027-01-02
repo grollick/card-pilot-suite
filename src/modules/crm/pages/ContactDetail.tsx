@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import PhotoQuoteCard from "@/modules/crm/components/PhotoQuoteCard";
+import ContactRepeatCard from "@/modules/repeat/components/ContactRepeatCard";
 import { format, formatDistanceToNow, addDays } from "date-fns";
 import ActivityComposer from "@/modules/crm/components/ActivityComposer";
 import ContactTimeline, { type TimelineFilter } from "@/modules/crm/components/ContactTimeline";
@@ -214,6 +215,7 @@ export default function ContactDetail() {
         {/* RIGHT COLUMN */}
         <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-8 space-y-4">
           <PhotoQuoteCard leadId={contact.id} />
+          <ContactRepeatCard leadId={contact.id} />
           <ActivityComposer contactId={contact.id} contactName={contact.name} />
 
           <Tabs value={rightTab} onValueChange={setRightTab}>

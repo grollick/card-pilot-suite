@@ -52,6 +52,8 @@ export function useUpdateService() {
       active?: boolean;
       deposit_mode?: "none" | "fixed" | "percent" | null;
       deposit_value?: number | null;
+      reminder_months?: number | null;
+      reminder_message?: string | null;
     }) => {
       const { error } = await supabase.from("booking_services").update(updates).eq("id", id);
       if (error) throw error;

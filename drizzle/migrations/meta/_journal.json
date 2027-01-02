@@ -491,6 +491,20 @@
       "when": 1798848441719,
       "tag": "0069_review_booster_and_quote_cleanups",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798896740586,
+      "tag": "0070_repeat_business_and_customer_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798897718248,
+      "tag": "0071_leftover_test_sign_ins",
+      "breakpoints": true
     }
   ]
 }

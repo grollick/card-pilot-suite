@@ -44,6 +44,7 @@ const coreItems: NavItem[] = [
   { title: "Estimates", url: "/app/estimates", icon: FileText },
   { title: "Invoices", url: "/app/invoices", icon: DollarSign },
   { title: "Reviews", url: "/app/reviews", icon: Star },
+  { title: "Card results", url: "/app/results", icon: BarChart3 },
 ];
 
 /* Everything below lives under "More tools", hidden unless enabled in Settings */

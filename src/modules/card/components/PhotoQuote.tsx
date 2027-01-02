@@ -1,3 +1,5 @@
+import ReminderConsent from "@/components/ReminderConsent";
+import { refFor } from "@/lib/referralLink";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Check, ImagePlus, Loader2, X } from "lucide-react";
@@ -69,6 +71,8 @@ export default function PhotoQuote({ theme, cardId, business, themeJson, service
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [form, setForm] = useState({ name: "", phone: "", email: "", service: "", description: "" });
   const [website, setWebsite] = useState("");
+  // Starts empty: the customer ticks it themselves or no reminder is ever sent.
+  const [remindMe, setRemindMe] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
   const [error, setError] = useState("");
   const [openedAt] = useState(() => Date.now());
@@ -113,7 +117,7 @@ export default function PhotoQuote({ theme, cardId, business, themeJson, service
         body: {
           action: "send", cardId, requestId: started.data.requestId, ticket: started.data.ticket, expires: started.data.expires, count: small.length,
           name: form.name.trim(), phone: form.phone.trim() || null, email: form.email.trim() || null,
-          service: form.service || null, description: form.description.trim() || null, ...guard,
+          service: form.service || null, description: form.description.trim() || null, remindMe, ref: refFor(handle), ...guard,
         },
       });
       if (sent.error) throw sent.error;
@@ -211,6 +215,7 @@ export default function PhotoQuote({ theme, cardId, business, themeJson, service
             <label htmlFor="pq-email" style={label}>or Email</label>
             <input id="pq-email" type="email" autoComplete="email" maxLength={255} value={form.email} disabled={busy} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} style={field} />
           </div>
+          <ReminderConsent id="reminder-consent-photo" business={business} checked={remindMe} onChange={setRemindMe} disabled={busy} style={{ color: ink.secondary }} />
           {/* Hidden from people; a robot that fills it in is ignored. */}
           <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden value={website} onChange={(e) => setWebsite(e.target.value)} style={{ position: "absolute", left: -9999, width: 1, height: 1, opacity: 0 }} />
           <button type="submit" style={{ ...main, opacity: busy ? 0.7 : 1 }} disabled={busy || preview}>

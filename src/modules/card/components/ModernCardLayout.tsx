@@ -26,6 +26,7 @@ import QRShareDialog from "@/modules/card/components/QRShareDialog";
 import NFCShareDialog from "@/modules/card/components/NFCShareDialog";
 import WalletPassDialog from "@/modules/card/components/WalletPassDialog";
 import QuoteRequestForm from "@/modules/card/components/QuoteRequestForm";
+import ReminderConsent from "@/components/ReminderConsent";
 import ProjectShowcase from "@/modules/card/components/ProjectShowcase";
 import QuoteCalculator, { getSavedCalcPreset } from "@/modules/card/components/QuoteCalculator";
 import GalleryLightbox from "@/modules/card/components/GalleryLightbox";
@@ -112,7 +113,7 @@ export interface ModernCardLayoutProps {
   showReviewForm: boolean;
   setShowReviewForm: (v: boolean) => void;
   formSent: boolean;
-  formData: { name: string; phone: string; email: string; message: string };
+  formData: { name: string; phone: string; email: string; message: string; remind?: boolean };
   setFormData: (f: any) => void;
   honeypot: string;
   setHoneypot: (v: string) => void;
@@ -641,6 +642,8 @@ export default function ModernCardLayout({
                 <Input placeholder="Phone number" value={formData.phone} onChange={(e) => setFormData((f: any) => ({ ...f, phone: e.target.value }))} />
                 <Input type="email" placeholder="Email" value={formData.email} onChange={(e) => setFormData((f: any) => ({ ...f, email: e.target.value }))} />
                 <Textarea placeholder="Message (optional)" rows={3} value={formData.message} onChange={(e) => setFormData((f: any) => ({ ...f, message: e.target.value }))} />
+                <ReminderConsent id="reminder-consent-modern" business={profile.company || profile.name || ""} checked={formData.remind === true}
+                  onChange={(remind) => setFormData((f: any) => ({ ...f, remind }))} className="text-muted-foreground" />
                 <Button className="w-full gap-2" onClick={handleFormSubmit} disabled={submitting}>
                   <Send className="h-4 w-4" /> {submitting ? "Sending..." : "Send Message"}
                 </Button>

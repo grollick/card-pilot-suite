@@ -128,6 +128,7 @@ const BoostPage = lazy(() => import("@/modules/marketing/pages/BoostPage"));
 
 // Analytics
 const Analytics = lazy(() => import("@/modules/analytics/pages/Analytics"));
+const CardResultsPage = lazy(() => import("@/modules/repeat/pages/CardResultsPage"));
 const GrowthDashboard = lazy(() => import("@/modules/analytics/pages/GrowthDashboard"));
 const CardViewersPage = lazy(() => import("@/modules/analytics/pages/CardViewersPage"));
 const RevenueForecast = lazy(() => import("@/modules/analytics/pages/RevenueForecast"));
@@ -362,6 +363,7 @@ const App = () => (
               <Route path="post-designer" element={<LazyRoute><PostDesigner /></LazyRoute>} />
               <Route path="content" element={<LazyRoute><ContentPage /></LazyRoute>} />
               <Route path="analytics" element={<LazyRoute><Analytics /></LazyRoute>} />
+              <Route path="results" element={<LazyRoute><CardResultsPage /></LazyRoute>} />
               <Route path="growth" element={<LazyRoute><GrowthDashboard /></LazyRoute>} />
               <Route path="automation" element={<LazyRoute><AutomationPage /></LazyRoute>} />
               <Route path="auto-campaigns" element={<LazyRoute><AutoCampaignsPage /></LazyRoute>} />

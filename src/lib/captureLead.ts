@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { FREE_CONTACT_CODE, FREE_CONTACT_MESSAGE } from "@/lib/freeLimits";
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_FORM_MESSAGE } from "@/lib/exampleCard";
+import { refFor } from "@/lib/referralLink";
 
 interface CaptureLeadParams {
   ownerId: string;
@@ -13,6 +14,8 @@ interface CaptureLeadParams {
   activityDescription?: string | null;
   handle?: string | null;
   metaJson?: Record<string, unknown>;
+  /** The customer ticked "Send me reminders" themselves. Never set for them. */
+  remindMe?: boolean;
   /** Quote form details: saved by the server with the lead. */
   quote?: { projectType?: string | null; budget?: string | null; location?: string | null; timeline?: string | null; description?: string | null; photoUrls: string[] };
 }
@@ -31,7 +34,8 @@ interface CaptureLeadResult {
  */
 export async function captureLead(params: CaptureLeadParams): Promise<CaptureLeadResult | null> {
   const { data, error } = await supabase.functions.invoke("create-booking", {
-    body: { action: "capture_lead", ...params, email: params.email || null, phone: params.phone || null },
+    // The share code the visitor arrived with, if any; the server decides whether it counts.
+    body: { action: "capture_lead", ...params, remindMe: params.remindMe === true, ref: refFor(params.handle), email: params.email || null, phone: params.phone || null },
   });
 
   if (error) {
