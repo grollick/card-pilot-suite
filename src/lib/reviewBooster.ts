@@ -5,7 +5,7 @@
 // Policy: no review gating. Every customer gets the same ask with the same public review link.
 // Nothing in this file reads how happy a customer is, and nothing may be added that does.
 
-/** The lowest plan that sends review requests for the pro. Free gets the link to send by hand. */
+/** The lowest plan that sends review requests for the pro. Free gets the link to send by hand; the review page is the same on every plan. */
 export const REVIEW_MIN_TIER = "pro" as const;
 /** Hours after the job is marked done. */
 export const REVIEW_DELAYS = [0, 2, 24, 48] as const;
@@ -108,10 +108,10 @@ export interface ReviewPage {
  * What the review page shows. It takes only the pro's own details, so every customer of that pro
  * sees the same options in the same order. There is no rating step and no customer input here.
  */
-export function reviewPageFor(pro: { business: string; firstName: string; handle: string; googleUrl?: string | null; facebookUrl?: string | null; paid: boolean }): ReviewPage {
+export function reviewPageFor(pro: { business: string; firstName: string; handle: string; googleUrl?: string | null; facebookUrl?: string | null }): ReviewPage {
   const first = firstNameOf(pro.firstName) || pro.business;
-  const google = pro.paid ? googleReviewLink(pro.googleUrl) : null;
-  const facebook = pro.paid ? facebookReviewLink(pro.facebookUrl) : null;
+  const google = googleReviewLink(pro.googleUrl);
+  const facebook = facebookReviewLink(pro.facebookUrl);
   const options: ReviewOption[] = [];
   if (google) options.push({ kind: "google", label: "Leave a Google review", href: google });
   options.push({ kind: "card", label: `Leave a review on ${first}'s card`, href: `/${pro.handle}?review=1` });

@@ -20,7 +20,8 @@ const DELAY_LABEL: Record<number, string> = { 0: "Right away", 2: "2 hours after
 
 /**
  * Settings > Reviews. Every customer gets the same ask with the same links: there is no step that
- * sorts happy customers from unhappy ones, here or anywhere else. Free gets the link to send by hand;
+ * sorts happy customers from unhappy ones, here or anywhere else. Free gets the link to send by hand,
+ * with the same Google and Facebook buttons on the page;
  * sending it automatically comes with Pro and above, and the server checks the plan again.
  */
 export default function ReviewBoosterSettings() {
@@ -80,10 +81,42 @@ export default function ReviewBoosterSettings() {
     </div>
   );
 
+  const linkFields = (
+    <>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="review-google" className="text-xs">Your Google review link</Label>
+            <button type="button" className="text-muted-foreground hover:text-foreground" aria-label="How to find your Google review link" aria-expanded={showHelp} onClick={() => setShowHelp((v) => !v)}>
+              <HelpCircle className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <Input id="review-google" inputMode="url" value={google} placeholder="https://g.page/r/.../review" onChange={(e) => setGoogle(e.target.value)} onBlur={saveGoogle} />
+          {showHelp && (
+            <p className="text-[11px] text-muted-foreground" data-testid="review-google-help">
+              Search for your business on Google while signed in to the account that manages it. Choose "Ask for reviews" (or "Get more reviews"), then copy the link. It starts with g.page, google.com/maps or search.google.com/local/writereview.
+            </p>
+          )}
+          {!draft.googleUrl && <p className="text-[11px] text-muted-foreground">Without it, customers can still leave a review on your card.</p>}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="review-facebook" className="text-xs">Facebook page link (optional)</Label>
+          <Input id="review-facebook" inputMode="url" value={facebook} placeholder="https://www.facebook.com/yourpage/reviews" onChange={(e) => setFacebook(e.target.value)} onBlur={saveFacebook} />
+        </div>
+    </>
+  );
+
   if (!paid) {
     return (
       <div className="space-y-4">
         {manualLink}
+        <div className="rounded-xl border border-border bg-card p-4 space-y-4" data-testid="review-page-links">
+          <div>
+            <p className="text-sm font-semibold">Buttons on your review page</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Add your Google link and customers get a "Leave a Google review" button next to the review on your card.</p>
+          </div>
+          {linkFields}
+        </div>
         <div className="rounded-xl border border-border bg-card p-4 space-y-3" data-testid="review-booster-locked">
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted"><Lock className="h-3.5 w-3.5 text-muted-foreground" /></span>
@@ -112,26 +145,7 @@ export default function ReviewBoosterSettings() {
             onCheckedChange={(on) => commit({ enabled: on }, on ? "Review requests are on" : "Review requests are off")} />
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="review-google" className="text-xs">Your Google review link</Label>
-            <button type="button" className="text-muted-foreground hover:text-foreground" aria-label="How to find your Google review link" aria-expanded={showHelp} onClick={() => setShowHelp((v) => !v)}>
-              <HelpCircle className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <Input id="review-google" inputMode="url" value={google} placeholder="https://g.page/r/.../review" onChange={(e) => setGoogle(e.target.value)} onBlur={saveGoogle} />
-          {showHelp && (
-            <p className="text-[11px] text-muted-foreground" data-testid="review-google-help">
-              Search for your business on Google while signed in to the account that manages it. Choose "Ask for reviews" (or "Get more reviews"), then copy the link. It starts with g.page, google.com/maps or search.google.com/local/writereview.
-            </p>
-          )}
-          {!draft.googleUrl && <p className="text-[11px] text-muted-foreground">Without it, customers can still leave a review on your card.</p>}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="review-facebook" className="text-xs">Facebook page link (optional)</Label>
-          <Input id="review-facebook" inputMode="url" value={facebook} placeholder="https://www.facebook.com/yourpage/reviews" onChange={(e) => setFacebook(e.target.value)} onBlur={saveFacebook} />
-        </div>
+        {linkFields}
 
         <div className="space-y-1.5">
           <Label htmlFor="review-message" className="text-xs">Your message</Label>

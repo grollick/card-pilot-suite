@@ -4,7 +4,7 @@ import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { db, json, corsHeaders } from '../_shared/push/server.ts';
 import { EXAMPLE_CARD_CODE, EXAMPLE_CARD_MESSAGE } from '../_shared/demoAccounts.ts';
 import { REVIEW_LIMITS, REVIEW_TRIGGER, firstNameOf, reviewPageFor, reviewSettingsOf } from '../_shared/reviewBooster.ts';
-import { askIdFromToken, isPaidForReviews, processReviewAsks } from '../_shared/reviewRequests.ts';
+import { askIdFromToken, processReviewAsks } from '../_shared/reviewRequests.ts';
 
 /**
  * The pro's public review page (guzzl.pro/review/{handle}). No login.
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       // The same for every visitor: only the pro's own details go in.
       const page = reviewPageFor({
         business, firstName: firstNameOf(pro.name) || business, handle: pro.handle,
-        googleUrl: settings.googleUrl, facebookUrl: settings.facebookUrl, paid: await isPaidForReviews(pro.id),
+        googleUrl: settings.googleUrl, facebookUrl: settings.facebookUrl,
       });
       const ask = await askFor(client, pro, p.data.token);
       if (ask && !ask.opened_at) await client.from('scheduled_followups').update({ opened_at: new Date().toISOString() }).eq('id', ask.id).is('opened_at', null);

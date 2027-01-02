@@ -16,6 +16,7 @@ function unlockTarget(el: HTMLElement | null) {
 }
 
 export function clearPointerLocks() {
+  if (typeof document === "undefined") return;
   unlockTarget(document.body);
   unlockTarget(document.documentElement);
   unlockTarget(document.getElementById("root"));

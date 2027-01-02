@@ -103,7 +103,7 @@ describe("review booster: shared rules", () => {
 });
 
 describe("review booster: no review gating", () => {
-  const pro = { business: "Mike's Plumbing", firstName: "Mike", handle: "mike", googleUrl: "https://g.page/r/abc/review", facebookUrl: "", paid: true };
+  const pro = { business: "Mike's Plumbing", firstName: "Mike", handle: "mike", googleUrl: "https://g.page/r/abc/review", facebookUrl: "" };
   it("the page is worked out from the pro's details only, with the same options in the same order", () => {
     const page = reviewPageFor(pro);
     expect(page.heading).toBe("How did Mike's Plumbing do?");
@@ -116,10 +116,18 @@ describe("review booster: no review gating", () => {
     }
     expect(reviewPageFor.length).toBe(1);
   });
-  it("Free gets the page with the card review and the private message, and no outside links", () => {
-    const page = reviewPageFor({ ...pro, facebookUrl: "https://facebook.com/mike", paid: false });
-    expect(page.options.map((o) => o.kind)).toEqual(["card"]);
+  it("the page is the same on every plan: Free shows the Google and Facebook buttons too", () => {
+    const page = reviewPageFor({ ...pro, facebookUrl: "https://facebook.com/mike" });
+    expect(page.options.map((o) => o.kind)).toEqual(["google", "card", "facebook"]);
     expect(page.privateLabel).toContain("Message Mike privately");
+    // A plan passed in changes nothing, and the server does not look the plan up for the page.
+    expect(reviewPageFor({ ...pro, facebookUrl: "https://facebook.com/mike", paid: false } as never)).toEqual(page);
+    const fn = read("supabase/functions/review-booster/index.ts");
+    const pageBlock = fn.slice(fn.indexOf("body?.action === 'page'"), fn.indexOf("body?.action === 'click'"));
+    expect(pageBlock).not.toMatch(/isPaidForReviews|effectiveTier|paid/);
+    // Free can save the links: the fields sit outside the paid-only settings.
+    const ui = read("src/modules/reviews/components/ReviewBoosterSettings.tsx");
+    expect(ui.slice(ui.indexOf("if (!paid)"), ui.indexOf("const preview"))).toContain("{linkFields}");
   });
   it("the server sends the same page whatever the link token says, and nothing in the code asks for a rating first", () => {
     const fn = read("supabase/functions/review-booster/index.ts");

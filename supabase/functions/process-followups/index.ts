@@ -4,6 +4,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendManagedTemplateEmail } from "../_shared/transactional-email-templates/send-managed.ts";
 import { BUSINESS_CONTACT_EMAIL, customerReplyTo } from "../_shared/contact.ts";
 import { REVIEW_TRIGGER } from "../_shared/reviewBooster.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { timingSafeEqual } from "node:crypto";
+import { followupCutoff, followupDue, followupSkipReason } from "./due.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,9 +19,12 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Auth guard: only allow calls with service role key (cron-only endpoint)
-  const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
-  if (token !== Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
+  // Only the scheduler (its managed secret) or this project's own server code may run this.
+  // The old schedule carried a fixed key that stopped matching, so every run was refused.
+  const bearer = new TextEncoder().encode((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+  const expected = new TextEncoder().encode(Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "");
+  const fromServer = expected.length > 0 && bearer.length === expected.length && timingSafeEqual(bearer, expected);
+  if (!fromServer && authenticateCronRequest(req)) {
     return new Response(JSON.stringify({ error: "Forbidden" }), {
       status: 403,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -31,6 +37,22 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const cutoff = followupCutoff(now);
+
+    // No backlog: a follow-up more than 24 hours past its send time is marked skipped, never sent late.
+    const { data: missed, error: missedErr } = await supabase
+      .from("scheduled_followups")
+      .update({ status: "skipped", sent_at: nowIso })
+      .eq("status", "pending")
+      .neq("trigger_type", REVIEW_TRIGGER)
+      .lt("send_at", cutoff)
+      .select("id");
+    if (missedErr) throw missedErr;
+    const missedCount = missed?.length ?? 0;
+    if (missedCount) console.log("Follow-ups skipped as too old to send", missedCount);
+
     // Fetch pending followups that are due
     const { data: followups, error: fetchErr } = await supabase
       .from("scheduled_followups")
@@ -38,37 +60,55 @@ serve(async (req) => {
       .eq("status", "pending")
       // Review requests have their own sender and rules (review-booster); they are never sent from here.
       .neq("trigger_type", REVIEW_TRIGGER)
-      .lte("send_at", new Date().toISOString())
+      .lte("send_at", nowIso)
+      .gte("send_at", cutoff)
+      .order("send_at")
       .limit(50);
 
     if (fetchErr) throw fetchErr;
     if (!followups || followups.length === 0) {
       return new Response(
-        JSON.stringify({ processed: 0 }),
+        JSON.stringify({ processed: 0, missed: missedCount }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     let sent = 0;
     let failed = 0;
+    let skipped = 0;
+    const skip = async (id: string, reason: string) => {
+      console.log("Follow-up skipped", { id, reason });
+      await supabase.from("scheduled_followups").update({ status: "skipped", sent_at: new Date().toISOString() }).eq("id", id);
+      skipped++;
+    };
 
     for (const followup of followups) {
       try {
         // Get card owner's profile for sender info
         const { data: profile } = await supabase
           .from("profiles")
-          .select("name, company, email, handle, followup_enabled, followup_subject, followup_body, is_suspended, email_confirmed_at")
+          .select("name, company, email, handle, followup_enabled, followup_subject, followup_body, is_suspended, email_confirmed_at, is_demo")
           .eq("id", followup.user_id)
           .single();
 
-        // A suspended or unconfirmed account does not email customers.
-        if (!profile || !profile.followup_enabled || !followup.recipient_email || profile.is_suspended || !profile.email_confirmed_at) {
-          await supabase
-            .from("scheduled_followups")
-            .update({ status: "skipped", sent_at: new Date().toISOString() })
-            .eq("id", followup.id);
-          continue;
-        }
+        // Checked again row by row, so nothing older than a day can slip through.
+        if (followupDue(followup.send_at, now) !== "send") { await skip(followup.id, "too_old"); continue; }
+
+        // A suspended, unconfirmed or demo account does not email customers, and nobody who
+        // unsubscribed, bounced or is a demo account is emailed.
+        const recipient = (followup.recipient_email || "").trim().toLowerCase();
+        const [{ data: blocked }, { data: demoRecipient }] = recipient
+          ? await Promise.all([
+              supabase.from("suppressed_emails").select("id").eq("email", recipient).limit(1),
+              supabase.from("profiles").select("id").eq("email", recipient).eq("is_demo", true).limit(1),
+            ])
+          : [{ data: null }, { data: null }];
+        const reason = followupSkipReason({
+          proFound: !!profile, enabled: !!profile?.followup_enabled, proSuspended: !!profile?.is_suspended,
+          proConfirmed: !!profile?.email_confirmed_at, proIsDemo: !!profile?.is_demo,
+          email: recipient, recipientIsDemo: !!demoRecipient?.length, suppressed: !!blocked?.length,
+        });
+        if (!profile || reason) { await skip(followup.id, reason || "account"); continue; }
 
         // The contact must be the account's own.
         if (followup.lead_id) {
@@ -180,7 +220,7 @@ serve(async (req) => {
         const outcome = await sendManagedTemplateEmail(
           supabase as any,
           "pro-message",
-          followup.recipient_email,
+          recipient,
           `followup-${followup.id}`,
           { subject, html: emailHtml, senderName: senderName || undefined },
           {
@@ -243,7 +283,7 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ processed: followups.length, sent, failed }),
+      JSON.stringify({ processed: followups.length, sent, failed, skipped, missed: missedCount }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {
